@@ -33,7 +33,8 @@ const sampleSentinel = plant("sample", `smokesample${randomLetters(20)}`);
 const writingSample = `${sampleSentinel} Command fail.`;
 
 // The Evaluation the seed writes, as the server answers it: the fake Judge's one Finding, scored
-// and banded by Rubric Version 1, which new Evaluations record as provisional (ADR 0020, #87).
+// and banded by Rubric Version 1's rules, which Version 2 keeps; new Evaluations record
+// 2-provisional (ADR 0020, ADR 0052, #87).
 const expectedEvaluation = (id: string, sample: string) => {
   expect(sample.indexOf("fail")).not.toBe(-1);
   const byteStart = new TextEncoder().encode(
@@ -59,7 +60,7 @@ const expectedEvaluation = (id: string, sample: string) => {
     model: "deterministic-docker-smoke-model",
     originalText: sample,
     provider: "test",
-    rubricVersion: "1-provisional",
+    rubricVersion: "2-provisional",
     score: 85,
     suggestions: [],
     summary: "One local agreement error.",
@@ -294,17 +295,17 @@ describe("Docker smoke", () => {
       assets.map((asset) => ({ asset, leaked: [], status: 200 }))
     );
 
-    // PE's expected status changed with ADR 0017 (the data location), ADR 0020 decision 5 (the
-    // provisional Rubric Version), #273 (the local Trainer) and #347 (the OpenRouter key alone runs
-    // the Trainer, OK-02). Phase 4 built it, so its rows are superseded under ADR 0021 and the check
-    // stays here, pinned.
+    // PE's expected status changed with ADR 0017 (the data location), ADR 0020 decision 5 and ADR
+    // 0052 (the provisional Rubric Version), #273 (the local Trainer) and #347 (the OpenRouter key
+    // alone runs the Trainer, OK-02). Phase 4 built it, so its rows are superseded under ADR 0021
+    // and the check stays here, pinned.
     const setup = await readJson(`${baseUrl}/api/setup`);
     expect(setup).toStrictEqual({
       configured: true,
       dataLocation: path.join(dataDirectory, "pglite"),
       model: "openai/gpt-5.6-terra",
       provider: "OpenRouter",
-      rubricVersion: "1-provisional",
+      rubricVersion: "2-provisional",
       trainer: {
         configured: true,
         model: "google/gemini-3.5-flash",

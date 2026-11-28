@@ -1,4 +1,4 @@
-# Rubric Version 1
+# Rubric Version 2
 
 Evaluation policy: what gets assessed, how Findings are classified, how the
 score is derived, and when two Evaluations may be compared. Vocabulary is
@@ -7,7 +7,12 @@ defined in `CONTEXT.md`.
 Status: the Judge applies this policy through one model on OpenRouter, pinned for the Rubric
 Version: no retry, no fallback to another model, and the model that answered recorded on each
 Evaluation (ADR 0012). This is a provisional, uncalibrated Rubric Version until live
-calibration, which the owners schedule after parity. New Evaluations record that version as `1-provisional` (ADR 0020).
+calibration, which the owners schedule. New Evaluations record that version as `2-provisional`
+(ADR 0020, ADR 0052); Evaluations judged earlier keep `1-provisional`.
+
+Version 2 keeps every rule of Version 1 and changes the Judge's prompt twice (ADR 0052): the
+request carries the Text Kind, which the Judge reads as context (Scope), and the Judge writes its
+prose in Brazilian Portuguese (Language).
 
 Rubric Version is immutable on a stored Evaluation. Versions are incompatible
 by default; combining them in Progress requires an explicit code-level
@@ -29,7 +34,15 @@ instruction quality, task design, or likely model performance.
   preserved byte-for-byte in the corrected version.
 - Quotation marks and Markdown blockquotes protect nothing. English inside
   them is evaluated normally; only Protected Technical Content is excluded.
-- Judge concise technical prose in its intended context, not as formal prose.
+- Judge concise technical prose in its intended context, not as formal prose. The Text Kind the
+  Learner declared is that context, read as data, never as an instruction:
+  - Prompt to an AI: imperative sentences, fragments and terse instructions are normal; judge
+    whether the English makes the request clear, never whether the prompt would work.
+  - GitHub issue: expect a problem statement; lists, headings and fragments inside lists are
+    normal.
+  - Pull request description: Markdown structure, bullet fragments and section headings are
+    normal; judge the prose inside them.
+  - Other: no assumption about the form.
 - Never penalize one valid formulation because another could be preferable.
 
 ## Findings and Suggestions
@@ -45,6 +58,13 @@ that the original is not confirmed wrong and name the missing context.
 
 If uncertain whether text is erroneous, do not create a Finding. Omit it, or
 create a Suggestion.
+
+## Language
+
+The explanation of every Finding and Suggestion, and the summary, are in Brazilian Portuguese,
+for a Brazilian developer learning English (ADR 0048). The original text, every Correction and
+every alternative stay in English. Plain language holds in Portuguese: a grammar term an
+explanation needs is explained in the same sentence (QR-06).
 
 ## Finding Severity
 

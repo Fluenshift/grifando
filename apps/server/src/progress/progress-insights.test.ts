@@ -153,7 +153,7 @@ describe("Progress Insights", () => {
       ).pipe(Effect.provide(database.layer))
     );
 
-    expect(evidence.rubricVersion).toBe("1-provisional");
+    expect(evidence.rubricVersion).toBe("2-provisional");
   });
 
   it("traces every selected Finding while counting each Evaluation once", async () => {

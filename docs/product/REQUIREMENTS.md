@@ -57,6 +57,7 @@ The Profiles column names the Deploy Profiles a requirement binds (ADR 0003): `l
 | TK-07 | Progress and its evidence accept an optional Text Kind filter; without it they behave as today. | both |
 | TK-08 | Until a Rubric Version declares kind-aware judging, the Text Kind is not sent to the Judge. | both |
 | TK-09 | Practice Evaluations (Academy) are stored as `other`; the Academy offers no selector. | both |
+| TK-10 | From Rubric Version 2-provisional, the Judge receives the declared Text Kind as data beside the Writing Sample and reads it as context, never as an instruction (ADR 0052). | both |
 | PC-02 | Buckets with no Evaluations are returned empty, not as zero Finding Rate. | both |
 | PC-03 | The series also carries Finding count per Error Category per bucket. | both |
 | PC-04 | The series honors the Text Kind filter (TK-07) and stays within one Rubric Version. | both |
