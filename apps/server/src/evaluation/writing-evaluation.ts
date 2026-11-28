@@ -116,7 +116,8 @@ export const evaluateWriting = Effect.fn("WritingEvaluation.evaluate")(
     const protectedSpans = findProtectedTechnicalContent(writingSample);
     const modelEvaluation = yield* model.evaluate(
       writingSample,
-      protectedSpans
+      protectedSpans,
+      textKind
     );
     const source = Buffer.from(writingSample, "utf-8");
     const assessment = yield* Schema.decodeUnknownEffect(ModelAssessmentSchema)(

@@ -1,5 +1,6 @@
 // Rubric Version 1: word count, score, band and correction application, ported from PE
-// apps/server/src/evaluation/rubric-v1.ts. Byte offsets use Uint8Array instead of Buffer.
+// apps/server/src/evaluation/rubric-v1.ts. Byte offsets use Uint8Array instead of Buffer. Rubric
+// Version 2 keeps every rule here and changes only the Judge's prompt (docs/adr/0052).
 import type { FindingSeverity, ProficiencyBand } from "@grifando/contract";
 import { Effect, Schema } from "effect";
 
@@ -11,13 +12,15 @@ import {
   isWellFormedUtf8String,
 } from "./utf8";
 
-export const RUBRIC_VERSION = "1";
+// The policy the Judge's prompt names: Version 1's, with the Text Kind as context and the
+// explanations in Brazilian Portuguese (docs/adr/0052).
+export const RUBRIC_VERSION = "2";
 
-// The Rubric Version that new Evaluations record and that Progress reads as current. The Judge
-// applies Rubric Version 1's policy, but its provider and model are not calibrated yet, so its
-// Evaluations stay apart from PE's calibrated Version 1 until live calibration passes
-// (docs/adr/0020, docs/product/RUBRIC.md).
-export const CURRENT_RUBRIC_VERSION = "1-provisional";
+// The Rubric Version that new Evaluations record and that Progress reads as current. Its provider
+// and model are not calibrated yet, so it stays provisional until live calibration passes
+// (docs/adr/0020, docs/adr/0052, docs/product/RUBRIC.md). Evaluations judged earlier keep
+// 1-provisional.
+export const CURRENT_RUBRIC_VERSION = "2-provisional";
 
 // The closed value sets of Rubric Version 1 belong to the Evaluation contract.
 export { ERROR_CATEGORIES } from "@grifando/contract";
