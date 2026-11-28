@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { afterEach, describe, expect, test, vi } from "vitest";
 
 import { createInMemoryEvaluationClient } from "../features/evaluations/in-memory-evaluation-client";
+import { TEXT_KIND_STORAGE_KEY } from "../features/evaluations/text-kinds";
 import { createAppRouter } from "../router";
 
 describe("light-only application shell", () => {
@@ -12,7 +13,7 @@ describe("light-only application shell", () => {
     vi.restoreAllMocks();
   });
 
-  test("does not read or write a stored theme", async () => {
+  test("does not read or write a stored theme: it reads only the Writing Desk's last Text Kind", async () => {
     vi.mocked(window.matchMedia).mockImplementation((query) => ({
       addEventListener: vi.fn(),
       addListener: vi.fn(),
@@ -33,7 +34,10 @@ describe("light-only application shell", () => {
     render(<RouterProvider router={router} />);
 
     await screen.findByRole("heading", { name: "Writing Desk" });
-    expect(readStorage).not.toHaveBeenCalled();
+    // The Writing Desk starts from the Learner's last Text Kind (TK-05); nothing else is stored.
+    expect(new Set(readStorage.mock.calls.map(([key]) => key))).toStrictEqual(
+      new Set([TEXT_KIND_STORAGE_KEY])
+    );
     expect(writeStorage).not.toHaveBeenCalled();
 
     toast("Theme probe");

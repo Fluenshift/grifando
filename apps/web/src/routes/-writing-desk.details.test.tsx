@@ -74,7 +74,6 @@ const scenario = {
     score: 82,
     suggestions: [],
     summary: "One spelling correction.",
-    textKind: "other",
   },
   kind: "created",
 } as const;
@@ -127,9 +126,9 @@ describe("Writing Desk details", () => {
         router={createAppRouter({
           evaluationClient: {
             ...client,
-            evaluateWriting: (sample) => {
+            evaluateWriting: (sample, textKind) => {
               submitted.push(sample);
-              return client.evaluateWriting(sample);
+              return client.evaluateWriting(sample, textKind);
             },
           },
           history: createMemoryHistory({ initialEntries: ["/"] }),

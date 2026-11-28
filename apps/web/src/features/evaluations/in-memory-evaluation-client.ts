@@ -20,7 +20,11 @@ type ScenarioCorrectedText =
 
 interface CreatedEvaluationScenario {
   readonly correctedText: ScenarioCorrectedText;
-  readonly detail: Omit<Evaluation, "correctedText" | "id" | "originalText">;
+  // The Evaluation the scenario answers; its Text Kind is the one the submission declares.
+  readonly detail: Omit<
+    Evaluation,
+    "correctedText" | "id" | "originalText" | "textKind"
+  >;
   readonly kind: "created";
 }
 
@@ -223,7 +227,6 @@ const DEFAULT_NO_CORRECTION_SCENARIO = {
     score: 100,
     suggestions: [],
     summary: "No errors found.",
-    textKind: "other",
   },
   kind: "created",
 } satisfies CreatedEvaluationScenario;
@@ -315,7 +318,7 @@ export const createInMemoryEvaluationClient = ({
       return Promise.resolve();
     },
 
-    evaluateWriting(originalText) {
+    evaluateWriting(originalText, textKind) {
       const scenario = attempts[attemptIndex] ?? fallback;
       attemptIndex += 1;
 
@@ -335,6 +338,7 @@ export const createInMemoryEvaluationClient = ({
             : scenario.correctedText.value,
         id: nextEvaluationId(),
         originalText,
+        textKind,
       };
 
       evaluations.set(evaluation.id, evaluation);
