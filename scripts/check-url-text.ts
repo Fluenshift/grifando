@@ -17,11 +17,15 @@ import path from "node:path";
 
 import { repoRoot } from "./repository.ts";
 
-/** The query keys a URL may carry: a Progress period, an insight and an Error Category. */
+/**
+ * The query keys a URL may carry: a Progress period, an insight, an Error Category and a Text
+ * Kind, each one of a closed set (docs/adr/0050).
+ */
 export const QUERY_KEYS: ReadonlySet<string> = new Set([
   "category",
   "insight",
   "period",
+  "textKind",
 ]);
 
 /**

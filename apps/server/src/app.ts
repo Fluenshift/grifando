@@ -12,6 +12,7 @@ import {
   PracticeWritingRequest,
   ProgressEvidenceRequest,
   ProgressPeriod,
+  TextKind,
   WritingSampleRequest,
 } from "@grifando/contract";
 import type {
@@ -25,7 +26,6 @@ import type {
   SetupStatus,
   GeneratedExercise,
   AIResponseValidationError,
-  TextKind,
 } from "@grifando/contract";
 import {
   EVALUATION_HTTP_IDLE_TIMEOUT_SECONDS,
@@ -487,6 +487,10 @@ const INVALID_SELECTION = {
   code: "invalid-selection",
   error: "Progress selection is invalid",
 };
+const INVALID_TEXT_KIND = {
+  code: "invalid-text-kind",
+  error: "Text Kind is invalid",
+};
 
 // PE's Evaluation route refused every body but a Writing Sample with one answer.
 const WRITING_SAMPLE_REQUEST = Schema.toStandardSchemaV1(WritingSampleRequest);
@@ -559,6 +563,17 @@ const interviewTurnView = ({
 
 const decodePeriod = Schema.decodeUnknownOption(ProgressPeriod);
 const decodeCategory = Schema.decodeUnknownOption(ErrorCategory);
+const decodeTextKind = Schema.decodeUnknownOption(TextKind);
+/**
+ * The Text Kind filter a query string may carry (TK-07, docs/adr/0050): none when absent, a kind
+ * of the closed set, or nothing it can read.
+ */
+const textKindInQuery = (
+  value: string | undefined
+): Option.Option<{ readonly textKind?: TextKind }> =>
+  value === undefined
+    ? Option.some({})
+    : decodeTextKind(value).pipe(Option.map((textKind) => ({ textKind })));
 
 /**
  * The selection a query string may carry: an insight or an Error Category, never a Correction,
@@ -933,10 +948,14 @@ export const createApp = <R = never>(options: AppOptions<R>) => {
       if (Option.isNone(period)) {
         return context.json(INVALID_PERIOD, 400);
       }
+      const filter = textKindInQuery(context.req.query("textKind"));
+      if (Option.isNone(filter)) {
+        return context.json(INVALID_TEXT_KIND, 400);
+      }
       return edge(
         forLearner(
           context.req.raw,
-          getProgressSummary({ period: period.value })
+          getProgressSummary({ period: period.value, ...filter.value })
         ),
         {
           errors: failedHistory,
@@ -954,11 +973,18 @@ export const createApp = <R = never>(options: AppOptions<R>) => {
         context.req.query("insight"),
         context.req.query("category")
       );
+      const filter = textKindInQuery(context.req.query("textKind"));
       return evidence(
         context,
         getProgressEvidence,
-        Option.isSome(period) && Option.isSome(selection)
-          ? Option.some({ period: period.value, selection: selection.value })
+        Option.isSome(period) &&
+          Option.isSome(selection) &&
+          Option.isSome(filter)
+          ? Option.some({
+              period: period.value,
+              selection: selection.value,
+              ...filter.value,
+            })
           : Option.none()
       );
     })

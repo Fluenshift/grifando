@@ -695,12 +695,17 @@ export const Route = createFileRoute("/progress")({
   component: ProgressPage,
   loader: async ({ context, deps, location }) => {
     const period = deps.period ?? DEFAULT_PERIOD;
+    const { textKind } = deps;
     const selection = selectionFor(deps, location.state.progressCorrection);
     const [progressSummary, evidence] = await Promise.all([
-      context.evaluationClient.getProgressSummary({ period }),
+      context.evaluationClient.getProgressSummary({ period, textKind }),
       selection === undefined
         ? null
-        : context.evaluationClient.getProgressEvidence({ period, selection }),
+        : context.evaluationClient.getProgressEvidence({
+            period,
+            selection,
+            textKind,
+          }),
     ]);
 
     return { evidence, progressSummary };
