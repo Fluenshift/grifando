@@ -213,6 +213,37 @@ describe("Progress Series", () => {
     ]);
   });
 
+  it("runs all history to the week of an Evaluation dated after now, which all history counts", () => {
+    const series = progressSeries(
+      [
+        evaluatedAt("2026-09-01T12:00:00.000Z"),
+        evaluatedAt("2026-09-15T12:00:00.000Z"),
+      ],
+      { now: NOW, period: "all" }
+    );
+
+    expect(spans(series)).toStrictEqual([
+      {
+        evaluationCount: 1,
+        from: "2026-08-31T00:00:00.000Z",
+        startDate: "2026-08-31",
+        to: "2026-09-07T00:00:00.000Z",
+      },
+      {
+        evaluationCount: 0,
+        from: "2026-09-07T00:00:00.000Z",
+        startDate: "2026-09-07",
+        to: "2026-09-14T00:00:00.000Z",
+      },
+      {
+        evaluationCount: 1,
+        from: "2026-09-14T00:00:00.000Z",
+        startDate: "2026-09-14",
+        to: "2026-09-21T00:00:00.000Z",
+      },
+    ]);
+  });
+
   it("returns every bucket of a period without Evaluations empty, and no bucket for all history without one", () => {
     const month = progressSeries([], { now: NOW, period: "30-days" });
 
