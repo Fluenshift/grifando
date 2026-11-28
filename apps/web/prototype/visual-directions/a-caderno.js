@@ -263,11 +263,271 @@
     </main>`;
   };
 
+  // ---- Wide layout: an open spiral notebook that fills the desk. The left page holds the
+  // Learner's writing, the right page the teacher's corrections, side by side. ----
+  const spiral = `<div class="aw-spiral" aria-hidden="true"></div>`;
+  const kindsRadio = (data, chosen) =>
+    `<div class="a-kinds" role="radiogroup" aria-label="Tipo de texto"><span class="a-kinds-label" aria-hidden="true">Tipo de texto</span>${data.textKinds.map((k) => `<button type="button" role="radio" aria-checked="${k === chosen}" class="${k === chosen ? "is-on" : ""}">${k}</button>`).join("")}</div>`;
+  const noteList = (e) =>
+    e.findings
+      .map(
+        (f) => `
+        <li class="a-note" id="aw-note-${f.n}" data-link="f${f.n}">
+          <div class="a-note-head"><span class="a-num" aria-label="Erro ${f.n}">${f.n}</span><s lang="en">${esc(f.original)}</s> <span class="a-pen" lang="en">${esc(f.correction)}</span></div>
+          <p>${rich(f.explanation)}</p>
+          <div class="a-tags"><span>${esc(f.category)}</span><span class="a-sev a-sev-${f.severity.toLowerCase()}">${f.severity}</span>${f.l1 ? `<span class="a-l1">Vem do português</span>` : ""}</div>
+        </li>`
+      )
+      .join("") +
+    e.suggestions
+      .map(
+        (s) => `
+        <li class="a-note a-note-sugg" id="aw-sugg-${s.n}" data-link="s${s.n}">
+          <div class="a-note-head"><span class="a-num a-num-s" aria-label="Sugestão">s</span><span class="a-blue" lang="en">${esc(s.alternative)}</span></div>
+          <p>${rich(s.why)}</p>
+          <div class="a-tags"><span>Sugestão, não é erro</span></div>
+        </li>`
+      )
+      .join("");
+
+  const deskWide = (data, ctx) => {
+    const e = data.evaluation;
+    const text = segments(e, {
+      code: (code) => `<code class="a-code">${esc(code)}</code>`,
+      finding: (t, f) =>
+        `<mark class="a-hl" data-link="f${f.n}" tabindex="0" aria-describedby="aw-note-${f.n}">${esc(t)}<sup>${f.n}</sup></mark>`,
+      suggestion: (t, s) =>
+        `<span class="a-sugg" data-link="s${s.n}" tabindex="0" aria-describedby="aw-sugg-${s.n}">${esc(t)}<sup>s</sup></span>`,
+    });
+    const bands = data.bands
+      .map(
+        (b) =>
+          `<li class="${b.name === e.band ? "is-on" : ""}"><span>${b.from}–${b.to}</span> ${b.name}</li>`
+      )
+      .join("");
+    return `
+    ${header(data, ctx)}
+    <main class="aw-spread">
+      <section class="aw-page aw-left" aria-labelledby="aw-title">
+        <p class="a-eyebrow">${esc(e.textKind)} · ${esc(e.when)}</p>
+        <h1 id="aw-title" lang="en">${esc(e.title)}</h1>
+        <p class="a-meta">${e.words} palavras em inglês · ${num(e.findingRate)} erros por 100 palavras · ${e.codeSpans} trecho de código fora da avaliação · Rubrica ${e.rubric}</p>
+        <p class="a-text aw-text" lang="en" data-fold>${text}</p>
+        <section class="aw-compose" aria-labelledby="aw-new" data-fold>
+          <div class="a-compose-top"><h2 id="aw-new" class="a-eyebrow">Novo texto</h2>${kindsRadio(data, e.textKind)}</div>
+          <label class="sr-only" for="aw-input">Texto em inglês</label>
+          <textarea id="aw-input" class="a-input" rows="2" placeholder="Cole aqui o próximo texto: um prompt, uma issue ou a descrição de um pull request…"></textarea>
+          <div class="a-compose-row">
+            <label class="a-check"><input type="checkbox" /> <span>É treino</span> <em>não entra no Progresso</em></label>
+            <button type="button" class="a-btn">Avaliar</button>
+          </div>
+        </section>
+      </section>
+      ${spiral}
+      <section class="aw-page aw-right" aria-labelledby="aw-corr-title">
+        <div class="aw-right-head">
+          <div>
+            <p class="a-eyebrow">${e.findings.length} erros · ${e.suggestions.length} sugestão</p>
+            <h2 id="aw-corr-title" class="aw-h">Correções</h2>
+            <ol class="a-bands" aria-label="Faixas da nota">${bands}</ol>
+          </div>
+          <div class="a-grade" role="img" aria-label="Nota ${e.score} de 100, faixa ${e.band}" data-fold>${penLoop}<b>${e.score}</b><span>${e.band}</span></div>
+        </div>
+        <ol class="aw-notes" data-fold>${noteList(e)}</ol>
+        <section class="aw-corrected" aria-labelledby="aw-corr">
+          <h2 id="aw-corr">Versão corrigida <button type="button" class="a-link">Copiar</button></h2>
+          <p lang="en">${P.corrected(e.corrected, (c) => `<code class="a-code">${esc(c)}</code>`)}</p>
+        </section>
+      </section>
+    </main>`;
+  };
+
+  const progressWide = (data, ctx) => {
+    const p = data.progress;
+    const kmax = Math.max(...p.byKind.map((k) => k.rate));
+    const cmax = Math.max(...p.categories.flatMap((c) => c.series));
+    const multiples = p.categories
+      .map((c) => {
+        const { first, last } = P.firstLast(c.series);
+        return `<li>
+          <div class="a-mult-head"><b>${esc(c.name)}</b><span>${c.count}</span></div>
+          ${P.miniBars(c.series, { width: 220, height: 48, max: cmax, days: p.days, className: "a-mb" })}
+          <p>7 primeiros dias: ${first} · 7 últimos: ${last}</p>
+        </li>`;
+      })
+      .join("");
+    return `
+    ${header(data, ctx)}
+    <main class="aw-spread aw-report">
+      <section class="aw-page aw-left" aria-labelledby="aw-p-title">
+        <div class="aw-report-head">
+          <div>
+            <p class="a-eyebrow">${esc(p.period)} · ${esc(p.seriesStart)} a ${esc(p.seriesEnd)}</p>
+            <h1 id="aw-p-title">Progresso</h1>
+            <p class="a-hint">Só textos de trabalho entram aqui. O treino fica de fora.</p>
+          </div>
+          <div class="aw-tools">
+            <div class="a-periods" role="radiogroup" aria-label="Período">${["7 dias", "30 dias", "Tudo"].map((x) => `<button type="button" role="radio" aria-checked="${x === "30 dias"}" class="${x === "30 dias" ? "is-on" : ""}">${x}</button>`).join("")}</div>
+            <label class="a-filter"><span>Tipo de texto</span><select><option>Todos</option>${data.textKinds.map((k) => `<option>${k}</option>`).join("")}</select></label>
+          </div>
+        </div>
+        <section class="a-figures" aria-label="Resumo do período">
+          <div class="a-figure a-figure-main"><b>${num(p.findingRate)}</b><span>erros por 100 palavras em inglês</span><em>Medida principal · ${p.findings} erros em ${int(p.words)} palavras</em></div>
+          <div class="a-figure"><b>${p.evaluations}</b><span>avaliações</span></div>
+          <div class="a-figure"><b>${int(p.words)}</b><span>palavras em inglês</span></div>
+          <div class="a-figure"><b>${p.averageScore}</b><span>nota média</span><em>Secundária</em></div>
+        </section>
+        <section class="aw-chart" aria-labelledby="aw-c1">
+          <h2 id="aw-c1" class="aw-h2">Taxa de erros, dia a dia</h2>
+          <p class="a-hint">Erros por 100 palavras em cada dia com avaliações. Dias sem texto ficam em branco, sem ponto.</p>
+          <div class="a-graph">${P.lineChart(p.series, { width: 760, height: 300, labels: [p.seriesStart, p.seriesEnd], days: p.days, className: "a-lc", dot: 4.2, label: `Taxa de erros por dia. ${P.rateSummary(p)}` })}</div>
+          <p class="a-summary">${P.rateSummary(p)}</p>
+          <details class="a-data"><summary>Ver os dados em tabela</summary>${P.rateTable(p)}</details>
+        </section>
+      </section>
+      ${spiral}
+      <section class="aw-page aw-right" aria-labelledby="aw-c2">
+        <h2 id="aw-c2" class="aw-h2">Categorias de erro ao longo do tempo</h2>
+        <p class="a-hint">Erros por dia em cada categoria, na mesma escala. O número ao lado do nome é o total do período.</p>
+        <ul class="a-multiples aw-multiples">${multiples}</ul>
+        <details class="a-data"><summary>Ver os dados em tabela</summary>${P.categoryTable(p)}</details>
+        <section class="aw-insights" aria-labelledby="aw-c3">
+          <h2 id="aw-c3" class="aw-h2">Por tipo de texto</h2>
+          <p class="a-hint">Erros por 100 palavras no período.</p>
+          <ul class="a-kindbars aw-kindbars">
+            ${p.byKind.map((k) => `<li><span class="a-kind-name">${k.kind}</span><span class="a-bar" aria-hidden="true"><i style="width:${((k.rate / kmax) * 100).toFixed(1)}%"></i></span><b>${num(k.rate)}</b><em>${k.evaluations} avaliações${k.few ? " · poucos dados" : ""}</em></li>`).join("")}
+          </ul>
+          <details class="a-data"><summary>Ver os dados em tabela</summary>${P.kindTable(p)}</details>
+        </section>
+        <section class="aw-insights" aria-labelledby="aw-c4">
+          <h2 id="aw-c4" class="aw-h2">Observações</h2>
+          <ol class="a-insights">${p.insights.map((i) => `<li>${rich(i.text)} <a href="#" class="a-ev">Ver os erros →</a></li>`).join("")}</ol>
+        </section>
+      </section>
+    </main>`;
+  };
+
+  const academyWide = (data, ctx) => {
+    const a = data.academy;
+    const review = [...a.patterns]
+      .sort((x, y) => x.recall - y.recall)
+      .slice(0, 3);
+    return `
+    ${header(data, ctx)}
+    <main class="aw-spread">
+      <section class="aw-page aw-left" aria-labelledby="aw-today">
+        <p class="a-eyebrow">Treino · sexta, 27 de novembro</p>
+        <h1 id="aw-today">Desafio de hoje</h1>
+        <p class="a-prompt-title" lang="en">${esc(a.challenge.title)}</p>
+        <p class="a-prompt" lang="en">${esc(a.challenge.prompt)}</p>
+        <label class="sr-only" for="aw-answer">Sua resposta em inglês</label>
+        <textarea id="aw-answer" class="a-input aw-answer" rows="7" placeholder="Escreva aqui, em inglês. Os padrões da página ao lado são os que mais aparecem nos seus textos."></textarea>
+        <div class="a-compose-row"><span class="a-hint">Foco: ${esc(a.challenge.focus.toLowerCase())} · ${esc(a.challenge.source)}</span><button type="button" class="a-btn">Avaliar</button></div>
+      </section>
+      ${spiral}
+      <section class="aw-page aw-right" aria-labelledby="aw-book">
+        <div class="a-box aw-box">
+          <div>
+            <h2>Exercícios</h2>
+            <p>${a.exercises.ready} prontos, feitos dos seus erros. Você já fez ${a.exercises.done}.</p>
+          </div>
+          <a class="a-btn" href="${ctx.href("practice")}">Continuar</a>
+        </div>
+        <p class="a-eyebrow a-gap">Caderno de erros</p>
+        <h1 id="aw-book">Para revisar</h1>
+        <p class="a-hint">Os padrões que você mais pode esquecer vêm primeiro. Fique de olho neles enquanto escreve.</p>
+        <ul class="a-patterns aw-patterns">
+          ${review
+            .map(
+              (p) => `
+            <li>
+              <div class="a-pattern-ex" lang="en"><s>${esc(p.example[0])}</s> <span class="a-pen">${esc(p.example[1])}</span></div>
+              <div class="a-pattern-meta">${esc(p.category)}${p.l1 ? " · vem do português" : ""} · ${p.occurrences} vezes · última ${esc(p.last)}</div>
+              <span class="a-mastery a-m-${p.mastery.toLowerCase()}${p.fading ? " is-fading" : ""}">${p.mastery}${p.fading ? ", enfraquecendo" : ""}</span>
+            </li>`
+            )
+            .join("")}
+        </ul>
+        <a class="a-more" href="#">Abrir o caderno inteiro, com os ${a.patterns.length} padrões →</a>
+        <p class="a-eyebrow a-gap">Outros treinos</p>
+        <ul class="a-toc">
+          ${a.modes
+            .filter((m) => m.key !== "exercises")
+            .map((m) => `<li><a href="#">${esc(m.name)}</a><i aria-hidden="true"></i><em>${esc(m.detail)}</em></li>`)
+            .join("")}
+        </ul>
+      </section>
+    </main>`;
+  };
+
+  const practiceWide = (data, ctx) => {
+    const x = data.exercise;
+    const marks = Array.from({ length: x.total }, (_, i) => {
+      if (i < x.position - 1)
+        return `<li class="is-done" aria-label="Exercício ${i + 1}: certo">${penTick(true)}</li>`;
+      if (i === x.position - 1)
+        return `<li class="is-wrong" aria-label="Exercício ${i + 1}: errado">${penTick(false)}</li>`;
+      return `<li aria-label="Exercício ${i + 1}: a fazer"></li>`;
+    }).join("");
+    const steps = ["Ativo", "Melhorando", "Dominado"];
+    return `
+    ${header(data, ctx)}
+    <main class="aw-spread">
+      <section class="aw-page aw-left aw-ws" aria-labelledby="aw-ws-title">
+        <div class="a-ws-top">
+          <p class="a-eyebrow">Treino · exercício ${x.position} de ${x.total} · ${esc(x.type)}</p>
+          <ol class="a-ws-marks" aria-label="Exercícios desta rodada">${marks}</ol>
+        </div>
+        <h1 id="aw-ws-title">${esc(x.instruction)}</h1>
+        <p class="a-ws-sentence" lang="en">${esc(x.before)} <span class="a-blank"><s class="a-student">${esc(x.answer)}</s><span class="a-pen a-fix">${esc(x.expected)}</span></span> ${esc(x.after)}</p>
+        <p class="a-verdict" role="status">${penTick(false)}<span>Não foi dessa vez. Sua resposta: <s lang="en">${esc(x.answer)}</s>. Resposta certa: <b lang="en">${esc(x.expected)}</b>.</span></p>
+        <p class="a-full"><span class="a-eyebrow">A frase certa</span> <span lang="en">${esc(x.full)}</span></p>
+        <section class="a-origin" aria-labelledby="aw-origin-title">
+          <h2 id="aw-origin-title" class="a-eyebrow">Do seu texto · ${esc(x.origin.where.replace("No seu ", ""))}</h2>
+          <blockquote lang="en">${esc(x.origin.before)}<mark class="a-hl">${esc(x.origin.wrong)}</mark> <span class="a-pen">${esc(x.origin.right)}</span>${esc(x.origin.after)}</blockquote>
+        </section>
+        <div class="aw-ws-foot"><span class="a-hint">Próximo: ${esc(x.next)}</span><button type="button" class="a-btn">Continuar</button></div>
+      </section>
+      ${spiral}
+      <section class="aw-page aw-right" aria-labelledby="aw-why">
+        <p class="a-eyebrow">Anotações</p>
+        <h2 id="aw-why" class="aw-h">Por quê</h2>
+        <p class="a-why">${rich(x.rule)}</p>
+        <p class="a-why">${rich(x.tip)}</p>
+        <div class="a-tags"><span>${esc(x.pattern.category)}</span><span class="a-l1">Vem do português</span></div>
+        <div class="aw-cols">
+          <section aria-labelledby="aw-pattern">
+            <h2 id="aw-pattern" class="a-eyebrow">Padrão</h2>
+            <p class="a-pattern-ex" lang="en"><s>${esc(x.pattern.from)}</s> <span class="a-pen">${esc(x.pattern.to)}</span></p>
+            <ol class="aw-steps" aria-label="Domínio">${steps.map((s) => `<li class="${s === x.pattern.mastery ? "is-on" : ""}">${s}</li>`).join("")}</ol>
+            <p class="a-hint">${esc(x.pattern.note)}</p>
+          </section>
+          <section aria-labelledby="aw-where">
+            <h2 id="aw-where" class="a-eyebrow">Onde ele apareceu</h2>
+            <ul class="aw-occ">${x.history.map((h) => `<li><span lang="en">${esc(h.text)}</span><em>${esc(h.where)} · ${esc(h.when)}</em></li>`).join("")}</ul>
+          </section>
+        </div>
+        <section aria-labelledby="aw-round">
+          <h2 id="aw-round" class="a-eyebrow a-gap">Nesta rodada</h2>
+          <ol class="aw-round">${x.queue.map((q, i) => `<li class="${i < x.position - 1 ? "is-done" : i === x.position - 1 ? "is-on" : ""}"><span>${i + 1}</span>${esc(q)}${i < x.position - 1 ? penTick(true) : i === x.position - 1 ? penTick(false) : ""}</li>`).join("")}</ol>
+        </section>
+      </section>
+    </main>`;
+  };
+
   window.VARIANTS.A = {
     name: "Caderno",
     tagline:
       "Seu texto numa folha pautada: marca-texto no erro, caneta vermelha na margem, nota circulada à mão.",
+    wide: true,
     render: (screen, data, ctx) =>
-      ({ desk, progress, academy, practice })[screen](data, ctx),
+      (ctx.wide
+        ? {
+            desk: deskWide,
+            progress: progressWide,
+            academy: academyWide,
+            practice: practiceWide,
+          }
+        : { desk, progress, academy, practice })[screen](data, ctx),
   };
 })();

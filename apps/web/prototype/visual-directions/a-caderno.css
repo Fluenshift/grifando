@@ -1368,3 +1368,432 @@
     padding: 22px 16px 22px 34px;
   }
 }
+
+/* ---- Wide layout (layout=wide, 1100 px and up): an open spiral notebook on the desk. The
+   left page holds the Learner's writing, the right page the corrections. ---- */
+.l-wide.v-a {
+  padding-bottom: 28px;
+}
+.l-wide .a-top {
+  max-width: 1760px;
+  padding: 18px 56px 14px;
+}
+.aw-spread {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 46px minmax(0, 1fr);
+  max-width: 1760px;
+  min-height: calc(100vh - 96px);
+  margin: 0 auto;
+  padding: 0 28px;
+}
+.aw-page {
+  position: relative;
+  padding: 30px 46px 30px 72px;
+  background: var(--paper);
+  box-shadow:
+    0 1px 0 rgba(0, 0, 0, 0.04),
+    0 26px 50px -34px rgba(60, 40, 10, 0.5);
+}
+.aw-left {
+  border-radius: 10px 2px 2px 10px;
+  background:
+    linear-gradient(270deg, rgba(60, 40, 10, 0.1), transparent 48px), var(--paper);
+}
+.aw-left::before {
+  content: "";
+  position: absolute;
+  left: 46px;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--margin-red);
+}
+.aw-right {
+  padding: 30px 46px 30px 58px;
+  border-radius: 2px 10px 10px 2px;
+  background:
+    linear-gradient(90deg, rgba(60, 40, 10, 0.1), transparent 48px), var(--paper);
+}
+/* The spiral: punched holes on both pages, and wire loops across the gap between them. */
+.aw-left::after,
+.aw-right::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 16px;
+  background: radial-gradient(circle at 50% 50%, #3d362c 0 4.6px, transparent 5.2px) 0 0 /
+    16px 30px repeat-y;
+}
+.aw-left::after {
+  right: 6px;
+}
+.aw-right::after {
+  left: 6px;
+}
+.aw-spiral {
+  margin: 0 -14px;
+  position: relative;
+  z-index: 1;
+  background: radial-gradient(
+      ellipse 31px 6px at 50% 50%,
+      transparent 52%,
+      #5b5348 58%,
+      #d4ccbb 68%,
+      #8c8373 80%,
+      transparent 86%
+    )
+    0 0 / 74px 30px repeat-y;
+}
+.aw-page > h1 {
+  margin: 2px 0 4px;
+  font-size: clamp(28px, 2.1vw, 40px);
+  line-height: 1.12;
+}
+.aw-h {
+  margin: 2px 0 8px;
+  font-size: clamp(30px, 2.2vw, 42px);
+  line-height: 1;
+}
+.aw-h2 {
+  font:
+    600 22px/1.2 Fraunces,
+    Georgia,
+    serif;
+}
+.aw-text {
+  margin-top: 18px;
+  font-size: clamp(19px, 1.32vw, 25px);
+  line-height: 1.85em;
+  background: repeating-linear-gradient(
+    to bottom,
+    transparent 0 calc(1.85em - 1px),
+    var(--line) calc(1.85em - 1px) 1.85em
+  );
+}
+/* The left page is a column: the text, then the next text on the page's remaining lines. */
+.aw-left {
+  display: flex;
+  flex-direction: column;
+}
+.aw-compose {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: 1px dashed var(--rule);
+}
+.aw-compose .a-input {
+  flex: 1;
+  min-height: 64px;
+}
+.aw-right-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 20px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--rule);
+}
+.aw-right-head .a-bands {
+  display: grid;
+  grid-template-columns: repeat(2, max-content);
+  gap: 2px 22px;
+  margin-top: 2px;
+}
+.aw-right-head .a-grade {
+  width: 104px;
+  height: 104px;
+  margin: -8px -4px 0 0;
+}
+.aw-notes {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 12px 32px;
+  margin: 14px 0 0;
+  padding: 0;
+}
+.aw-notes .a-note {
+  padding-bottom: 12px;
+}
+.aw-notes .a-note:last-child {
+  border-bottom: 1px solid var(--rule);
+}
+.aw-notes .a-note p {
+  margin: 4px 0 6px;
+}
+.aw-notes .a-tags span {
+  padding: 1px 7px;
+}
+.aw-corrected {
+  margin-top: 14px;
+}
+.aw-corrected h2 {
+  font:
+    600 11px/1 Inter,
+    sans-serif;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--green);
+}
+.aw-corrected p {
+  margin: 8px 0 0;
+  font:
+    400 15.5px/1.6 "Source Serif 4",
+    Georgia,
+    serif;
+  color: var(--ink-2);
+}
+
+/* Progress: the trend and the Text Kinds on the left page, the categories on the right page. */
+.aw-report-head {
+  padding-bottom: 14px;
+  border-bottom: 2px solid var(--ink);
+}
+.aw-report-head h1 {
+  margin: 0 0 6px;
+  font-size: 44px;
+  line-height: 1;
+}
+.aw-tools {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  margin-top: 12px;
+}
+.aw-tools .a-filter {
+  white-space: nowrap;
+}
+/* Four figures in a two-by-two grid, the primary measure first. */
+.aw-report .a-figures {
+  grid-template-columns: 1fr 1fr;
+}
+.aw-report .a-figure {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 12px;
+  padding: 14px 16px 14px 0;
+}
+.aw-report .a-figure:nth-child(odd) {
+  padding-left: 0;
+  border-left: 0;
+}
+.aw-report .a-figure:nth-child(even) {
+  padding-left: 18px;
+  border-left: 1px solid var(--rule);
+}
+.aw-report .a-figure:nth-child(-n + 2) {
+  border-bottom: 1px solid var(--rule);
+}
+.aw-report .a-figure em {
+  flex-basis: 100%;
+}
+.aw-report .a-figure b {
+  font-size: 38px;
+}
+.aw-report .a-figure-main b {
+  font-size: 56px;
+}
+/* One row per Text Kind: name, bar, rate, then the count of Evaluations. */
+.aw-kindbars {
+  gap: 8px;
+}
+.aw-kindbars li {
+  grid-template-columns: 96px 1fr 38px max-content;
+  grid-template-rows: auto;
+}
+.aw-kindbars em {
+  grid-column: auto;
+  margin: 0;
+}
+.aw-insights {
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid var(--rule);
+}
+.aw-chart {
+  padding-top: 20px;
+}
+.aw-chart > .a-hint,
+.aw-right > .a-hint,
+.aw-two .a-hint {
+  margin: 4px 0 12px;
+}
+.aw-multiples {
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px 30px;
+}
+.aw-multiples li {
+  padding-top: 6px;
+}
+.aw-multiples .a-mult-head {
+  margin-bottom: 2px;
+}
+.v-a .aw-multiples .mb {
+  height: 38px;
+}
+.aw-multiples p {
+  margin-top: 4px;
+}
+.aw-two {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 32px;
+  margin-top: 22px;
+  padding-top: 20px;
+  border-top: 1px solid var(--rule);
+}
+.aw-two .a-kindbars {
+  margin-top: 14px;
+}
+.aw-two .a-kindbars li {
+  grid-template-columns: 92px 1fr 34px;
+  column-gap: 10px;
+}
+.aw-two .a-insights {
+  font-size: 15.5px;
+}
+
+/* Academy home: write today's challenge on the left page, with the patterns to watch beside it. */
+.aw-answer {
+  flex: 1;
+  min-height: 224px;
+  margin-top: 16px;
+  font-size: 19px;
+  line-height: 32px;
+}
+.aw-box {
+  margin-top: 0;
+}
+.aw-patterns {
+  margin-top: 14px;
+}
+
+/* Exercise: the worksheet on the left page, the teacher's notes on the right page. */
+.aw-ws .a-ws-top {
+  flex-wrap: wrap;
+  gap: 10px 20px;
+  margin-bottom: 18px;
+}
+.aw-ws .a-ws-sentence {
+  font-size: clamp(28px, 2.2vw, 38px);
+  line-height: 2.2em;
+  background: repeating-linear-gradient(
+    to bottom,
+    transparent 0 calc(2.2em - 1px),
+    var(--line) calc(2.2em - 1px) 2.2em
+  );
+}
+.aw-ws-foot {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 16px;
+  margin-top: 28px;
+  padding-top: 18px;
+  border-top: 1px solid var(--rule);
+}
+.aw-right .a-why {
+  font-size: 18px;
+}
+.aw-cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 30px;
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px dashed var(--rule);
+}
+.aw-cols .a-pattern-ex {
+  margin: 4px 0 0;
+}
+.aw-right > .aw-h {
+  margin-bottom: 14px;
+}
+.aw-steps {
+  list-style: none;
+  display: flex;
+  gap: 26px;
+  margin: 12px 0 10px;
+  padding: 0;
+}
+.aw-steps li {
+  position: relative;
+  padding: 4px 6px;
+  font-size: 13.5px;
+  color: var(--ink-2);
+}
+.aw-steps li + li::before {
+  content: "→";
+  position: absolute;
+  left: -19px;
+  color: var(--ink-3);
+}
+.aw-steps li.is-on {
+  color: var(--pen);
+  font-weight: 700;
+}
+.aw-steps li.is-on::after {
+  content: "";
+  position: absolute;
+  inset: -2px -3px;
+  border: 2px solid var(--pen);
+  border-radius: 48% 52% 44% 56% / 60% 46% 54% 40%;
+  transform: rotate(-3deg);
+}
+.aw-occ {
+  list-style: none;
+  display: grid;
+  gap: 10px;
+  margin: 10px 0 0;
+  padding: 0;
+}
+.aw-occ li {
+  display: grid;
+  gap: 1px;
+}
+.aw-occ span {
+  font:
+    italic 400 17px/1.3 "Source Serif 4",
+    Georgia,
+    serif;
+}
+.aw-occ em {
+  font-style: normal;
+  font-size: 12.5px;
+  color: var(--ink-3);
+}
+.aw-round {
+  list-style: none;
+  columns: 2;
+  column-gap: 30px;
+  margin: 8px 0 0;
+  padding: 0;
+}
+.aw-round li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--rule);
+  font-size: 14.5px;
+  break-inside: avoid;
+}
+.aw-round li span {
+  width: 14px;
+  font:
+    700 11px Inter,
+    sans-serif;
+  color: var(--ink-3);
+}
+.aw-round li .a-tick {
+  width: 18px;
+  height: 18px;
+  margin-left: auto;
+}
+.aw-round li.is-on {
+  font-weight: 600;
+}
