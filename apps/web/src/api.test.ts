@@ -29,6 +29,7 @@ const retainedEvaluation: Evaluation = {
   score: 100,
   suggestions: [],
   summary: "No errors found.",
+  textKind: "other",
 };
 
 const progressSummary: ProgressSummary = {

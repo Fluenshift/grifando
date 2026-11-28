@@ -10,7 +10,16 @@
 // the copy through `Database.layer`, whose migrator then finds nothing left to apply.
 import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
-import { cp, mkdtemp, readdir, readFile, rename, rm } from "node:fs/promises";
+import {
+  cp,
+  mkdir,
+  mkdtemp,
+  readdir,
+  readFile,
+  rename,
+  rm,
+  writeFile,
+} from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
@@ -116,3 +125,50 @@ export const makeTemporaryDatabase = () =>
     await cp(source, dataDirectory, { recursive: true });
     return { directory, layer: localProfileLayer(dataDirectory) };
   });
+
+/**
+ * A database as it stood before the first migration whose SQL holds `marker`, for a test of the
+ * rows that migration finds: `earlier` is the `Database` over a fresh data directory with only
+ * the migrations before it applied, where a test stores rows the way the schema then did, and
+ * `layer` is the local profile over the same directory, which applies the rest when it opens, as
+ * an upgraded server does.
+ */
+export const makeDatabaseBefore = async (marker: string) => {
+  const directory = await mkdtemp(path.join(tmpdir(), "grifando-"));
+  const journal = JSON.parse(
+    await readFile(path.join(MIGRATIONS, "meta", "_journal.json"), "utf-8")
+  ) as { readonly entries: readonly { readonly tag: string }[] };
+  const statements = await Promise.all(
+    journal.entries.map((entry) =>
+      readFile(path.join(MIGRATIONS, `${entry.tag}.sql`), "utf-8")
+    )
+  );
+  const cut = statements.findIndex((statement) => statement.includes(marker));
+  if (cut === -1) {
+    throw new Error(`No migration holds ${marker}`);
+  }
+  const earlierMigrations = path.join(directory, "migrations");
+  const kept = journal.entries.slice(0, cut);
+  await mkdir(path.join(earlierMigrations, "meta"), { recursive: true });
+  await writeFile(
+    path.join(earlierMigrations, "meta", "_journal.json"),
+    JSON.stringify({ ...journal, entries: kept })
+  );
+  await Promise.all(
+    kept.map((entry) =>
+      cp(
+        path.join(MIGRATIONS, `${entry.tag}.sql`),
+        path.join(earlierMigrations, `${entry.tag}.sql`)
+      )
+    )
+  );
+  const dataDirectory = path.join(directory, "pglite");
+  return {
+    directory,
+    earlier: Database.pglite({
+      dataDir: dataDirectory,
+      migrationsFolder: earlierMigrations,
+    }),
+    layer: localProfileLayer(dataDirectory),
+  };
+};

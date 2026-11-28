@@ -135,6 +135,7 @@ const storeEvaluation = (
     score: 70,
     suggestions: [],
     summary: "Characterized.",
+    textKind: "other",
   };
   return session
     .run(

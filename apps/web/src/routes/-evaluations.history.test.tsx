@@ -34,6 +34,7 @@ const evaluationFixture = ({
   score,
   suggestions: [],
   summary,
+  textKind: "other",
 });
 
 const createdScenario = (summary: string): InMemoryEvaluationScenario => ({
@@ -49,6 +50,7 @@ const createdScenario = (summary: string): InMemoryEvaluationScenario => ({
     score: 100,
     suggestions: [],
     summary,
+    textKind: "other",
   },
   kind: "created",
 });

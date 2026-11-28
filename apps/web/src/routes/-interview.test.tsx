@@ -31,6 +31,7 @@ const evaluationOf = (answer: string, correctedText: string): Evaluation => ({
   score: 82,
   suggestions: [],
   summary: "One tense mistake.",
+  textKind: "other",
 });
 
 const firstTurn = {

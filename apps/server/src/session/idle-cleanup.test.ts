@@ -78,6 +78,7 @@ const seedLearner = async (id: string, idleDays: number) => {
         score: 100,
         suggestions: [],
         summary: "No errors found.",
+        textKind: "other",
       },
       latencyMilliseconds: 20,
       submittedAt: "2026-11-01T11:59:59.000Z",

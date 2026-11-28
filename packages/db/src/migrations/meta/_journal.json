@@ -78,6 +78,13 @@
       "when": 1795812427046,
       "tag": "0010_unknown_penance",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1795896639591,
+      "tag": "0011_skinny_tombstone",
+      "breakpoints": true
     }
   ]
 }

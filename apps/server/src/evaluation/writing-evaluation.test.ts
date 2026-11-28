@@ -453,6 +453,7 @@ describe("Writing Evaluation", () => {
       Effect.gen(function* () {
         const endpointResult = yield* evaluateWritingForEndpoint(
           sample,
+          "other",
           new Date()
         );
         const progress = yield* getProgressSummary({ period: "all" });
@@ -772,6 +773,7 @@ describe("Writing Evaluation", () => {
       Effect.gen(function* () {
         const endpointResult = yield* evaluateWritingForEndpoint(
           "Command fails.",
+          "other",
           new Date("2026-09-07T12:00:00Z")
         );
         const retained = yield* listEvaluations();
@@ -1060,6 +1062,7 @@ describe("Writing Evaluation", () => {
           Effect.gen(function* () {
             const endpointResult = yield* evaluateWritingForEndpoint(
               "Command fails.",
+              "other",
               new Date("2026-09-07T12:00:00Z")
             );
             return {
@@ -1276,9 +1279,11 @@ describe("Writing Evaluation guards", () => {
       )
     );
     const result = await Effect.runPromise(
-      evaluateWritingForEndpoint("Clear English writing.", new Date()).pipe(
-        Effect.provide(model.layer)
-      )
+      evaluateWritingForEndpoint(
+        "Clear English writing.",
+        "other",
+        new Date()
+      ).pipe(Effect.provide(model.layer))
     );
 
     expect(result).toEqual({

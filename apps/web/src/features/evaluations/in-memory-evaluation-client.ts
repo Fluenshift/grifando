@@ -223,6 +223,7 @@ const DEFAULT_NO_CORRECTION_SCENARIO = {
     score: 100,
     suggestions: [],
     summary: "No errors found.",
+    textKind: "other",
   },
   kind: "created",
 } satisfies CreatedEvaluationScenario;
@@ -424,13 +425,22 @@ export const createInMemoryEvaluationClient = ({
 
     listEvaluations() {
       const summaries = evaluationsNewestFirst().map(
-        ({ band, evaluatedAt, id, rubricVersion, score, summary }) => ({
+        ({
           band,
           evaluatedAt,
           id,
           rubricVersion,
           score,
           summary,
+          textKind,
+        }) => ({
+          band,
+          evaluatedAt,
+          id,
+          rubricVersion,
+          score,
+          summary,
+          textKind,
         })
       );
 

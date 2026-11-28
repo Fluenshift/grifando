@@ -128,6 +128,7 @@ describe("Grifando #77: the fallback model on the stored record", () => {
       score: 70,
       suggestions: [],
       summary: "One preposition slip.",
+      textKind: "other",
     };
     await run(
       persistEvaluation({

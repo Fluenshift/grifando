@@ -6,6 +6,7 @@ import type {
   ErrorCategory,
   FindingSeverity,
   ProficiencyBand,
+  TextKind,
   WritingSampleOrigin,
 } from "@grifando/contract";
 import {
@@ -53,11 +54,18 @@ export interface Evaluation {
   readonly score: number;
   readonly suggestions: readonly EvaluationSuggestion[];
   readonly summary: string;
+  readonly textKind: TextKind;
 }
 
 export type EvaluationSummary = Pick<
   Evaluation,
-  "band" | "evaluatedAt" | "id" | "rubricVersion" | "score" | "summary"
+  | "band"
+  | "evaluatedAt"
+  | "id"
+  | "rubricVersion"
+  | "score"
+  | "summary"
+  | "textKind"
 >;
 
 export interface PersistEvaluationInput {
@@ -104,6 +112,7 @@ const toEvaluation = (
     originalText: suggestion.originalText,
   })),
   summary: row.summary,
+  textKind: "prompt",
 });
 
 export const persistEvaluation = Effect.fn("LearningHistory.persistEvaluation")(
@@ -144,6 +153,7 @@ export const persistEvaluation = Effect.fn("LearningHistory.persistEvaluation")(
               score: evaluation.score,
               submittedAt: new Date(submittedAt),
               summary: evaluation.summary,
+              textKind: evaluation.textKind,
             })
           )
           .then(() =>
@@ -238,6 +248,7 @@ export const listEvaluations = Effect.fn("LearningHistory.listEvaluations")(
       ...row,
       band: row.band as ProficiencyBand,
       evaluatedAt: row.evaluatedAt.toISOString(),
+      textKind: "prompt",
     }));
   }
 );

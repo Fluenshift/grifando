@@ -25,6 +25,7 @@ import type {
   SetupStatus,
   GeneratedExercise,
   AIResponseValidationError,
+  TextKind,
 } from "@grifando/contract";
 import {
   EVALUATION_HTTP_IDLE_TIMEOUT_SECONDS,
@@ -171,7 +172,8 @@ export interface AppBoundaries<R = never> {
   >;
   readonly evaluateWriting?: (
     writingSample: string,
-    headers: Headers
+    headers: Headers,
+    textKind: TextKind
   ) => Effect.Effect<EvaluationEndpointResult, never, R | CurrentLearner>;
   readonly getEvaluation?: (
     evaluationId: string
@@ -779,7 +781,8 @@ export const createApp = <R = never>(options: AppOptions<R>) => {
   // when Evaluation is not configured; every answer of the handler names its correlation ID.
   const evaluate = (
     context: HonoContext,
-    writingSample: string
+    writingSample: string,
+    textKind: TextKind
   ): Response | Promise<Response> => {
     const correlationId = randomUUID();
     const startedAt = performance.now();
@@ -812,7 +815,7 @@ export const createApp = <R = never>(options: AppOptions<R>) => {
           admitted(
             context.req.raw,
             "analysis",
-            evaluateWriting(writingSample, context.req.raw.headers)
+            evaluateWriting(writingSample, context.req.raw.headers, textKind)
           ),
           new JudgeKeyRequiredError()
         )
@@ -853,7 +856,7 @@ export const createApp = <R = never>(options: AppOptions<R>) => {
       ): Promise<Response> =>
         readBody(context, WRITING_SAMPLE_REQUEST, null).then((result) =>
           result.issues === undefined
-            ? evaluate(context, result.value.writingSample)
+            ? evaluate(context, result.value.writingSample, "prompt")
             : context.json(INVALID_REQUEST, 400)
         )
     )

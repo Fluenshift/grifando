@@ -35,6 +35,7 @@ const evaluation = {
     },
   ],
   summary: "Evaluation retained after cancel",
+  textKind: "other",
 } satisfies Evaluation;
 
 describe("Evaluation deletion", () => {

@@ -92,8 +92,8 @@ const httpServer = <R>(profile: Effect.Effect<ProfileServer, never, R>) =>
         getAcademyDashboard: academyDashboard,
         getDailyChallenge: dailyChallenge,
         getMistakeNotebook: mistakeNotebook,
-        evaluateWriting: (writingSample, headers) =>
-          evaluateWorkFor(headers, writingSample),
+        evaluateWriting: (writingSample, headers, textKind) =>
+          evaluateWorkFor(headers, writingSample, textKind),
         getEvaluation,
         getInterviewSession: getSession,
         getProgressEvidence,

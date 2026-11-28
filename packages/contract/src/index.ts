@@ -75,6 +75,8 @@ export {
   ProgressSummary,
   RecurringCorrection,
   SetupStatus,
+  TEXT_KINDS,
+  TextKind,
   TrainerSetup,
   WRITING_SAMPLE_ORIGINS,
   WritingSampleOrigin,

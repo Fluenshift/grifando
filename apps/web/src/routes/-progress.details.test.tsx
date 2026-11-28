@@ -28,6 +28,7 @@ const longEvaluation: Evaluation = {
   score: 95,
   suggestions: [],
   summary: "One spelling correction in a long sample.",
+  textKind: "other",
 };
 
 test("Progress shows a finding rate below 0.1 as <0.1", async () => {

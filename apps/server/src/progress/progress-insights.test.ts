@@ -76,6 +76,7 @@ const evaluation = (
     },
   ],
   summary: `${id} summary`,
+  textKind: "other",
 });
 
 const retain = (value: Evaluation) =>
@@ -347,6 +348,7 @@ const retainedEvaluation = (
   score: options.score ?? 70,
   suggestions: [],
   summary: `${id} summary`,
+  textKind: "other",
 });
 
 // Retains each Evaluation with the origin of its Writing Sample, in order, then reads what

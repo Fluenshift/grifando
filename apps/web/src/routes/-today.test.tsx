@@ -90,6 +90,7 @@ describe("/today review", () => {
           score: 100,
           suggestions: [],
           summary: "No errors found.",
+          textKind: "other",
         },
         naturalVersion: null,
         occurrences: [],

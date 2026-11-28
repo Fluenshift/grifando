@@ -20,6 +20,7 @@ const evaluationOn = (day: number): Evaluation => ({
   score: 80,
   suggestions: [],
   summary: `Summary of day ${day}`,
+  textKind: "other",
 });
 
 test("the Nearby evaluations rail leaves out the open Evaluation and keeps the five newest others", async () => {
