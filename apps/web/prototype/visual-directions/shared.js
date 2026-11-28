@@ -1,6 +1,8 @@
 // PROTOTYPE (#333), throwaway: the variant router, the floating switcher and small helpers.
 // Four visual directions of the same four screens, chosen by
 // ?variant=A|C|D|E&screen=desk|progress|academy|practice. The interface speaks pt-BR (ADR 0048).
+// A, C and E also have a wide layout for desktop screens (&layout=wide, key L); below 1100 px it
+// falls back to the direction's own layout, so phones keep the round 2 design.
 (function () {
   const VARIANTS = (window.VARIANTS = window.VARIANTS || {});
   const SCREENS = [
@@ -253,28 +255,52 @@
     const screen = SCREENS.some((s) => s.key === p.get("screen"))
       ? p.get("screen")
       : "desk";
-    return { variant, screen };
+    const layout = p.get("layout") === "wide" ? "wide" : "default";
+    return { variant, screen, layout };
   };
-  const hrefFor = (variant, screen) => `?variant=${variant}&screen=${screen}`;
+  const hrefFor = (variant, screen, layout = "default") =>
+    `?variant=${variant}&screen=${screen}${layout === "wide" ? "&layout=wide" : ""}`;
 
-  const go = (variant, screen) => {
-    history.replaceState(null, "", hrefFor(variant, screen));
+  // The wide layout shows only where the screen is wide enough for it.
+  const wideScreen = window.matchMedia("(min-width: 1100px)");
+  const isWide = (state) =>
+    state.layout === "wide" &&
+    Boolean(VARIANTS[state.variant].wide) &&
+    wideScreen.matches;
+
+  const go = (variant, screen, layout = current().layout) => {
+    history.replaceState(null, "", hrefFor(variant, screen, layout));
     render();
   };
+  const toggleLayout = () => {
+    const { variant, screen, layout } = current();
+    if (!VARIANTS[variant].wide) return;
+    go(variant, screen, layout === "wide" ? "default" : "wide");
+  };
 
-  const switcher = ({ variant, screen }) => {
+  const switcher = (state) => {
+    const { variant, screen, layout } = state;
     const list = keys();
     const index = list.indexOf(variant);
     const prev = list[(index - 1 + list.length) % list.length];
     const next = list[(index + 1) % list.length];
     const v = VARIANTS[variant];
+    const wantsWide = layout === "wide" && v.wide;
+    const shown = !v.wide
+      ? ""
+      : isWide(state)
+        ? "layout largo"
+        : wantsWide
+          ? "layout largo, mas a tela é estreita: mostra o padrão"
+          : "layout padrão";
     return `<div class="proto-bar" role="toolbar" aria-label="Seletor do protótipo">
-      <p class="proto-caption"><b>${variant} · ${esc(v.name)}</b> ${esc(v.tagline)}</p>
+      <p class="proto-caption"><b>${variant} · ${esc(v.name)}${shown ? ` · ${shown}` : ""}</b> ${esc(v.tagline)}</p>
       <div class="proto-row">
         <span class="proto-tag">Protótipo</span>
         <button type="button" data-go="${prev}|${screen}" aria-label="Direção anterior">‹</button>
         <span class="proto-name"><b>${variant}</b> ${esc(v.name)}</span>
         <button type="button" data-go="${next}|${screen}" aria-label="Próxima direção">›</button>
+        ${v.wide ? `<button type="button" class="proto-layout${wantsWide ? " is-on" : ""}" data-layout aria-pressed="${wantsWide}" title="Tecla L">Largo</button>` : ""}
         <span class="proto-sep"></span>
         <span class="proto-screens">${SCREENS.map((s, i) => `<button type="button" class="proto-screen${s.key === screen ? " is-on" : ""}" data-go="${variant}|${s.key}" title="Tecla ${i + 1}" aria-pressed="${s.key === screen}">${s.label}</button>`).join("")}</span>
       </div>
@@ -284,14 +310,17 @@
   const render = () => {
     const state = current();
     const variant = VARIANTS[state.variant];
+    const wide = isWide(state);
     document.documentElement.dataset.variant = state.variant;
     document.documentElement.dataset.screen = state.screen;
+    document.documentElement.dataset.layout = wide ? "wide" : "default";
     document.title = `Protótipo do Grifando: ${state.variant} ${variant.name}`;
     const app = document.getElementById("app");
-    app.className = `v v-${state.variant.toLowerCase()} s-${state.screen}`;
+    app.className = `v v-${state.variant.toLowerCase()} s-${state.screen}${wide ? " l-wide" : ""}`;
     app.innerHTML = variant.render(state.screen, window.GRIFANDO_DATA, {
-      href: (screen) => hrefFor(state.variant, screen),
+      href: (screen) => hrefFor(state.variant, screen, state.layout),
       screen: state.screen,
+      wide,
     });
     document.getElementById("proto").innerHTML = switcher(state);
     window.scrollTo(0, 0);
@@ -308,7 +337,11 @@
     if (link) {
       event.preventDefault();
       const p = new URLSearchParams(link.getAttribute("href"));
-      go(p.get("variant"), p.get("screen"));
+      go(p.get("variant"), p.get("screen"), p.get("layout") === "wide" ? "wide" : "default");
+      return;
+    }
+    if (event.target.closest("[data-layout]")) {
+      toggleLayout();
       return;
     }
     // A radio group of buttons (the Text Kind, the period) moves its choice on click.
@@ -347,9 +380,11 @@
       go(list[(index - 1 + list.length) % list.length], screen);
     const n = Number(event.key);
     if (n >= 1 && n <= SCREENS.length) go(variant, SCREENS[n - 1].key);
+    if (event.key === "l" || event.key === "L") toggleLayout();
   });
 
   window.addEventListener("popstate", render);
+  wideScreen.addEventListener("change", render);
   window.PROTO = {
     esc,
     num,
