@@ -2,8 +2,9 @@
 
 - Status: Draft, 2026-11-23, kept as the plan by ADR 0046. Answers #320 ("Text kinds as a
   first-class input" and "Analysis that depends on the kind"). Storing the kind is built (#336),
-  and so are the Writing Desk's selector (#337) and the labels in History and on the Evaluation
-  page (#338): TK-01 to TK-06, TK-08 and TK-09 sit in `REQUIREMENTS.md`'s Functional table.
+  and so are the Writing Desk's selector (#337), the labels in History and on the Evaluation page
+  (#338) and the Progress filter (#339, ADR 0050): TK-01 to TK-09 sit in `REQUIREMENTS.md`'s
+  Functional table. Kind-aware judging (phase 2) waits for its own ADR (#340).
 - Owner of the gamified Academy work: Jhefferson. This spec does not touch Streak, lessons or
   other game elements.
 
