@@ -51,6 +51,15 @@ describe("check-url-text", () => {
     );
   });
 
+  it("accepts the time zone of Progress's days (ADR 0051)", () => {
+    assert.deepEqual(
+      findings(
+        'const timeZone = timeZoneInQuery(context.req.query("timeZone"));'
+      ),
+      []
+    );
+  });
+
   it("refuses any other query key or path parameter", () => {
     assert.deepEqual(
       findings(

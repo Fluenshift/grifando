@@ -211,6 +211,28 @@ describe("Evaluation contract", () => {
         },
       ],
       period: "30-days",
+      series: [
+        {
+          categoryDistributions: [{ category: "Spelling", findingCount: 1 }],
+          evaluatedEnglishWordCount: 9,
+          evaluationCount: 1,
+          findingCount: 1,
+          findingRate: 11.1,
+          from: "2026-09-07T03:00:00.000Z",
+          startDate: "2026-09-07",
+          to: "2026-09-08T03:00:00.000Z",
+        },
+        {
+          categoryDistributions: [],
+          evaluatedEnglishWordCount: 0,
+          evaluationCount: 0,
+          findingCount: 0,
+          findingRate: null,
+          from: "2026-09-08T03:00:00.000Z",
+          startDate: "2026-09-08",
+          to: "2026-09-09T03:00:00.000Z",
+        },
+      ],
     };
     const selections = [
       { kind: "finding-rate" },

@@ -7,7 +7,7 @@ import type {
 } from "@grifando/contract";
 import { CURRENT_RUBRIC_VERSION } from "@grifando/core/rubric-v1";
 import type { Database } from "@grifando/db";
-import { Effect, pipe } from "effect";
+import { DateTime, Effect, pipe } from "effect";
 import { afterEach, describe, expect, it } from "vitest";
 
 import {
@@ -472,6 +472,105 @@ describe("Progress Insights by Text Kind (TK-07)", () => {
     expect(summary.incompatibleSegments).toMatchObject([
       { evaluationCount: 1, rubricVersion: "0" },
     ]);
+  });
+});
+
+describe("Progress Series (PC-01 to PC-04)", () => {
+  const now = new Date("2026-09-08T12:00:00.000Z");
+
+  it("buckets a 30-day period by calendar day in the time zone it is given, each empty day without a Finding Rate", async () => {
+    const read = await afterRetaining(
+      [
+        // 23:30 on 6 September in São Paulo, already 7 September in UTC.
+        retainedEvaluation("late-evening", "2026-09-07T02:30:00.000Z", {
+          findings: [findingOf("Article", "a apple", "an apple")],
+        }),
+        retainedEvaluation("morning", "2026-09-07T12:00:00.000Z"),
+      ],
+      Effect.all({
+        saoPaulo: getProgressSummary(
+          {
+            period: "30-days",
+            timeZone: DateTime.zoneMakeNamedUnsafe("America/Sao_Paulo"),
+          },
+          now
+        ),
+        utc: getProgressSummary({ period: "30-days" }, now),
+      })
+    );
+
+    expect(read.saoPaulo.series).toHaveLength(31);
+    expect(read.saoPaulo.series.slice(-3)).toStrictEqual([
+      {
+        categoryDistributions: [{ category: "Article", findingCount: 1 }],
+        evaluatedEnglishWordCount: 100,
+        evaluationCount: 1,
+        findingCount: 1,
+        findingRate: 1,
+        from: "2026-09-06T03:00:00.000Z",
+        startDate: "2026-09-06",
+        to: "2026-09-07T03:00:00.000Z",
+      },
+      {
+        categoryDistributions: [],
+        evaluatedEnglishWordCount: 100,
+        evaluationCount: 1,
+        findingCount: 0,
+        findingRate: 0,
+        from: "2026-09-07T03:00:00.000Z",
+        startDate: "2026-09-07",
+        to: "2026-09-08T03:00:00.000Z",
+      },
+      {
+        categoryDistributions: [],
+        evaluatedEnglishWordCount: 0,
+        evaluationCount: 0,
+        findingCount: 0,
+        findingRate: null,
+        from: "2026-09-08T03:00:00.000Z",
+        startDate: "2026-09-08",
+        to: "2026-09-09T03:00:00.000Z",
+      },
+    ]);
+    expect(read.utc.series.at(-2)).toMatchObject({
+      evaluationCount: 2,
+      findingCount: 1,
+      startDate: "2026-09-07",
+    });
+  });
+
+  it("counts only the current Rubric Version, and gives an incompatible segment no series (FR-22)", async () => {
+    const summary = await afterRetaining(
+      [
+        retainedEvaluation("current", MOMENT),
+        retainedEvaluation("older", MOMENT, { rubricVersion: "0" }),
+      ],
+      getProgressSummary({ period: "7-days" }, now)
+    );
+
+    expect(
+      summary.series.map(({ evaluationCount }) => evaluationCount)
+    ).toStrictEqual([0, 0, 0, 0, 0, 0, 1, 0]);
+    expect(summary.incompatibleSegments[0]).not.toHaveProperty("series");
+  });
+
+  it("counts only the Text Kind it is given (TK-07)", async () => {
+    const summary = await afterRetaining(
+      [
+        retainedEvaluation("pull-request", MOMENT, {
+          textKind: "pull-request",
+        }),
+        retainedEvaluation("issue", MOMENT, { textKind: "issue" }),
+      ],
+      getProgressSummary({ period: "all", textKind: "pull-request" }, now)
+    );
+
+    expect(
+      summary.series.map(({ evaluationCount, startDate }) => ({
+        evaluationCount,
+        startDate,
+      }))
+    ).toStrictEqual([{ evaluationCount: 1, startDate: "2026-09-07" }]);
   });
 });
 

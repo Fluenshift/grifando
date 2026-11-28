@@ -45,6 +45,7 @@ const progressSummary: ProgressSummary = {
   period: "30-days",
   recurringCorrections: [],
   rubricVersion: "1",
+  series: [],
 };
 
 describe("HTTP Evaluation client", () => {

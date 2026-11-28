@@ -12,6 +12,7 @@ import type {
   SetupStatus,
   TextKind,
 } from "@grifando/contract";
+import { progressSeries } from "@grifando/core/progress-series";
 
 import type { EvaluationClient } from "./evaluation-client";
 
@@ -411,6 +412,9 @@ export const createInMemoryEvaluationClient = ({
 
     getProgressSummary({ period, textKind }) {
       const evaluationsForPeriod = evaluationsInPeriod(period, textKind);
+      const currentEvaluations = evaluationsForPeriod.filter(
+        (evaluation) => evaluation.rubricVersion === currentRubricVersion
+      );
       const incompatibleRubricVersions = [
         ...new Set(
           evaluationsForPeriod
@@ -420,12 +424,7 @@ export const createInMemoryEvaluationClient = ({
       ].toSorted((first, second) => first.localeCompare(second));
 
       return Promise.resolve({
-        ...summarizeSegment(
-          evaluationsForPeriod.filter(
-            (evaluation) => evaluation.rubricVersion === currentRubricVersion
-          ),
-          currentRubricVersion
-        ),
+        ...summarizeSegment(currentEvaluations, currentRubricVersion),
         incompatibleSegments: incompatibleRubricVersions.map((rubricVersion) =>
           summarizeSegment(
             evaluationsForPeriod.filter(
@@ -435,6 +434,8 @@ export const createInMemoryEvaluationClient = ({
           )
         ),
         period,
+        // UTC days and weeks, the server's answer without a time zone.
+        series: progressSeries(currentEvaluations, { now: now(), period }),
       });
     },
 

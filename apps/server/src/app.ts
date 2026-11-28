@@ -36,7 +36,7 @@ import { toPublicExercise } from "@grifando/core/public-view";
 import type { DatabaseError } from "@grifando/db";
 import type { InputLimits, SessionSettings } from "@grifando/env";
 import { getRequestListener } from "@hono/node-server";
-import { Effect, Option, Schema } from "effect";
+import { DateTime, Effect, Option, Schema } from "effect";
 import { Hono } from "hono";
 import type { Context as HonoContext, Handler, MiddlewareHandler } from "hono";
 import { bodyLimit } from "hono/body-limit";
@@ -186,6 +186,7 @@ export interface AppBoundaries<R = never> {
   readonly getProgressSummary?: (request: {
     readonly period: ProgressPeriod;
     readonly textKind?: TextKind | undefined;
+    readonly timeZone?: DateTime.TimeZone | undefined;
   }) => Effect.Effect<unknown, DatabaseError, R | CurrentLearner>;
   readonly listEvaluations?: () => Effect.Effect<
     readonly unknown[],
@@ -491,6 +492,10 @@ const INVALID_TEXT_KIND = {
   code: "invalid-text-kind",
   error: "Text Kind is invalid",
 };
+const INVALID_TIME_ZONE = {
+  code: "invalid-time-zone",
+  error: "Time zone is invalid",
+};
 
 // PE's Evaluation route refused every body but a Writing Sample with one answer.
 const WRITING_SAMPLE_REQUEST = Schema.toStandardSchemaV1(WritingSampleRequest);
@@ -574,6 +579,27 @@ const textKindInQuery = (
   value === undefined
     ? Option.some({})
     : decodeTextKind(value).pipe(Option.map((textKind) => ({ textKind })));
+
+// The canonical name of a time zone the runtime knows, whatever its case: Effect caches each zone
+// by the name it is given, so only canonical names reach it.
+const canonicalTimeZone = Option.liftThrowable(
+  (value: string) =>
+    new Intl.DateTimeFormat("en-US", { timeZone: value }).resolvedOptions()
+      .timeZone
+);
+/**
+ * The time zone of the Progress Series' days a query string may carry (PC-01, docs/adr/0051):
+ * none when absent, UTC then; a time zone the runtime knows; or nothing it can read.
+ */
+const timeZoneInQuery = (
+  value: string | undefined
+): Option.Option<{ readonly timeZone?: DateTime.TimeZone }> =>
+  value === undefined
+    ? Option.some({})
+    : canonicalTimeZone(value).pipe(
+        Option.flatMap(DateTime.zoneMakeNamed),
+        Option.map((timeZone) => ({ timeZone }))
+      );
 
 /**
  * The selection a query string may carry: an insight or an Error Category, never a Correction,
@@ -952,10 +978,18 @@ export const createApp = <R = never>(options: AppOptions<R>) => {
       if (Option.isNone(filter)) {
         return context.json(INVALID_TEXT_KIND, 400);
       }
+      const zone = timeZoneInQuery(context.req.query("timeZone"));
+      if (Option.isNone(zone)) {
+        return context.json(INVALID_TIME_ZONE, 400);
+      }
       return edge(
         forLearner(
           context.req.raw,
-          getProgressSummary({ period: period.value, ...filter.value })
+          getProgressSummary({
+            period: period.value,
+            ...filter.value,
+            ...zone.value,
+          })
         ),
         {
           errors: failedHistory,

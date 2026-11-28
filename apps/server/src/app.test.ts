@@ -7,6 +7,7 @@ import type { SetupStatus } from "@grifando/contract";
 import { ServerConfig } from "@grifando/env";
 import {
   ConfigProvider,
+  DateTime,
   Effect,
   Layer,
   ManagedRuntime,
@@ -156,14 +157,19 @@ const setup: SetupStatus = {
 const summary = ({
   period,
   textKind,
+  timeZone,
 }: {
   readonly period: string;
   readonly textKind?: string | undefined;
+  readonly timeZone?: DateTime.TimeZone | undefined;
 }) =>
   Effect.succeed({
     evaluationCount: 0,
     period,
     ...(textKind === undefined ? {} : { textKind }),
+    ...(timeZone === undefined
+      ? {}
+      : { timeZone: DateTime.zoneToString(timeZone) }),
   });
 
 // Echoes the decoded request, so a test sees what reached the boundary.
@@ -1363,6 +1369,49 @@ describe("Progress endpoints", () => {
         status: 400,
       },
     ]);
+  });
+
+  it("hands the time zone of the series' days to the summary by its canonical name (ADR 0051)", async () => {
+    const app = appWith({ getProgressSummary: summary });
+    const bodies = await Promise.all(
+      [
+        "http://localhost/api/progress?period=30-days&timeZone=America%2FSao_Paulo",
+        "http://localhost/api/progress?period=30-days&timeZone=asia%2Ftokyo",
+        "http://localhost/api/progress?period=30-days",
+      ].map(async (url) => {
+        const response = await app.request(get(url));
+        return response.json();
+      })
+    );
+
+    expect(bodies).toStrictEqual([
+      { evaluationCount: 0, period: "30-days", timeZone: "America/Sao_Paulo" },
+      { evaluationCount: 0, period: "30-days", timeZone: "Asia/Tokyo" },
+      { evaluationCount: 0, period: "30-days" },
+    ]);
+  });
+
+  it("refuses a time zone the server does not know", async () => {
+    const app = appWith({ getProgressSummary: summary });
+    const answers = await Promise.all(
+      ["Mars%2FOlympus_Mons", "", "America%2FSao_Paulo%20"].map(
+        async (timeZone) => {
+          const response = await app.request(
+            get(
+              `http://localhost/api/progress?period=7-days&timeZone=${timeZone}`
+            )
+          );
+          return { body: await response.json(), status: response.status };
+        }
+      )
+    );
+
+    expect(answers).toStrictEqual(
+      Array.from({ length: 3 }, () => ({
+        body: { code: "invalid-time-zone", error: "Time zone is invalid" },
+        status: 400,
+      }))
+    );
   });
 
   it("refuses an unknown insight, an unknown category, a half correction and a bad period", async () => {

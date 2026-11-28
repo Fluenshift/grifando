@@ -69,7 +69,7 @@ shell environment when a session starts, so start sessions in the repository.
 | `pnpm docker:smoke` | Gate G6: build the image and start it with Compose twice: in the local profile as the invoking user, to check its boundary, its data directory and what it serves, and in the hosted profile beside Postgres, to check its session cookie, CSP header, robots and sitemap. Needs Docker. |
 | `pnpm docker:up` / `pnpm docker:down` | Start the local profile in Docker on `127.0.0.1:3001`, with its data in `./.data`, or remove the container. |
 | `pnpm check:gates` | Gate integrity (G11): every lint, TypeScript, Vitest and Vite setting, the hooks, and each workflow line by line are at least as strict as `gates/baseline.json`, and no file gains a suppression comment. Only the coordinator records a new baseline, with `node scripts/check-gates.ts --write`. |
-| `pnpm check:url-text` | Gate G7 (ADR 0008): no server route reads user text from a URL. A query string carries only the period, the insight, the Error Category and the Text Kind (ADR 0050); a path only the Evaluation ID and the Academy's record IDs (ADR 0023). |
+| `pnpm check:url-text` | Gate G7 (ADR 0008): no server route reads user text from a URL. A query string or a path carries only the keys `scripts/check-url-text.ts` names, each admitted by an ADR (0023, 0050, 0051). |
 | `node scripts/gate-selftest.ts` | Proves that each gate still rejects its broken case. Run it after changing a gate; CI runs it when a gate changes. |
 
 The scripts in `scripts/` run on plain Node, with no dependencies. Each script's header comment
