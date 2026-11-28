@@ -100,6 +100,26 @@ test("Evaluation Detail uses accessible work, evidence, and history regions", as
   ).toHaveAttribute("href", "/evaluations/previous-evaluation");
 });
 
+test.each([
+  { label: "Pull request description", textKind: "pull-request" as const },
+  // The server reads an Evaluation stored before Text Kinds as other (TK-04).
+  { label: "Other", textKind: "other" as const },
+])(
+  "Evaluation Detail names the Text Kind $textKind as $label (TK-06)",
+  async ({ label, textKind }) => {
+    renderEvaluationDetail({ ...evaluation, textKind });
+
+    const details = await screen.findByRole("region", { name: "Details" });
+    const terms = Object.fromEntries(
+      within(details)
+        .getAllByRole("term")
+        .map((term) => [term.textContent, term.nextElementSibling?.textContent])
+    );
+
+    expect(terms).toMatchObject({ "Text Kind": label });
+  }
+);
+
 test("learner can inspect a non-error Suggestion", async () => {
   renderEvaluationDetail(evaluation);
 
