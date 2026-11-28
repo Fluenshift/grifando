@@ -118,25 +118,51 @@ describe("the Writing Desk's Text Kind", () => {
     expect(await textKindControl()).toHaveValue("other");
   });
 
-  test("works when the browser blocks storage: Other first, and the choice still travels", async () => {
-    vi.spyOn(window, "localStorage", "get").mockImplementation(() => {
-      throw new DOMException("The operation is insecure.", "SecurityError");
-    });
-    const user = userEvent.setup();
-    const { evaluationClient, submitted } = recordingClient();
-    renderDesk(evaluationClient);
-    const control = await textKindControl();
-    const startedAt = (control as HTMLSelectElement).value;
+  test.each([
+    {
+      block: () => {
+        vi.spyOn(window, "localStorage", "get").mockImplementation(() => {
+          throw new DOMException("The operation is insecure.", "SecurityError");
+        });
+      },
+      name: "refuses access to storage",
+    },
+    {
+      block: () => {
+        vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+          throw new DOMException("The operation is insecure.", "SecurityError");
+        });
+        vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+          throw new DOMException(
+            "The quota has been exceeded.",
+            "QuotaExceededError"
+          );
+        });
+      },
+      name: "fails every read and write",
+    },
+  ])(
+    "works when the browser $name: Other first, and the choice still travels",
+    async ({ block }) => {
+      block();
+      const user = userEvent.setup();
+      const { evaluationClient, submitted } = recordingClient();
+      renderDesk(evaluationClient);
+      const control = await textKindControl();
+      const startedAt = (control as HTMLSelectElement).value;
 
-    await user.selectOptions(control, "Prompt to an AI");
-    await evaluate(user, "Summarize the failing job.");
+      await user.selectOptions(control, "Prompt to an AI");
+      await evaluate(user, "Summarize the failing job.");
 
-    expect(startedAt).toBe("other");
-    await waitFor(() => {
-      expect(submitted).toHaveLength(1);
-    });
-    expect(submitted).toStrictEqual([["Summarize the failing job.", "prompt"]]);
-  });
+      expect(startedAt).toBe("other");
+      await waitFor(() => {
+        expect(submitted).toHaveLength(1);
+      });
+      expect(submitted).toStrictEqual([
+        ["Summarize the failing job.", "prompt"],
+      ]);
+    }
+  );
 });
 
 describe("practice writing", () => {
