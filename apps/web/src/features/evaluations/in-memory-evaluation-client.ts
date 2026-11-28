@@ -10,6 +10,7 @@ import type {
   ProgressPeriod,
   ProgressSegment,
   SetupStatus,
+  TextKind,
 } from "@grifando/contract";
 
 import type { EvaluationClient } from "./evaluation-client";
@@ -283,7 +284,11 @@ export const createInMemoryEvaluationClient = ({
       );
     });
 
-  const evaluationsInPeriod = (period: ProgressPeriod) => {
+  // The Evaluations of the period, of one Text Kind when given (TK-07).
+  const evaluationsInPeriod = (
+    period: ProgressPeriod,
+    textKind: TextKind | undefined
+  ) => {
     const periodEnd = now().getTime();
     const periodStart =
       period === "all"
@@ -293,12 +298,19 @@ export const createInMemoryEvaluationClient = ({
     return evaluationsNewestFirst().filter((evaluation) => {
       const evaluatedAt = Date.parse(evaluation.evaluatedAt);
 
-      return evaluatedAt >= periodStart && evaluatedAt <= periodEnd;
+      return (
+        evaluatedAt >= periodStart &&
+        evaluatedAt <= periodEnd &&
+        (textKind === undefined || evaluation.textKind === textKind)
+      );
     });
   };
 
-  const compatibleEvaluationsInPeriod = (period: ProgressPeriod) =>
-    evaluationsInPeriod(period).filter(
+  const compatibleEvaluationsInPeriod = (
+    period: ProgressPeriod,
+    textKind: TextKind | undefined
+  ) =>
+    evaluationsInPeriod(period, textKind).filter(
       (evaluation) => evaluation.rubricVersion === currentRubricVersion
     );
 
@@ -356,8 +368,11 @@ export const createInMemoryEvaluationClient = ({
       return Promise.resolve(evaluations.get(evaluationId) ?? null);
     },
 
-    getProgressEvidence({ period, selection }) {
-      const contributingEvaluations = compatibleEvaluationsInPeriod(period);
+    getProgressEvidence({ period, selection, textKind }) {
+      const contributingEvaluations = compatibleEvaluationsInPeriod(
+        period,
+        textKind
+      );
       const matchesSelection = (finding: ProgressEvidenceFinding) => {
         if (selection.kind === "category") {
           return finding.category === selection.category;
@@ -394,8 +409,8 @@ export const createInMemoryEvaluationClient = ({
       });
     },
 
-    getProgressSummary({ period }) {
-      const evaluationsForPeriod = evaluationsInPeriod(period);
+    getProgressSummary({ period, textKind }) {
+      const evaluationsForPeriod = evaluationsInPeriod(period, textKind);
       const incompatibleRubricVersions = [
         ...new Set(
           evaluationsForPeriod

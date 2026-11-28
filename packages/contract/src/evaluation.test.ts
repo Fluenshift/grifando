@@ -307,6 +307,18 @@ describe("Evaluation contract", () => {
     );
   });
 
+  it("carries an optional Text Kind beside an evidence request's period and selection (TK-07)", () => {
+    const decode = Schema.decodeUnknownSync(ProgressEvidenceRequest);
+    const unfiltered = { period: "all", selection: { kind: "finding-rate" } };
+    const filtered = { ...unfiltered, textKind: "pull-request" };
+
+    expect(decode(unfiltered)).toStrictEqual(unfiltered);
+    expect(decode(filtered)).toStrictEqual(filtered);
+    expect(() => decode({ ...unfiltered, textKind: "tweet" })).toThrow(
+      'Expected "prompt" | "issue" | "pull-request" | "other"'
+    );
+  });
+
   it("carries a Progress evidence selection in a request body, whole or not at all", () => {
     const request = {
       period: "all",

@@ -267,16 +267,24 @@ export const createHttpEvaluationClient = ({
       return requireJson(response, decodeEvaluation);
     },
 
-    async getProgressEvidence({ period, selection }) {
+    async getProgressEvidence({ period, selection, textKind }) {
       return requireJson(
-        await api.progress.evidence.$post({ json: { period, selection } }),
+        await api.progress.evidence.$post({
+          json: {
+            period,
+            selection,
+            ...(textKind === undefined ? {} : { textKind }),
+          },
+        }),
         decodeProgressEvidence
       );
     },
 
-    async getProgressSummary({ period }) {
+    async getProgressSummary({ period, textKind }) {
       return requireJson(
-        await api.progress.$get({ query: { period } }),
+        await api.progress.$get({
+          query: { period, ...(textKind === undefined ? {} : { textKind }) },
+        }),
         decodeProgressSummary
       );
     },

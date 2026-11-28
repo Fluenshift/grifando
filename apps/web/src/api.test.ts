@@ -221,6 +221,62 @@ describe("HTTP Evaluation client", () => {
     ).toEqual(evidence);
   });
 
+  test("asks for Progress and its evidence of one Text Kind, and of every kind without one", async () => {
+    const evidence: ProgressEvidence = {
+      evaluations: [],
+      findings: [],
+      period: "all",
+      rubricVersion: "1",
+      selection: { kind: "finding-rate" },
+    };
+    const requests: unknown[] = [];
+    const client = createHttpEvaluationClient({
+      fetch: async (input, init) => {
+        const url = new URL(String(input), "http://localhost");
+        const request = new Request(url, init);
+        requests.push({
+          ...(request.method === "POST" ? { body: await request.json() } : {}),
+          search: Object.fromEntries(url.searchParams),
+        });
+        return Response.json(
+          url.pathname === "/api/progress" ? progressSummary : evidence
+        );
+      },
+    });
+
+    await client.getProgressSummary({
+      period: "all",
+      textKind: "pull-request",
+    });
+    await client.getProgressSummary({ period: "all" });
+    await client.getProgressEvidence({
+      period: "all",
+      selection: { kind: "finding-rate" },
+      textKind: "issue",
+    });
+    await client.getProgressEvidence({
+      period: "all",
+      selection: { kind: "finding-rate" },
+    });
+
+    expect(requests).toStrictEqual([
+      { search: { period: "all", textKind: "pull-request" } },
+      { search: { period: "all" } },
+      {
+        body: {
+          period: "all",
+          selection: { kind: "finding-rate" },
+          textKind: "issue",
+        },
+        search: {},
+      },
+      {
+        body: { period: "all", selection: { kind: "finding-rate" } },
+        search: {},
+      },
+    ]);
+  });
+
   test("preserves the no-English result returned with validation status", async () => {
     const client = createHttpEvaluationClient({
       fetch: () =>

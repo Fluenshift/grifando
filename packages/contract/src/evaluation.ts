@@ -185,6 +185,8 @@ export type ProgressEvidenceSelection = typeof ProgressEvidenceSelection.Type;
 export const ProgressEvidenceRequest = Schema.Struct({
   period: ProgressPeriod,
   selection: ProgressEvidenceSelection,
+  /** Only the Evaluations of this Text Kind; every kind when absent (TK-07). */
+  textKind: Schema.optionalKey(TextKind),
 });
 export type ProgressEvidenceRequest = typeof ProgressEvidenceRequest.Type;
 

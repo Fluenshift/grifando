@@ -54,6 +54,28 @@ describe("in-memory evaluation client", () => {
     ]);
   });
 
+  test("reads Progress and its evidence of the Text Kind it is given", async () => {
+    const client = createInMemoryEvaluationClient();
+    await client.evaluateWriting("Fix the flaky test.", "pull-request");
+    const issue = await client.evaluateWriting("The build is broken.", "issue");
+    const issueId = issue.kind === "created" ? issue.evaluation.id : "";
+
+    const filtered = await client.getProgressSummary({
+      period: "all",
+      textKind: "pull-request",
+    });
+    const unfiltered = await client.getProgressSummary({ period: "all" });
+    const evidence = await client.getProgressEvidence({
+      period: "all",
+      selection: { kind: "finding-rate" },
+      textKind: "issue",
+    });
+
+    expect(filtered.evaluationCount).toBe(1);
+    expect(unfiltered.evaluationCount).toBe(2);
+    expect(evidence.evaluations.map(({ id }) => id)).toStrictEqual([issueId]);
+  });
+
   test("a no-English fixture creates no Evaluation", async () => {
     const client = createInMemoryEvaluationClient({
       attempts: [{ kind: "no-english" }],

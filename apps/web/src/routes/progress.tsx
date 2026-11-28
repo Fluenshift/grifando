@@ -1,12 +1,13 @@
 // The Progress page: what the retained Evaluations of a period show, and the evidence behind
 // each insight. Ported from PE apps/web/src/routes/progress.tsx (5e831bb).
-import { ERROR_CATEGORIES } from "@grifando/contract";
+import { ERROR_CATEGORIES, TEXT_KINDS } from "@grifando/contract";
 import type {
   ErrorCategory,
   ProgressEvidence,
   ProgressEvidenceSelection,
   ProgressPeriod,
   ProgressSegment,
+  TextKind,
 } from "@grifando/contract";
 import { buttonVariants } from "@grifando/ui/components/button";
 import {
@@ -17,6 +18,11 @@ import {
   EmptyTitle,
 } from "@grifando/ui/components/empty";
 import { Link, createFileRoute, getRouteApi } from "@tanstack/react-router";
+
+import {
+  TEXT_KIND_LABELS,
+  isTextKind,
+} from "../features/evaluations/text-kinds";
 
 /** A Correction selected on Progress. Its text stays out of the URL (docs/adr/0008). */
 interface ProgressCorrection {
@@ -78,13 +84,20 @@ const isProgressInsight = (value: unknown): value is ProgressInsight =>
 const isErrorCategory = (value: unknown): value is ErrorCategory =>
   ERROR_CATEGORIES.some((category) => category === value);
 
-// The URL carries only the period and non-text identifiers; a Correction selection travels in
-// the history state (docs/adr/0008).
+// The URL carries only the period, the Text Kind and non-text identifiers; a Correction selection
+// travels in the history state (docs/adr/0008, docs/adr/0050).
 interface ProgressSearch {
   readonly category?: ErrorCategory | undefined;
   readonly insight?: ProgressInsight | undefined;
   readonly period?: ProgressPeriod | undefined;
+  readonly textKind?: TextKind | undefined;
 }
+
+// The Text Kind filter's choices: every kind first, then each kind (TK-07).
+const TEXT_KIND_FILTERS = [undefined, ...TEXT_KINDS] as const;
+
+const textKindFilterLabel = (textKind: TextKind | undefined) =>
+  textKind === undefined ? "All Text Kinds" : TEXT_KIND_LABELS[textKind];
 
 const selectionFor = (
   search: ProgressSearch,
@@ -150,9 +163,11 @@ const SegmentCounts = ({ segment }: { segment: ProgressSegment }) => (
 const PeriodRail = ({
   period,
   progressSummary,
+  textKind,
 }: {
   period: ProgressPeriod;
   progressSummary: ProgressSegment;
+  textKind: TextKind | undefined;
 }) => (
   <aside
     aria-labelledby="progress-period-heading"
@@ -177,10 +192,36 @@ const PeriodRail = ({
             variant: candidate === period ? "default" : "outline",
           })}
           key={candidate}
-          search={{ period: candidate }}
+          search={{ period: candidate, textKind }}
           to="/progress"
         >
           {PERIOD_LABELS[candidate]}
+        </Link>
+      ))}
+    </nav>
+    <h2
+      className="mt-5 text-xs font-semibold tracking-wider uppercase"
+      id="progress-text-kind-heading"
+    >
+      Text Kind
+    </h2>
+    <nav
+      aria-label="Text Kind"
+      className="mt-3 grid gap-2 sm:grid-cols-3 lg:grid-cols-1"
+    >
+      {TEXT_KIND_FILTERS.map((candidate) => (
+        <Link
+          aria-current={candidate === textKind ? "page" : undefined}
+          className={buttonVariants({
+            className: "min-h-11 w-full justify-start rounded-lg",
+            size: "sm",
+            variant: candidate === textKind ? "default" : "outline",
+          })}
+          key={candidate ?? "all"}
+          search={{ period, textKind: candidate }}
+          to="/progress"
+        >
+          {textKindFilterLabel(candidate)}
         </Link>
       ))}
     </nav>
@@ -190,6 +231,7 @@ const PeriodRail = ({
     >
       <p>Rubric v{progressSummary.rubricVersion}</p>
       <p>{PERIOD_LABELS[period]}</p>
+      <p>{textKindFilterLabel(textKind)}</p>
       <p>{evaluationCountLabel(progressSummary)}</p>
       {/* Progress reads the Learner's work (docs/adr/0030). */}
       <p>Academy practice is not counted.</p>
@@ -327,7 +369,7 @@ const EvidencePanel = ({ evidence }: { evidence: ProgressEvidence | null }) => (
 
 const ProgressPage = () => {
   const { evidence, progressSummary } = routeApi.useLoaderData();
-  const { period = DEFAULT_PERIOD } = routeApi.useSearch();
+  const { period = DEFAULT_PERIOD, textKind } = routeApi.useSearch();
   const hasEvidence = progressSummary.evaluationCount > 0;
   const hasIncompatibleEvidence =
     progressSummary.incompatibleSegments.length > 0;
@@ -392,7 +434,7 @@ const ProgressPage = () => {
                         size: "sm",
                         variant: "outline",
                       })}
-                      search={{ insight: "finding-rate", period }}
+                      search={{ insight: "finding-rate", period, textKind }}
                       to="/progress"
                     >
                       See findings
@@ -425,7 +467,7 @@ const ProgressPage = () => {
                         size: "sm",
                         variant: "outline",
                       })}
-                      search={{ insight: "average-score", period }}
+                      search={{ insight: "average-score", period, textKind }}
                       to="/progress"
                     >
                       See evaluations
@@ -457,7 +499,12 @@ const ProgressPage = () => {
                         <li className="py-1" key={category}>
                           <Link
                             className={insightLinkClassName}
-                            search={{ category, insight: "category", period }}
+                            search={{
+                              category,
+                              insight: "category",
+                              period,
+                              textKind,
+                            }}
                             to="/progress"
                           >
                             <span className="font-medium">{category}</span>
@@ -505,7 +552,12 @@ const ProgressPage = () => {
                         <li className="py-1" key={category}>
                           <Link
                             className={insightLinkClassName}
-                            search={{ category, insight: "category", period }}
+                            search={{
+                              category,
+                              insight: "category",
+                              period,
+                              textKind,
+                            }}
                             to="/progress"
                           >
                             <span className="font-medium">{category}</span>
@@ -547,7 +599,7 @@ const ProgressPage = () => {
                         <li key={`${originalText}-${correction}`}>
                           <Link
                             className={insightLinkClassName}
-                            search={{ insight: "correction", period }}
+                            search={{ insight: "correction", period, textKind }}
                             state={{
                               progressCorrection: { correction, originalText },
                             }}
@@ -629,7 +681,11 @@ const ProgressPage = () => {
           <EvidencePanel evidence={evidence} />
         </aside>
 
-        <PeriodRail period={period} progressSummary={progressSummary} />
+        <PeriodRail
+          period={period}
+          progressSummary={progressSummary}
+          textKind={textKind}
+        />
       </div>
     </main>
   );
@@ -639,12 +695,17 @@ export const Route = createFileRoute("/progress")({
   component: ProgressPage,
   loader: async ({ context, deps, location }) => {
     const period = deps.period ?? DEFAULT_PERIOD;
+    const { textKind } = deps;
     const selection = selectionFor(deps, location.state.progressCorrection);
     const [progressSummary, evidence] = await Promise.all([
-      context.evaluationClient.getProgressSummary({ period }),
+      context.evaluationClient.getProgressSummary({ period, textKind }),
       selection === undefined
         ? null
-        : context.evaluationClient.getProgressEvidence({ period, selection }),
+        : context.evaluationClient.getProgressEvidence({
+            period,
+            selection,
+            textKind,
+          }),
     ]);
 
     return { evidence, progressSummary };
@@ -655,5 +716,6 @@ export const Route = createFileRoute("/progress")({
     category: isErrorCategory(search.category) ? search.category : undefined,
     insight: isProgressInsight(search.insight) ? search.insight : undefined,
     period: isProgressPeriod(search.period) ? search.period : undefined,
+    textKind: isTextKind(search.textKind) ? search.textKind : undefined,
   }),
 });

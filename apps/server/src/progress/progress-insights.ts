@@ -10,6 +10,7 @@ import type {
   ProgressSegment,
   ProgressSummary,
   RecurringCorrection,
+  TextKind,
 } from "@grifando/contract";
 import {
   proficiencyBandForScore,
@@ -117,11 +118,13 @@ const segment = (
   };
 };
 
-// The Learner's work in the period. Practice-origin Writing Samples stay out of every insight and
-// of its evidence (docs/adr/0010, docs/adr/0030).
+// The Learner's work in the period, of one Text Kind when given (TK-07). Practice-origin Writing
+// Samples stay out of every insight and of its evidence (docs/adr/0010, docs/adr/0030).
 const evaluationsInPeriod = Effect.fn("ProgressInsights.evaluationsInPeriod")(
-  function* (period: ProgressPeriod, now: Date) {
-    const summaries = yield* listEvaluations({ origin: "work" });
+  function* (period: ProgressPeriod, now: Date, textKind?: TextKind) {
+    const summaries = (yield* listEvaluations({ origin: "work" })).filter(
+      (summary) => textKind === undefined || summary.textKind === textKind
+    );
     const all: Evaluation[] = [];
     for (const summary of summaries) {
       const evaluation = yield* getEvaluation(summary.id);
@@ -144,10 +147,16 @@ const evaluationsInPeriod = Effect.fn("ProgressInsights.evaluationsInPeriod")(
 export const getProgressSummary = Effect.fn(
   "ProgressInsights.getProgressSummary"
 )(function* (
-  { period }: { readonly period: ProgressPeriod },
+  {
+    period,
+    textKind,
+  }: {
+    readonly period: ProgressPeriod;
+    readonly textKind?: TextKind | undefined;
+  },
   now: Date = new Date()
 ) {
-  const retained = yield* evaluationsInPeriod(period, now);
+  const retained = yield* evaluationsInPeriod(period, now, textKind);
   const incompatibleVersions = [
     ...new Set(
       retained
@@ -179,13 +188,15 @@ export const getProgressEvidence = Effect.fn(
   {
     period,
     selection,
+    textKind,
   }: {
     readonly period: ProgressPeriod;
     readonly selection: ProgressEvidenceSelection;
+    readonly textKind?: TextKind | undefined;
   },
   now: Date = new Date()
 ) {
-  const retained = (yield* evaluationsInPeriod(period, now)).filter(
+  const retained = (yield* evaluationsInPeriod(period, now, textKind)).filter(
     (evaluation) => evaluation.rubricVersion === CURRENT_RUBRIC_VERSION
   );
   const findingsFor = (evaluation: Evaluation) =>
