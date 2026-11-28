@@ -1,8 +1,9 @@
 # Spec: Text Kinds
 
 - Status: Draft, 2026-11-23, kept as the plan by ADR 0046. Answers #320 ("Text kinds as a
-  first-class input" and "Analysis that depends on the kind"). Storing the kind is built (#336):
-  TK-01 to TK-04, TK-08 and TK-09 sit in `REQUIREMENTS.md`'s Functional table.
+  first-class input" and "Analysis that depends on the kind"). Storing the kind is built (#336),
+  and so is the Writing Desk's selector (#337): TK-01 to TK-05, TK-08 and TK-09 sit in
+  `REQUIREMENTS.md`'s Functional table.
 - Owner of the gamified Academy work: Jhefferson. This spec does not touch Streak, lessons or
   other game elements.
 
