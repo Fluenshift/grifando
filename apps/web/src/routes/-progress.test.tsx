@@ -1,3 +1,4 @@
+import type { Evaluation } from "@grifando/contract";
 import { RouterProvider, createMemoryHistory } from "@tanstack/react-router";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -10,6 +11,7 @@ import {
   duplicateCategoryEvaluation,
   progressEvaluations,
   withinSevenDaysEvaluation,
+  withinThirtyDaysEvaluation,
 } from "./-progress.fixtures";
 
 // The first item of a fixture list; the fixtures always hold one.
@@ -21,12 +23,15 @@ const firstOf = <Item,>(items: readonly Item[]): Item => {
   return item;
 };
 
-const renderProgress = (initialEntry = "/progress") => {
+const renderProgress = (
+  initialEntry = "/progress",
+  seededEvaluations: readonly Evaluation[] = progressEvaluations
+) => {
   const router = createAppRouter({
     evaluationClient: createInMemoryEvaluationClient({
       currentRubricVersion: "1",
       now: () => new Date(PROGRESS_CLOCK),
-      seededEvaluations: progressEvaluations,
+      seededEvaluations,
     }),
     history: createMemoryHistory({ initialEntries: [initialEntry] }),
   });
@@ -35,6 +40,92 @@ const renderProgress = (initialEntry = "/progress") => {
 
   return router;
 };
+
+// What the period summary says, read again after each navigation.
+const periodSummary = () =>
+  screen.getByRole("region", { name: "Period summary" }).textContent;
+
+describe("Progress by Text Kind (TK-07)", () => {
+  test("filters Progress and its evidence by Text Kind, and keeps the filter across periods", async () => {
+    const user = userEvent.setup();
+    const router = renderProgress("/progress", [
+      { ...withinSevenDaysEvaluation, textKind: "pull-request" },
+      withinThirtyDaysEvaluation,
+    ]);
+    const kinds = await screen.findByRole("navigation", { name: "Text Kind" });
+
+    expect(
+      within(kinds)
+        .getAllByRole("link")
+        .map((link) => link.textContent)
+    ).toStrictEqual([
+      "All Text Kinds",
+      "Prompt to an AI",
+      "GitHub issue",
+      "Pull request description",
+      "Other",
+    ]);
+    expect(
+      within(kinds).getByRole("link", { name: "All Text Kinds" })
+    ).toHaveAttribute("aria-current", "page");
+    expect(periodSummary()).toContain("2 evaluations");
+
+    await user.click(
+      within(kinds).getByRole("link", { name: "Pull request description" })
+    );
+    await waitFor(() => {
+      expect(periodSummary()).toContain("1 evaluation");
+    });
+    expect(periodSummary()).toContain("Pull request description");
+    expect(router.state.location.search).toMatchObject({
+      textKind: "pull-request",
+    });
+
+    await user.click(screen.getByRole("link", { name: "See findings" }));
+    const evidence = await screen.findByRole("region", { name: "Evidence" });
+    const findings = within(
+      within(evidence).getByRole("list", { name: "Findings" })
+    ).getAllByRole("listitem");
+
+    expect(findings.map((finding) => finding.textContent)).toHaveLength(1);
+    expect(findings[0]).toHaveTextContent("One spelling correction");
+    expect(router.state.location.search).toMatchObject({
+      insight: "finding-rate",
+      textKind: "pull-request",
+    });
+
+    await user.click(screen.getByRole("link", { name: "Last 7 days" }));
+    await waitFor(() => {
+      expect(router.state.location.search).toMatchObject({
+        period: "7-days",
+        textKind: "pull-request",
+      });
+    });
+
+    await user.click(
+      within(screen.getByRole("navigation", { name: "Text Kind" })).getByRole(
+        "link",
+        { name: "All Text Kinds" }
+      )
+    );
+    await waitFor(() => {
+      expect(router.state.location.search).not.toHaveProperty("textKind");
+    });
+  });
+
+  test("ignores a Text Kind in the address that is not one", async () => {
+    renderProgress("/progress?textKind=tweet", [
+      { ...withinSevenDaysEvaluation, textKind: "pull-request" },
+      withinThirtyDaysEvaluation,
+    ]);
+    const kinds = await screen.findByRole("navigation", { name: "Text Kind" });
+
+    expect(
+      within(kinds).getByRole("link", { name: "All Text Kinds" })
+    ).toHaveAttribute("aria-current", "page");
+    expect(periodSummary()).toContain("2 evaluations");
+  });
+});
 
 describe("Progress", () => {
   test("each period window contains exactly its retained Evaluations", async () => {

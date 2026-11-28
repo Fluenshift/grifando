@@ -22,12 +22,16 @@ export interface EvaluationClient {
     textKind: TextKind
   ) => Promise<EvaluationSubmissionResult>;
   readonly getEvaluation: (evaluationId: string) => Promise<Evaluation | null>;
+  /** The evidence of an insight, of one Text Kind or of every kind (TK-07). */
   readonly getProgressEvidence: (options: {
     readonly period: ProgressPeriod;
     readonly selection: ProgressEvidenceSelection;
+    readonly textKind?: TextKind | undefined;
   }) => Promise<ProgressEvidence>;
+  /** What the period shows, of one Text Kind or of every kind (TK-07). */
   readonly getProgressSummary: (options: {
     readonly period: ProgressPeriod;
+    readonly textKind?: TextKind | undefined;
   }) => Promise<ProgressSummary>;
   readonly getSetupStatus: () => Promise<SetupStatus>;
   readonly listEvaluations: () => Promise<readonly EvaluationSummary[]>;

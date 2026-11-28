@@ -2,6 +2,7 @@ import { rm } from "node:fs/promises";
 
 import type {
   ProgressEvidenceSelection,
+  TextKind,
   WritingSampleOrigin,
 } from "@grifando/contract";
 import { CURRENT_RUBRIC_VERSION } from "@grifando/core/rubric-v1";
@@ -332,7 +333,9 @@ const retainedEvaluation = (
   evaluatedAt: string,
   options: {
     readonly findings?: readonly EvaluationFinding[];
+    readonly rubricVersion?: string;
     readonly score?: number;
+    readonly textKind?: TextKind;
   } = {}
 ): Evaluation => ({
   band: "Clear",
@@ -344,11 +347,11 @@ const retainedEvaluation = (
   model: "test-model",
   originalText: "Text.",
   provider: "test",
-  rubricVersion: CURRENT_RUBRIC_VERSION,
+  rubricVersion: options.rubricVersion ?? CURRENT_RUBRIC_VERSION,
   score: options.score ?? 70,
   suggestions: [],
   summary: `${id} summary`,
-  textKind: "other",
+  textKind: options.textKind ?? "other",
 });
 
 // Retains each Evaluation with the origin of its Writing Sample, in order, then reads what
@@ -384,6 +387,93 @@ const afterRetaining = <A, E>(
     retained.map((value) => [value, "work"] as const),
     read
   );
+
+describe("Progress Insights by Text Kind (TK-07)", () => {
+  it("reads only the Text Kind it is given, in the summary and its evidence, and every kind without one", async () => {
+    const read = await afterRetainingWithOrigins(
+      [
+        [
+          retainedEvaluation("pull-request", MOMENT, {
+            findings: [findingOf("Article", "a apple", "an apple")],
+            textKind: "pull-request",
+          }),
+          "work",
+        ],
+        [
+          retainedEvaluation("issue", MOMENT, {
+            findings: [
+              findingOf("Spelling", "tset", "test"),
+              findingOf("Article", "a issue", "an issue"),
+            ],
+            textKind: "issue",
+          }),
+          "work",
+        ],
+        [
+          retainedEvaluation("practice", MOMENT, {
+            findings: [findingOf("Spelling", "teh", "the")],
+          }),
+          "practice",
+        ],
+      ],
+      Effect.all({
+        categoryEvidence: getProgressEvidence({
+          period: "all",
+          selection: { category: "Article", kind: "category" },
+          textKind: "pull-request",
+        }),
+        filtered: getProgressSummary({
+          period: "all",
+          textKind: "pull-request",
+        }),
+        rateEvidence: getProgressEvidence({
+          period: "all",
+          selection: { kind: "finding-rate" },
+          textKind: "pull-request",
+        }),
+        unfiltered: getProgressSummary({ period: "all" }),
+      })
+    );
+
+    expect(read.filtered).toMatchObject({
+      categoryDistributions: [{ category: "Article", findingCount: 1 }],
+      evaluationCount: 1,
+      findingCount: 1,
+    });
+    expect(read.rateEvidence.evaluations.map(({ id }) => id)).toStrictEqual([
+      "pull-request",
+    ]);
+    expect(
+      read.categoryEvidence.findings.map(({ evaluationId }) => evaluationId)
+    ).toStrictEqual(["pull-request"]);
+    expect(read.unfiltered).toMatchObject({
+      evaluationCount: 2,
+      findingCount: 3,
+    });
+  });
+
+  it("filters an incompatible Rubric Version's segment too, which stays apart (FR-22)", async () => {
+    const summary = await afterRetaining(
+      [
+        retainedEvaluation("current", MOMENT, { textKind: "pull-request" }),
+        retainedEvaluation("older-pull-request", MOMENT, {
+          rubricVersion: "0",
+          textKind: "pull-request",
+        }),
+        retainedEvaluation("older-issue", MOMENT, {
+          rubricVersion: "0",
+          textKind: "issue",
+        }),
+      ],
+      getProgressSummary({ period: "all", textKind: "pull-request" })
+    );
+
+    expect(summary.evaluationCount).toBe(1);
+    expect(summary.incompatibleSegments).toMatchObject([
+      { evaluationCount: 1, rubricVersion: "0" },
+    ]);
+  });
+});
 
 describe("Progress Insights guards", () => {
   it("rounds the average score to one decimal place", async () => {

@@ -10,6 +10,7 @@ import type {
   ProgressSegment,
   ProgressSummary,
   RecurringCorrection,
+  TextKind,
 } from "@grifando/contract";
 import {
   proficiencyBandForScore,
@@ -144,7 +145,12 @@ const evaluationsInPeriod = Effect.fn("ProgressInsights.evaluationsInPeriod")(
 export const getProgressSummary = Effect.fn(
   "ProgressInsights.getProgressSummary"
 )(function* (
-  { period }: { readonly period: ProgressPeriod },
+  {
+    period,
+  }: {
+    readonly period: ProgressPeriod;
+    readonly textKind?: TextKind | undefined;
+  },
   now: Date = new Date()
 ) {
   const retained = yield* evaluationsInPeriod(period, now);
@@ -182,6 +188,7 @@ export const getProgressEvidence = Effect.fn(
   }: {
     readonly period: ProgressPeriod;
     readonly selection: ProgressEvidenceSelection;
+    readonly textKind?: TextKind | undefined;
   },
   now: Date = new Date()
 ) {

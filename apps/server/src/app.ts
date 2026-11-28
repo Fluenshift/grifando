@@ -181,9 +181,11 @@ export interface AppBoundaries<R = never> {
   readonly getProgressEvidence?: (request: {
     readonly period: ProgressPeriod;
     readonly selection: ProgressEvidenceSelection;
+    readonly textKind?: TextKind | undefined;
   }) => Effect.Effect<unknown, DatabaseError, R | CurrentLearner>;
   readonly getProgressSummary?: (request: {
     readonly period: ProgressPeriod;
+    readonly textKind?: TextKind | undefined;
   }) => Effect.Effect<unknown, DatabaseError, R | CurrentLearner>;
   readonly listEvaluations?: () => Effect.Effect<
     readonly unknown[],

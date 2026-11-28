@@ -42,6 +42,15 @@ describe("check-url-text", () => {
     );
   });
 
+  it("accepts the Text Kind that filters Progress (ADR 0050)", () => {
+    assert.deepEqual(
+      findings(
+        'const textKind = textKindInQuery(context.req.query("textKind"));'
+      ),
+      []
+    );
+  });
+
   it("refuses any other query key or path parameter", () => {
     assert.deepEqual(
       findings(

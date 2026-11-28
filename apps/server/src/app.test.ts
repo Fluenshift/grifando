@@ -152,17 +152,35 @@ const setup: SetupStatus = {
   rubricVersion: "1",
 };
 
-const summary = ({ period }: { readonly period: string }) =>
-  Effect.succeed({ evaluationCount: 0, period });
+// Echoes the period and the Text Kind filter that reached the boundary.
+const summary = ({
+  period,
+  textKind,
+}: {
+  readonly period: string;
+  readonly textKind?: string | undefined;
+}) =>
+  Effect.succeed({
+    evaluationCount: 0,
+    period,
+    ...(textKind === undefined ? {} : { textKind }),
+  });
 
 // Echoes the decoded request, so a test sees what reached the boundary.
 const evidence = ({
   period,
   selection,
+  textKind,
 }: {
   readonly period: string;
   readonly selection: unknown;
-}) => Effect.succeed({ period, selection });
+  readonly textKind?: string | undefined;
+}) =>
+  Effect.succeed({
+    period,
+    selection,
+    ...(textKind === undefined ? {} : { textKind }),
+  });
 
 const postEvidence = (body: unknown) =>
   new Request("http://localhost/api/progress/evidence", {
@@ -1247,6 +1265,102 @@ describe("Progress endpoints", () => {
           kind: "correction",
           originalText: "a apple",
         },
+      },
+    ]);
+  });
+
+  it("hands a Text Kind filter to the summary and to both evidence routes (TK-07)", async () => {
+    const app = appWith({
+      getProgressEvidence: evidence,
+      getProgressSummary: summary,
+    });
+    const responses = await Promise.all([
+      app.request(
+        get("http://localhost/api/progress?period=all&textKind=pull-request")
+      ),
+      app.request(
+        get(
+          "http://localhost/api/progress/evidence?period=all&insight=finding-rate&textKind=issue"
+        )
+      ),
+      app.request(
+        postEvidence({
+          period: "7-days",
+          selection: {
+            correction: "an apple",
+            kind: "correction",
+            originalText: "a apple",
+          },
+          textKind: "prompt",
+        })
+      ),
+    ]);
+    const bodies = await Promise.all(
+      responses.map((response) => response.json())
+    );
+
+    expect(bodies).toStrictEqual([
+      { evaluationCount: 0, period: "all", textKind: "pull-request" },
+      { period: "all", selection: { kind: "finding-rate" }, textKind: "issue" },
+      {
+        period: "7-days",
+        selection: {
+          correction: "an apple",
+          kind: "correction",
+          originalText: "a apple",
+        },
+        textKind: "prompt",
+      },
+    ]);
+  });
+
+  it("refuses an unknown Text Kind on the summary and on both evidence routes", async () => {
+    const app = appWith({
+      getProgressEvidence: evidence,
+      getProgressSummary: summary,
+    });
+    const responses = await Promise.all([
+      app.request(
+        get("http://localhost/api/progress?period=all&textKind=tweet")
+      ),
+      app.request(
+        get(
+          "http://localhost/api/progress/evidence?period=all&insight=finding-rate&textKind=Pull%20request"
+        )
+      ),
+      app.request(
+        postEvidence({
+          period: "all",
+          selection: { kind: "finding-rate" },
+          textKind: "issue-comment",
+        })
+      ),
+    ]);
+    const answers = await Promise.all(
+      responses.map(async (response) => ({
+        body: await response.json(),
+        status: response.status,
+      }))
+    );
+
+    expect(answers).toStrictEqual([
+      {
+        body: { code: "invalid-text-kind", error: "Text Kind is invalid" },
+        status: 400,
+      },
+      {
+        body: {
+          code: "invalid-selection",
+          error: "Progress selection is invalid",
+        },
+        status: 400,
+      },
+      {
+        body: {
+          code: "invalid-selection",
+          error: "Progress selection is invalid",
+        },
+        status: 400,
       },
     ]);
   });
