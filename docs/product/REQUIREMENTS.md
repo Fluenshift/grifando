@@ -48,6 +48,12 @@ The Profiles column names the Deploy Profiles a requirement binds (ADR 0003): `l
 | OK-03 | An existing Anthropic or Gemini setup behaves exactly as today. | local |
 | OK-04 | The Setup page names the Trainer's provider and says when it shares the Judge's key. | local |
 | OK-05 | No key appears in any log line or response (as the key-in-logs tests of `apps/server/src/practice/practice-writing-routes.test.ts` check today). | local |
+| TK-01 | A Writing Sample request may carry one Text Kind; a missing one is stored as `other`. | both |
+| TK-02 | An unknown Text Kind is rejected with 400 and stores nothing. | both |
+| TK-03 | Every Evaluation retains its Text Kind; it is immutable like the rest of the record (FR-13). | both |
+| TK-04 | Evaluations stored before this change read as `other`. | both |
+| TK-08 | Until a Rubric Version declares kind-aware judging, the Text Kind is not sent to the Judge. | both |
+| TK-09 | Practice Evaluations (Academy) are stored as `other`; the Academy offers no selector. | both |
 
 In the hosted profile, HR-01 replaces FR-03, HR-08 replaces FR-24, and FR-02 does not apply:
 the site is public (ADR 0003).
@@ -144,12 +150,6 @@ rows are in [`2026-11-23-text-kinds.md`](../specs/2026-11-23-text-kinds.md), and
 | PC-06 | Each chart has a text equivalent (a table or a summary sentence) for screen readers, and colors are not the only way to tell series apart. | both |
 | PC-07 | A trend with fewer than 3 non-empty buckets shows the points and says the sample is too small to read a trend. | both |
 | PC-08 | Comparison by Text Kind shows Finding Rate per kind for the period, with each kind's evaluation count. | both |
-| TK-01 | A Writing Sample request may carry one Text Kind; a missing one is stored as `other`. | both |
-| TK-02 | An unknown Text Kind is rejected with 400 and stores nothing. | both |
-| TK-03 | Every Evaluation retains its Text Kind; it is immutable like the rest of the record (FR-13). | both |
-| TK-04 | Evaluations stored before this change read as `other`. | both |
 | TK-05 | The Writing Desk offers the Text Kind next to the text box, defaulting to the Learner's last choice in this browser. | both |
 | TK-06 | History rows and the Evaluation page show the Text Kind's label. | both |
 | TK-07 | Progress and its evidence accept an optional Text Kind filter; without it they behave as today. | both |
-| TK-08 | Until a Rubric Version declares kind-aware judging, the Text Kind is not sent to the Judge. | both |
-| TK-09 | Practice Evaluations (Academy) are stored as `other`; the Academy offers no selector. | both |

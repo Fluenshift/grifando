@@ -42,7 +42,7 @@ _Not: prompt submission, request, query, message, writing session._
 
 **Text Kind**: what a work Writing Sample is, as the Learner declared it: a prompt to an AI, a
 GitHub issue, a pull request description, or other. Practice Writing Samples are always other.
-Planned in [`docs/specs/2026-11-23-text-kinds.md`](./docs/specs/2026-11-23-text-kinds.md).
+Specified in [`docs/specs/2026-11-23-text-kinds.md`](./docs/specs/2026-11-23-text-kinds.md).
 _Not: type, category, origin._
 
 **English Passage**: a meaning-bearing span of natural-language English inside a Writing
