@@ -81,7 +81,8 @@ describe("HTTP Evaluation client", () => {
         expect(new URL(request.url).pathname).toBe("/api/evaluations");
         expect(request.method).toBe("POST");
         expect(request.headers.get("content-type")).toBe("application/json");
-        expect(await request.json()).toEqual({
+        expect(await request.json()).toStrictEqual({
+          textKind: "other",
           writingSample: "  Explain this code.\n",
         });
         return Response.json(
@@ -91,10 +92,38 @@ describe("HTTP Evaluation client", () => {
       },
     });
 
-    expect(await client.evaluateWriting("  Explain this code.\n")).toEqual({
+    expect(
+      await client.evaluateWriting("  Explain this code.\n", "other")
+    ).toEqual({
       evaluation: retainedEvaluation,
       kind: "created",
     });
+  });
+  test("sends the Text Kind the Learner declared with the Writing Sample", async () => {
+    const bodies: unknown[] = [];
+    const client = createHttpEvaluationClient({
+      fetch: async (input, init) => {
+        bodies.push(
+          await new Request(
+            new URL(String(input), "http://localhost"),
+            init
+          ).json()
+        );
+        return Response.json(
+          {
+            evaluation: { ...retainedEvaluation, textKind: "pull-request" },
+            kind: "created",
+          },
+          { status: 201 }
+        );
+      },
+    });
+
+    await client.evaluateWriting("Fix the flaky test.", "pull-request");
+
+    expect(bodies).toStrictEqual([
+      { textKind: "pull-request", writingSample: "Fix the flaky test." },
+    ]);
   });
   test("reads retained history from the same-origin API", async () => {
     const client = createHttpEvaluationClient({
@@ -198,7 +227,7 @@ describe("HTTP Evaluation client", () => {
         Promise.resolve(Response.json({ kind: "no-english" }, { status: 422 })),
     });
 
-    expect(await client.evaluateWriting("Não há inglês.")).toEqual({
+    expect(await client.evaluateWriting("Não há inglês.", "other")).toEqual({
       kind: "no-english",
     });
   });
@@ -220,7 +249,7 @@ describe("HTTP Evaluation client", () => {
     });
 
     const failure = await client
-      .evaluateWriting("Private sample")
+      .evaluateWriting("Private sample", "other")
       .catch((error: unknown) => error);
     expect(failure).toBeInstanceOf(EvaluationRequestError);
     expect(failure).toMatchObject({
@@ -538,7 +567,7 @@ describe("HTTP Evaluation client keys", () => {
     });
 
     await Promise.allSettled([
-      client.evaluateWriting("I depend of this library."),
+      client.evaluateWriting("I depend of this library.", "other"),
       client.listEvaluations(),
       client.getEvaluation("evaluation-1"),
       client.deleteEvaluation("evaluation-1"),
@@ -562,7 +591,7 @@ describe("HTTP Evaluation client keys", () => {
     });
 
     await expect(
-      client.evaluateWriting("I depend of this library.")
+      client.evaluateWriting("I depend of this library.", "other")
     ).rejects.toBeInstanceOf(MissingAIKeyError);
     expect(requests).toStrictEqual([]);
   });
@@ -575,7 +604,7 @@ describe("HTTP Evaluation client keys", () => {
       createHttpEvaluationClient({
         deployProfile: "local",
         fetch,
-      }).evaluateWriting("I depend of this library."),
+      }).evaluateWriting("I depend of this library.", "other"),
     ]);
 
     expect(keysByCall(requests)).toStrictEqual({

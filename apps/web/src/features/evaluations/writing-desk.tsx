@@ -1,8 +1,10 @@
+import { TEXT_KINDS } from "@grifando/contract";
 import type {
   Evaluation,
   EvaluationSummary,
   ProgressSummary,
   SetupStatus,
+  TextKind,
 } from "@grifando/contract";
 // The Writing Desk: one Writing Sample, its evaluation and the evidence beside it. Ported from
 // PE apps/web/src/features/evaluations/writing-desk.tsx (5e831bb).
@@ -21,6 +23,12 @@ import { EvaluationRequestError } from "./evaluation-client";
 import type { EvaluationClient } from "./evaluation-client";
 import { SpellChecker } from "./spell-checker";
 import type { TextMark } from "./spell-checker";
+import {
+  TEXT_KIND_LABELS,
+  getLastTextKind,
+  isTextKind,
+  saveLastTextKind,
+} from "./text-kinds";
 
 interface WritingDeskProps {
   evaluationClient: EvaluationClient;
@@ -459,6 +467,7 @@ export const WritingDesk = ({
   const [failureMessage, setFailureMessage] = useState("");
   const [failureNeedsKey, setFailureNeedsKey] = useState(false);
   const [writingSample, setWritingSample] = useState("");
+  const [textKind, setTextKind] = useState<TextKind>(getLastTextKind);
   const evidenceLensRef = useRef<HTMLElement>(null);
   const submissionInFlightRef = useRef(false);
   const isPending = status === "pending";
@@ -506,6 +515,13 @@ export const WritingDesk = ({
     }
   }, [status]);
 
+  const handleTextKindChange = (value: string) => {
+    if (isTextKind(value)) {
+      setTextKind(value);
+      saveLastTextKind(value);
+    }
+  };
+
   const handleWritingSampleChange = (value: string) => {
     setWritingSample(value);
 
@@ -530,7 +546,10 @@ export const WritingDesk = ({
     setStatus("pending");
 
     try {
-      const result = await evaluationClient.evaluateWriting(writingSample);
+      const result = await evaluationClient.evaluateWriting(
+        writingSample,
+        "prompt"
+      );
 
       if (result.kind === "no-english") {
         submissionInFlightRef.current = false;
@@ -753,18 +772,43 @@ export const WritingDesk = ({
                   <Command aria-hidden="true" className="size-3" />
                   Ctrl/⌘ + Enter
                 </span>
-                <Button
-                  className="rounded-lg px-4"
-                  disabled={
-                    writingSample.trim().length === 0 ||
-                    providerNeedsConfiguration ||
-                    isPending
-                  }
-                  type="submit"
-                >
-                  <Sparkles aria-hidden="true" />
-                  {actionLabel}
-                </Button>
+                <div className="flex flex-wrap items-center gap-3">
+                  <div className="flex items-center gap-2">
+                    <Label
+                      className="text-muted-foreground"
+                      htmlFor="text-kind"
+                    >
+                      Text Kind
+                    </Label>
+                    <select
+                      className="rounded-field border-input bg-card text-foreground hover:border-stone focus-visible:border-foreground focus-visible:outline-violet h-9 border px-2 text-sm transition-colors outline-none focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                      disabled={isPending}
+                      id="text-kind"
+                      onChange={(event) =>
+                        handleTextKindChange(event.currentTarget.value)
+                      }
+                      value={textKind}
+                    >
+                      {TEXT_KINDS.map((kind) => (
+                        <option key={kind} value={kind}>
+                          {TEXT_KIND_LABELS[kind]}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <Button
+                    className="rounded-lg px-4"
+                    disabled={
+                      writingSample.trim().length === 0 ||
+                      providerNeedsConfiguration ||
+                      isPending
+                    }
+                    type="submit"
+                  >
+                    <Sparkles aria-hidden="true" />
+                    {actionLabel}
+                  </Button>
+                </div>
               </div>
             </div>
           </form>

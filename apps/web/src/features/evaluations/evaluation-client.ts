@@ -11,12 +11,15 @@ import type {
   ProgressPeriod,
   ProgressSummary,
   SetupStatus,
+  TextKind,
 } from "@grifando/contract";
 
 export interface EvaluationClient {
   readonly deleteEvaluation: (evaluationId: string) => Promise<void>;
+  /** Evaluates a work Writing Sample of the Text Kind the Learner declared (TK-01, TK-05). */
   readonly evaluateWriting: (
-    writingSample: string
+    writingSample: string,
+    textKind: TextKind
   ) => Promise<EvaluationSubmissionResult>;
   readonly getEvaluation: (evaluationId: string) => Promise<Evaluation | null>;
   readonly getProgressEvidence: (options: {

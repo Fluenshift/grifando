@@ -234,7 +234,7 @@ export const createHttpEvaluationClient = ({
       }
     },
 
-    async evaluateWriting(writingSample) {
+    async evaluateWriting(writingSample, _textKind) {
       const response = await judge.evaluations.$post({
         json: { writingSample },
       });

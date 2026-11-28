@@ -50,7 +50,6 @@ const createdScenario = (summary: string): InMemoryEvaluationScenario => ({
     score: 100,
     suggestions: [],
     summary,
-    textKind: "other",
   },
   kind: "created",
 });
@@ -189,8 +188,8 @@ describe("History", () => {
       ],
     });
 
-    await evaluationClient.evaluateWriting(writingSample);
-    await evaluationClient.evaluateWriting(writingSample);
+    await evaluationClient.evaluateWriting(writingSample, "other");
+    await evaluationClient.evaluateWriting(writingSample, "other");
 
     const router = createAppRouter({
       evaluationClient,

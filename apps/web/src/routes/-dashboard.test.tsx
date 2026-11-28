@@ -66,7 +66,6 @@ const scenario = {
     score: evaluation.score,
     suggestions: evaluation.suggestions,
     summary: evaluation.summary,
-    textKind: evaluation.textKind,
   },
   kind: "created",
 } as const;

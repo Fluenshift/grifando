@@ -19,13 +19,12 @@ describe("in-memory evaluation client", () => {
         score: 92,
         suggestions: [],
         summary: "Explicit frontend fixture.",
-        textKind: "other",
       },
       kind: "created",
     } satisfies InMemoryEvaluationScenario;
     const client = createInMemoryEvaluationClient({ attempts: [scenario] });
 
-    const result = await client.evaluateWriting(writingSample);
+    const result = await client.evaluateWriting(writingSample, "other");
 
     expect(result).toMatchObject({
       evaluation: {
@@ -38,12 +37,31 @@ describe("in-memory evaluation client", () => {
     });
   });
 
+  test("keeps the Text Kind each submission declares, as the server does", async () => {
+    const client = createInMemoryEvaluationClient();
+
+    const created = await client.evaluateWriting(
+      "Fix the flaky test.",
+      "pull-request"
+    );
+
+    expect(created).toMatchObject({
+      evaluation: { textKind: "pull-request" },
+      kind: "created",
+    });
+    expect(await client.listEvaluations()).toMatchObject([
+      { textKind: "pull-request" },
+    ]);
+  });
+
   test("a no-English fixture creates no Evaluation", async () => {
     const client = createInMemoryEvaluationClient({
       attempts: [{ kind: "no-english" }],
     });
 
-    await expect(client.evaluateWriting("npm --version")).resolves.toEqual({
+    await expect(
+      client.evaluateWriting("npm --version", "other")
+    ).resolves.toEqual({
       kind: "no-english",
     });
     await expect(client.getEvaluation("evaluation-001")).resolves.toBeNull();
