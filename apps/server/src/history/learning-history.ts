@@ -112,7 +112,7 @@ const toEvaluation = (
     originalText: suggestion.originalText,
   })),
   summary: row.summary,
-  textKind: "prompt",
+  textKind: row.textKind as TextKind,
 });
 
 export const persistEvaluation = Effect.fn("LearningHistory.persistEvaluation")(
@@ -229,6 +229,7 @@ export const listEvaluations = Effect.fn("LearningHistory.listEvaluations")(
           rubricVersion: evaluations.rubricVersion,
           score: evaluations.score,
           summary: evaluations.summary,
+          textKind: evaluations.textKind,
         })
         .from(evaluations)
         .where(
@@ -248,7 +249,7 @@ export const listEvaluations = Effect.fn("LearningHistory.listEvaluations")(
       ...row,
       band: row.band as ProficiencyBand,
       evaluatedAt: row.evaluatedAt.toISOString(),
-      textKind: "prompt",
+      textKind: row.textKind as TextKind,
     }));
   }
 );

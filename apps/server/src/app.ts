@@ -856,7 +856,11 @@ export const createApp = <R = never>(options: AppOptions<R>) => {
       ): Promise<Response> =>
         readBody(context, WRITING_SAMPLE_REQUEST, null).then((result) =>
           result.issues === undefined
-            ? evaluate(context, result.value.writingSample, "prompt")
+            ? evaluate(
+                context,
+                result.value.writingSample,
+                result.value.textKind ?? "other"
+              )
             : context.json(INVALID_REQUEST, 400)
         )
     )

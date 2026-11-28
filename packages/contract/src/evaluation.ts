@@ -48,8 +48,12 @@ export const TEXT_KINDS = ["prompt", "issue", "pull-request", "other"] as const;
 export const TextKind = Schema.Literals(TEXT_KINDS);
 export type TextKind = typeof TextKind.Type;
 
-/** The body of `POST /api/evaluations`: one Writing Sample of the Learner's work. */
+/**
+ * The body of `POST /api/evaluations`: one Writing Sample of the Learner's work, with the Text
+ * Kind the Learner declared; the server stores other when it carries none (TK-01).
+ */
 export const WritingSampleRequest = Schema.Struct({
+  textKind: Schema.optionalKey(TextKind),
   writingSample: Schema.String,
 });
 export type WritingSampleRequest = typeof WritingSampleRequest.Type;
