@@ -1510,3 +1510,663 @@
     font-size: 36px;
   }
 }
+
+/* ---- Wide layout (layout=wide, 1100 px and up): a signal board on a twelve-column grid. The
+   score panel draws the bands as a metro line, the Findings are a departures board. ---- */
+.l-wide.v-e {
+  padding-bottom: 32px;
+}
+.ew-board {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 24px;
+  align-items: start;
+  max-width: 1760px;
+  margin: 0 auto;
+  padding: 24px 32px 0;
+}
+.ew-board :focus-visible {
+  outline-offset: 2px;
+}
+.ew-departures :focus-visible,
+.ew-strip :focus-visible,
+.ew-panel-bar :focus-visible,
+.ew-panel-head :focus-visible {
+  outline-color: var(--yellow);
+}
+
+/* Writing Desk: the composer across the top, then score, text and board side by side. The
+   panels reach the bottom of the screen, so a large display shows a full board. */
+.ew-desk {
+  grid-template-rows: auto 1fr;
+  min-height: calc(100vh - 68px - 24px);
+}
+.ew-desk > .ew-text,
+.ew-desk > .ew-departures {
+  align-self: stretch;
+}
+.ew-compose {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 22px;
+  padding: 12px 18px;
+  border: 3px solid var(--ink);
+  box-shadow: 6px 6px 0 var(--ink);
+}
+.ew-compose-kinds {
+  display: grid;
+  gap: 6px;
+}
+.ew-compose textarea {
+  height: 62px;
+  padding: 4px 0;
+  border: 0;
+  border-bottom: 3px solid var(--ink);
+  font:
+    400 18px/1.45 "Atkinson Hyperlegible Next",
+    sans-serif;
+  color: var(--ink);
+  resize: none;
+}
+.ew-compose textarea::placeholder {
+  color: #4d4d4d;
+}
+.ew-compose textarea:focus {
+  outline: none;
+  border-bottom-color: var(--blue);
+  box-shadow: 0 3px 0 var(--blue);
+}
+.ew-compose .e-check {
+  font-size: 14.5px;
+  line-height: 1.3;
+}
+.ew-score {
+  grid-column: span 3;
+  display: grid;
+  gap: 20px;
+}
+.ew-score .e-score {
+  padding: 14px 18px 16px;
+}
+.ew-score .e-score b {
+  font-size: clamp(96px, 7.4vw, 140px);
+}
+.ew-score .e-band {
+  margin-top: 10px;
+  font-size: 22px;
+}
+.ew-score .e-facts dt {
+  font-size: 14.5px;
+}
+.ew-score .e-facts dd {
+  font-size: 20px;
+}
+/* The bands as a metro line: four stations, the current one marked "você está aqui". */
+.ew-line {
+  position: relative;
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ew-line::before {
+  content: "";
+  position: absolute;
+  left: 13px;
+  top: 16px;
+  bottom: 16px;
+  width: 8px;
+  background: var(--ink);
+}
+.ew-line li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 34px 1fr auto;
+  align-items: center;
+  column-gap: 12px;
+  padding: 7px 0;
+}
+.ew-line i {
+  z-index: 1;
+  justify-self: center;
+  width: 24px;
+  height: 24px;
+  border: 5px solid var(--ink);
+  border-radius: 50%;
+  background: var(--paper);
+}
+.ew-line b {
+  font-size: 15.5px;
+}
+.ew-line span {
+  font:
+    700 12.5px "Space Mono",
+    monospace;
+}
+.ew-line li.is-on i {
+  width: 34px;
+  height: 34px;
+  border-width: 6px;
+  background: var(--yellow);
+}
+.ew-line li.is-on b {
+  font-size: 19px;
+}
+.ew-line em {
+  grid-column: 2 / -1;
+  justify-self: start;
+  margin-top: 4px;
+  padding: 2px 8px;
+  background: var(--ink);
+  color: #fff;
+  font:
+    700 12px "Space Mono",
+    monospace;
+  font-style: normal;
+  text-transform: uppercase;
+}
+.ew-text {
+  grid-column: span 5;
+  border: 3px solid var(--ink);
+  box-shadow: 8px 8px 0 var(--ink);
+}
+.ew-panel-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 10px 8px 16px;
+  background: var(--ink);
+  color: #fff;
+}
+.ew-panel-head .e-label {
+  color: var(--yellow);
+}
+.ew-tabs {
+  display: flex;
+  border: 2px solid #fff;
+}
+.ew-tabs button {
+  border: 0;
+  padding: 5px 12px;
+  background: transparent;
+  color: #fff;
+  font:
+    700 14px "Atkinson Hyperlegible Next",
+    sans-serif;
+}
+.ew-tabs button[aria-selected="true"] {
+  background: #fff;
+  color: var(--ink);
+}
+.ew-text-body {
+  padding: 18px 24px 22px;
+}
+.ew-text h1 {
+  margin: 0;
+  font:
+    800 clamp(28px, 2.2vw, 40px) / 1.05 "Bricolage Grotesque",
+    sans-serif;
+  letter-spacing: -0.03em;
+}
+.ew-text .e-text {
+  margin-top: 14px;
+  font-size: clamp(18px, 1.3vw, 23px);
+  line-height: 1.95;
+}
+.ew-text .e-legend {
+  margin-top: 14px;
+  padding-top: 14px;
+}
+.ew-fixed {
+  margin: 16px 0;
+  font-size: 19px;
+  line-height: 1.7;
+}
+.ew-departures {
+  grid-column: span 4;
+  background: var(--ink);
+  color: #fff;
+  box-shadow: 8px 8px 0 var(--yellow);
+}
+.ew-dep-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  padding: 14px 18px 10px;
+  border-bottom: 3px solid #fff;
+}
+.ew-dep-head h2 {
+  font:
+    800 26px/1 "Bricolage Grotesque",
+    sans-serif;
+  letter-spacing: -0.02em;
+  color: var(--yellow);
+}
+.ew-dep-head-wrap {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+.ew-dep-head span,
+.ew-dep-link {
+  font:
+    700 12.5px "Space Mono",
+    monospace;
+  text-transform: uppercase;
+  color: #fff;
+}
+.ew-dep-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  text-decoration: underline 2px;
+  text-underline-offset: 4px;
+}
+.ew-dep-cols {
+  display: grid;
+  grid-template-columns: 74px 1fr auto;
+  gap: 10px;
+  padding: 7px 18px;
+  border-bottom: 1px solid #555;
+  font:
+    700 11.5px "Space Mono",
+    monospace;
+  text-transform: uppercase;
+  color: #d9d9d9;
+}
+.ew-departures ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.ew-row {
+  border-bottom: 1px solid #3a3a3a;
+}
+.ew-row-btn {
+  display: grid;
+  grid-template-columns: 24px 30px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 18px;
+  border: 0;
+  background: transparent;
+  color: #fff;
+  text-align: left;
+}
+.ew-row-btn:hover,
+.ew-row.is-linked .ew-row-btn,
+.ew-row-btn[aria-expanded="true"] {
+  background: #222;
+}
+.ew-n {
+  font:
+    700 15px "Space Mono",
+    monospace;
+  color: var(--yellow);
+}
+.ew-chip {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 2px solid #fff;
+  color: var(--ink);
+}
+.ew-chip.e-c-blue,
+.ew-chip.e-c-red {
+  color: #fff;
+}
+.ew-chip-sg {
+  border-style: dashed;
+  color: #fff;
+  font-weight: 700;
+}
+.ew-what {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+.ew-change {
+  font:
+    700 19px/1.2 "Bricolage Grotesque",
+    sans-serif;
+}
+.ew-change s {
+  color: #cfcfcf;
+  font-weight: 500;
+  text-decoration-thickness: 2px;
+}
+.ew-change b {
+  color: #fff;
+}
+.ew-cat {
+  font-size: 13px;
+  color: #d9d9d9;
+}
+.ew-sev {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 700;
+}
+.ew-sev > span {
+  display: inline-flex;
+  gap: 2px;
+}
+.ew-sev i,
+.ew-mastery i {
+  width: 9px;
+  height: 9px;
+  border: 2px solid #fff;
+}
+.ew-sev i.is-on,
+.ew-mastery i.is-on {
+  background: #fff;
+}
+.ew-detail {
+  padding: 0 18px 14px 82px;
+  background: #222;
+}
+.ew-detail p {
+  margin: 0 0 8px;
+  font-size: 16px;
+  line-height: 1.5;
+}
+.ew-l1 {
+  display: inline-block;
+  padding: 1px 8px;
+  border: 2px solid #fff;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+/* Progress: a numbers board, then the charts side by side */
+.ew-page-head {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 24px;
+  padding-bottom: 16px;
+  border-bottom: 5px solid var(--ink);
+}
+.ew-page-head .e-giant {
+  font-size: clamp(64px, 5.6vw, 100px);
+}
+.ew-strip {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: 1.5fr 1fr 1fr 1fr;
+  background: var(--ink);
+  color: #fff;
+  box-shadow: 8px 8px 0 var(--yellow);
+}
+.ew-strip > div {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  padding: 16px 22px 18px;
+  border-right: 2px solid #3a3a3a;
+}
+.ew-strip > div:last-child {
+  border-right: 0;
+}
+.ew-strip .e-label,
+.ew-strip em {
+  color: #d9d9d9;
+}
+.ew-strip b {
+  font:
+    800 64px/0.95 "Bricolage Grotesque",
+    sans-serif;
+  letter-spacing: -0.04em;
+}
+.ew-strip-main b {
+  font-size: 84px;
+  color: var(--yellow);
+}
+.ew-strip em {
+  font:
+    700 12.5px "Space Mono",
+    monospace;
+  font-style: normal;
+}
+.ew-panel {
+  border: 3px solid var(--ink);
+  box-shadow: 6px 6px 0 var(--ink);
+}
+.ew-panel-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  padding: 10px 16px;
+  background: var(--ink);
+  color: #fff;
+}
+.ew-panel-bar h2 {
+  font:
+    800 22px/1.1 "Bricolage Grotesque",
+    sans-serif;
+  color: #fff;
+}
+.ew-panel-bar span {
+  font:
+    700 12px "Space Mono",
+    monospace;
+  text-transform: uppercase;
+  color: #d9d9d9;
+}
+.ew-panel-body {
+  padding: 14px 18px 18px;
+}
+.ew-trend {
+  grid-column: span 7;
+}
+.ew-report .ew-cats {
+  grid-column: span 5;
+  border: 0;
+  box-shadow: 8px 8px 0 var(--yellow);
+}
+.ew-cat-list {
+  list-style: none;
+  margin: 0;
+  padding: 4px 0;
+}
+.ew-cat-list li {
+  display: grid;
+  grid-template-columns: 30px 150px minmax(0, 1fr) 30px 60px;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 18px;
+  border-bottom: 1px solid #3a3a3a;
+}
+.ew-cat-name {
+  font-size: 14.5px;
+  font-weight: 700;
+}
+.v-e .ew-mb {
+  width: 100%;
+  height: 30px;
+  margin: 0;
+}
+.v-e .ew-mb .mb-bar {
+  fill: #fff;
+}
+.v-e .ew-mb .mb-empty {
+  fill: #8c8c8c;
+}
+.v-e .ew-mb .mb-base {
+  stroke: #8c8c8c;
+  stroke-width: 1;
+}
+.ew-cat-list b {
+  font:
+    800 22px "Bricolage Grotesque",
+    sans-serif;
+  text-align: right;
+}
+.ew-cat-list em {
+  font:
+    700 12.5px "Space Mono",
+    monospace;
+  font-style: normal;
+  color: #d9d9d9;
+  text-align: right;
+  white-space: nowrap;
+}
+.ew-data-dark {
+  margin: 0;
+  padding: 12px 18px 16px;
+}
+.ew-data-dark summary {
+  color: #fff;
+}
+.ew-data-dark .data-table {
+  background: #fff;
+  color: var(--ink);
+}
+.ew-kinds {
+  grid-column: span 5;
+}
+.ew-notes {
+  grid-column: span 7;
+}
+.ew-kinds .e-kbars {
+  margin-top: 4px;
+}
+.ew-notes .e-notes {
+  margin-top: 0;
+}
+.ew-notes .e-notes li:first-child {
+  border-top: 0;
+  padding-top: 4px;
+}
+
+/* Academy home: the Exercises, today's challenge and the other modes side by side, then a
+   board of patterns to review across the full width */
+.ew-home .ew-go {
+  grid-column: span 4;
+  height: 100%;
+}
+.ew-today {
+  grid-column: span 5;
+}
+.ew-today h2 {
+  font-size: 40px;
+}
+.ew-today textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 3px solid var(--ink);
+  background: var(--paper);
+  font:
+    400 18px/1.5 "Atkinson Hyperlegible Next",
+    sans-serif;
+  color: var(--ink);
+  resize: vertical;
+}
+.ew-today textarea::placeholder {
+  color: #4d4d4d;
+}
+.ew-today-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+}
+.ew-review {
+  grid-column: 1 / -1;
+}
+.ew-review-cols,
+.ew-review li {
+  grid-template-columns: 300px minmax(0, 1fr) 200px 280px;
+}
+.ew-review ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.ew-review li {
+  display: grid;
+  align-items: center;
+  gap: 10px;
+  padding: 13px 18px;
+  border-bottom: 1px solid #3a3a3a;
+}
+.ew-review-cat {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 700;
+}
+.ew-review .ew-change {
+  font-size: 22px;
+}
+.ew-count {
+  display: grid;
+  font:
+    800 22px "Bricolage Grotesque",
+    sans-serif;
+}
+.ew-count small {
+  font:
+    400 12.5px "Atkinson Hyperlegible Next",
+    sans-serif;
+  color: #d9d9d9;
+}
+.ew-mastery {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14.5px;
+  font-weight: 700;
+}
+.ew-mastery > span {
+  display: inline-flex;
+  gap: 3px;
+}
+.ew-modes {
+  grid-column: span 3;
+  display: grid;
+  gap: 14px;
+}
+.ew-modes .e-mode {
+  padding: 14px 48px 14px 16px;
+}
+.ew-modes .e-mode b {
+  font-size: 21px;
+}
+
+/* Exercise: the sentence large on the left, the why and the pattern on the right */
+.ew-drill-head {
+  grid-column: 1 / -1;
+}
+.ew-ask {
+  grid-column: span 8;
+}
+.ew-ask .e-ask-title {
+  margin-top: 4px;
+}
+.ew-ask .e-sentence {
+  font-size: clamp(48px, 3.9vw, 72px);
+}
+.ew-ask .e-origin {
+  margin-top: 30px;
+}
+.ew-why-col {
+  grid-column: span 4;
+  display: grid;
+  gap: 24px;
+}
+.ew-drill-foot {
+  grid-column: 1 / -1;
+  margin-top: 0;
+}

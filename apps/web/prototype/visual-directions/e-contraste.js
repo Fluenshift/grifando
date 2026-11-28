@@ -312,11 +312,309 @@
     </main>`;
   };
 
+  // ---- Wide layout: a signal board. The score panel draws the Proficiency Bands as a metro
+  // line, the text sits in the middle, and the Findings are a departures board beside it. ----
+  // A chip with only the category's color and shape; its name is written next to it.
+  const chipOnly = (category) =>
+    `<span class="ew-chip e-c-${sigOf(category).c}">${shape(category, 16)}</span>`;
+  const sevSquares = (s) =>
+    `<span class="ew-sev" aria-label="Gravidade ${s.toLowerCase()}"><span aria-hidden="true">${[1, 2, 3].map((n) => `<i class="${n <= P.level(s) ? "is-on" : ""}"></i>`).join("")}</span>${s}</span>`;
+  const metroLine = (bands, score) => {
+    const here = P.bandOf(bands, score);
+    return `<ol class="ew-line" aria-label="Faixas da nota">${[...bands]
+      .reverse()
+      .map(
+        (b) =>
+          `<li class="${b === here ? "is-on" : ""}"><i aria-hidden="true"></i><b>${b.name}</b><span>${b.from}–${b.to}</span>${b === here ? `<em>Você está aqui: ${score}</em>` : ""}</li>`
+      )
+      .join("")}</ol>`;
+  };
+  // Tabs on the text panel and rows on the board open and close on click.
+  document.addEventListener("click", (event) => {
+    const tab = event.target.closest(".ew-tabs [role='tab']");
+    if (tab) {
+      const panel = tab.closest(".ew-text");
+      panel.querySelectorAll("[role='tab']").forEach((t) => t.setAttribute("aria-selected", String(t === tab)));
+      panel.querySelectorAll("[role='tabpanel']").forEach((p) => {
+        p.hidden = p.id !== tab.getAttribute("aria-controls");
+      });
+      return;
+    }
+    const row = event.target.closest(".ew-row-btn");
+    if (row) {
+      const open = row.getAttribute("aria-expanded") !== "true";
+      row.closest("ol").querySelectorAll(".ew-row-btn").forEach((b) => {
+        b.setAttribute("aria-expanded", "false");
+        document.getElementById(b.getAttribute("aria-controls")).hidden = true;
+      });
+      row.setAttribute("aria-expanded", String(open));
+      document.getElementById(row.getAttribute("aria-controls")).hidden = !open;
+    }
+  });
+
+  const deskWide = (data, ctx) => {
+    const e = data.evaluation;
+    const open = 3;
+    const text = segments(e, {
+      code: (code) => `<code class="e-code">${esc(code)}</code>`,
+      finding: (t, f) =>
+        `<mark class="e-mk e-c-${sigOf(f.category).c}" data-link="f${f.n}" tabindex="0"><b class="e-mk-n" aria-label="erro ${f.n}">${f.n}</b>${esc(t)}</mark>`,
+      suggestion: (t, s) =>
+        `<span class="e-sg" data-link="s${s.n}" tabindex="0"><b class="e-mk-n e-mk-q" aria-label="sugestão">?</b>${esc(t)}</span>`,
+    });
+    let fixed = esc(e.corrected).replace(/`([^`]+)`/g, (_, c) => `<code class="e-code">${c}</code>`);
+    for (const f of e.findings)
+      fixed = fixed.replace(esc(f.correction), `<mark class="e-fixed">${esc(f.correction)}</mark>`);
+    const present = [...new Set(e.findings.map((f) => f.category))];
+    const rows = e.findings
+      .map(
+        (f) => `
+        <li class="ew-row" data-link="f${f.n}">
+          <button type="button" class="ew-row-btn" aria-expanded="${f.n === open}" aria-controls="ew-d-${f.n}">
+            <span class="ew-n">${f.n}</span>${chipOnly(f.category)}
+            <span class="ew-what"><span class="ew-change" lang="en"><s>${esc(f.original)}</s> → <b>${esc(f.correction)}</b></span><span class="ew-cat">${esc(f.category)}</span></span>
+            ${sevSquares(f.severity)}
+          </button>
+          <div class="ew-detail" id="ew-d-${f.n}"${f.n === open ? "" : " hidden"}><p>${rich(f.explanation)}</p>${f.l1 ? `<span class="ew-l1">Vem do português</span>` : ""}</div>
+        </li>`
+      )
+      .join("");
+    const sgRows = e.suggestions
+      .map(
+        (s) => `
+        <li class="ew-row ew-row-sg" data-link="s${s.n}">
+          <button type="button" class="ew-row-btn" aria-expanded="false" aria-controls="ew-s-${s.n}">
+            <span class="ew-n">?</span><span class="ew-chip ew-chip-sg" aria-hidden="true">?</span>
+            <span class="ew-what"><span class="ew-change" lang="en"><b>${esc(s.alternative)}</b></span><span class="ew-cat">Sugestão, não é erro</span></span>
+          </button>
+          <div class="ew-detail" id="ew-s-${s.n}" hidden><p>${rich(s.why)}</p></div>
+        </li>`
+      )
+      .join("");
+    return `
+    ${header(data, ctx)}
+    <main class="ew-board ew-desk">
+      <section class="ew-compose" aria-labelledby="ew-new" data-fold>
+        <div class="ew-compose-kinds">
+          <h2 id="ew-new" class="e-label">Novo texto</h2>
+          <div class="e-kinds" role="radiogroup" aria-label="Tipo de texto">${data.textKinds.map((k) => `<button type="button" role="radio" aria-checked="${k === e.textKind}" class="${k === e.textKind ? "is-on" : ""}">${k}</button>`).join("")}</div>
+        </div>
+        <label class="sr-only" for="ew-input">Texto em inglês</label>
+        <textarea id="ew-input" rows="2" placeholder="Cole aqui um prompt, uma issue ou a descrição de um pull request…"></textarea>
+        <label class="e-check"><input type="checkbox"/><span class="e-box" aria-hidden="true"></span><span><b>É treino</b><br/>não entra no Progresso</span></label>
+        <button type="button" class="e-btn e-btn-blue">Avaliar ${arrow(20)}</button>
+      </section>
+
+      <section class="ew-score" aria-label="Nota">
+        <div class="e-score" role="img" aria-label="Nota ${e.score} de 100, faixa ${e.band}" data-fold>
+          <span class="e-label">Nota</span>
+          <b>${e.score}</b>
+          <span class="e-score-of">/100</span>
+          <span class="e-band">${e.band}</span>
+        </div>
+        ${metroLine(data.bands, e.score)}
+        <dl class="e-facts">
+          <div><dt>Erros por 100 palavras</dt><dd>${num(e.findingRate)}</dd></div>
+          <div><dt>Palavras em inglês</dt><dd>${e.words}</dd></div>
+          <div><dt>Trecho de código fora</dt><dd>${e.codeSpans}</dd></div>
+          <div><dt>Rubrica</dt><dd>${e.rubric}</dd></div>
+        </dl>
+      </section>
+
+      <article class="ew-text" aria-labelledby="ew-title">
+        <header class="ew-panel-head">
+          <span class="e-label">${esc(e.textKind)} · ${esc(e.when)}</span>
+          <div class="ew-tabs" role="tablist" aria-label="Texto">
+            <button type="button" role="tab" aria-selected="true" aria-controls="ew-tab-text">Seu texto</button>
+            <button type="button" role="tab" aria-selected="false" aria-controls="ew-tab-fixed">Versão corrigida</button>
+          </div>
+        </header>
+        <div class="ew-text-body">
+          <h1 id="ew-title" lang="en">${esc(e.title)}</h1>
+          <div role="tabpanel" id="ew-tab-text" aria-label="Seu texto">
+            <p class="e-text" lang="en" data-fold>${text}</p>
+            <div class="e-legend" aria-label="Legenda das categorias neste texto">${present.map((c) => sig(c)).join("")}<span class="e-sg-key"><b class="e-mk-n e-mk-q" aria-hidden="true">?</b>Sugestão</span></div>
+          </div>
+          <div role="tabpanel" id="ew-tab-fixed" aria-label="Versão corrigida" hidden>
+            <p class="ew-fixed" lang="en">${fixed}</p>
+            <button type="button" class="e-btn e-btn-yellow e-btn-sm">Copiar</button>
+          </div>
+        </div>
+      </article>
+
+      <section class="ew-departures" aria-labelledby="ew-dep-title" data-fold>
+        <header class="ew-dep-head"><h2 id="ew-dep-title">Quadro de erros</h2><span>${e.findings.length} erros · ${e.suggestions.length} sugestão</span></header>
+        <div class="ew-dep-cols" aria-hidden="true"><span>Nº</span><span>Erro → correção</span><span>Gravidade</span></div>
+        <ol>${rows}${sgRows}</ol>
+      </section>
+    </main>`;
+  };
+
+  const progressWide = (data, ctx) => {
+    const p = data.progress;
+    const kmax = Math.max(...p.byKind.map((k) => k.rate));
+    const cmax = Math.max(...p.categories.flatMap((c) => c.series));
+    const catRows = p.categories
+      .map((c) => {
+        const { first, last } = P.firstLast(c.series);
+        return `<li>${chipOnly(c.name)}<span class="ew-cat-name">${esc(c.name)}</span>${P.miniBars(c.series, { width: 240, height: 30, max: cmax, gap: 2.4, days: p.days, className: "ew-mb" })}<b>${c.count}</b><em>${first} → ${last}</em></li>`;
+      })
+      .join("");
+    return `
+    ${header(data, ctx)}
+    <main class="ew-board ew-report">
+      <div class="ew-page-head">
+        <div>
+          <p class="e-label">${esc(p.period)} · ${esc(p.seriesStart)} a ${esc(p.seriesEnd)}</p>
+          <h1 class="e-giant">Progresso</h1>
+          <p class="e-lead">Só textos de trabalho entram aqui. O treino fica de fora.</p>
+        </div>
+        <div class="e-tools">
+          <div class="e-kinds" role="radiogroup" aria-label="Período">${["7 dias", "30 dias", "Tudo"].map((x) => `<button type="button" role="radio" aria-checked="${x === "30 dias"}" class="${x === "30 dias" ? "is-on" : ""}">${x}</button>`).join("")}</div>
+          <label class="e-select"><span class="e-label">Tipo de texto</span><select><option>Todos</option>${data.textKinds.map((k) => `<option>${k}</option>`).join("")}</select></label>
+        </div>
+      </div>
+      <section class="ew-strip" aria-label="Resumo do período">
+        <div class="ew-strip-main"><span class="e-label">Taxa de erros · medida principal</span><b>${num(p.findingRate)}</b><em>erros por 100 palavras em inglês · ${p.findings} erros em ${int(p.words)} palavras</em></div>
+        <div><span class="e-label">Avaliações</span><b>${p.evaluations}</b><em>textos de trabalho</em></div>
+        <div><span class="e-label">Palavras em inglês</span><b>${int(p.words)}</b><em>avaliadas</em></div>
+        <div><span class="e-label">Nota média · secundária</span><b>${p.averageScore}</b><em>de 100</em></div>
+      </section>
+      <section class="ew-panel ew-trend" aria-labelledby="ew-c1">
+        <header class="ew-panel-bar"><h2 id="ew-c1">Taxa de erros, dia a dia</h2><span>faixa listrada: dia sem texto</span></header>
+        <div class="ew-panel-body">
+          ${P.lineChart(p.series, { width: 760, height: 300, labels: [p.seriesStart, p.seriesEnd], days: p.days, className: "e-lc", dot: 5.5, square: true, emptyBand: true, noArea: true, label: `Taxa de erros por dia. ${P.rateSummary(p)}` })}
+          <p class="e-summary">${P.rateSummary(p)}</p>
+          <details class="e-data"><summary>Ver os dados em tabela</summary>${P.rateTable(p)}</details>
+        </div>
+      </section>
+      <section class="ew-panel ew-departures ew-cats" aria-labelledby="ew-c2">
+        <header class="ew-dep-head ew-dep-head-wrap"><h2 id="ew-c2">Categorias de erro, dia a dia</h2><span>total · 7 primeiros dias → 7 últimos</span></header>
+        <ul class="ew-cat-list">${catRows}</ul>
+        <details class="e-data ew-data-dark"><summary>Ver os dados em tabela</summary>${P.categoryTable(p)}</details>
+      </section>
+      <section class="ew-panel ew-kinds" aria-labelledby="ew-c3">
+        <header class="ew-panel-bar"><h2 id="ew-c3">Por tipo de texto</h2><span>erros por 100 palavras</span></header>
+        <div class="ew-panel-body">
+          <ul class="e-kbars">${p.byKind.map((k) => `<li><span class="e-kname">${k.kind}</span><span class="e-kbar"><i style="width:${((k.rate / kmax) * 100).toFixed(0)}%"><b>${num(k.rate)}</b></i></span><em>${k.evaluations} avaliações${k.few ? " · poucos dados" : ""}</em></li>`).join("")}</ul>
+          <details class="e-data"><summary>Ver os dados em tabela</summary>${P.kindTable(p)}</details>
+        </div>
+      </section>
+      <section class="ew-panel ew-notes" aria-labelledby="ew-c4">
+        <header class="ew-panel-bar"><h2 id="ew-c4">Observações</h2><span>cada uma abre os seus erros</span></header>
+        <div class="ew-panel-body">
+          <ol class="e-notes">${p.insights.map((i, n) => `<li><b class="e-note-n" aria-hidden="true">${n + 1}</b><p>${rich(i.text)}</p><a href="#" class="e-more">Ver os erros ${arrow(16)}</a></li>`).join("")}</ol>
+        </div>
+      </section>
+    </main>`;
+  };
+
+  const academyWide = (data, ctx) => {
+    const a = data.academy;
+    const steps = { Ativo: 1, Melhorando: 2, Dominado: 3 };
+    const review = [...a.patterns]
+      .sort((x, y) => x.recall - y.recall)
+      .slice(0, 3);
+    return `
+    ${header(data, ctx)}
+    <main class="ew-board ew-home">
+      <div class="ew-page-head">
+        <div>
+          <p class="e-label">Sexta, 27 de novembro</p>
+          <h1 class="e-giant">Treino</h1>
+          <p class="e-lead">Exercícios feitos dos seus erros, e um desafio por dia.</p>
+        </div>
+      </div>
+      <section class="e-go ew-go" aria-labelledby="ew-go-title">
+        <p class="e-label">Exercícios</p>
+        <h2 id="ew-go-title"><b>${a.exercises.ready}</b> prontos, feitos dos seus erros</h2>
+        <div class="e-squares" role="img" aria-label="${a.exercises.done} de ${a.exercises.ready} feitos">${Array.from({ length: a.exercises.ready }, (_, i) => `<i class="${i < a.exercises.done ? "is-done" : ""}"></i>`).join("")}</div>
+        <p class="e-go-note">Você já fez ${a.exercises.done}. Próximo: ${esc(a.exercises.next.toLowerCase())}.</p>
+        <a class="e-btn e-btn-yellow e-btn-lg" href="${ctx.href("practice")}">Continuar ${arrow(24)}</a>
+      </section>
+      <section class="e-today ew-today" aria-labelledby="ew-today-title">
+        <p class="e-label">Desafio de hoje · foco em ${esc(a.challenge.focus.toLowerCase())}</p>
+        <h2 id="ew-today-title" lang="en">${esc(a.challenge.title)}</h2>
+        <p lang="en" class="e-prompt">${esc(a.challenge.prompt)}</p>
+        <label class="sr-only" for="ew-answer">Sua resposta em inglês</label>
+        <textarea id="ew-answer" rows="5" placeholder="Escreva aqui, em inglês."></textarea>
+        <div class="ew-today-foot"><span class="e-label">${esc(a.challenge.source)}</span><button type="button" class="e-btn e-btn-white">Avaliar ${arrow(20)}</button></div>
+      </section>
+      <section class="ew-modes" aria-labelledby="ew-more-title">
+        <h2 id="ew-more-title" class="e-label">Mais treinos</h2>
+        ${a.modes
+          .filter((m) => m.key !== "exercises")
+          .map((m) => `<a class="e-mode" href="#"><b>${esc(m.name)}</b><span>${esc(m.detail)}</span>${arrow(20)}</a>`)
+          .join("")}
+      </section>
+      <section class="ew-departures ew-review" aria-labelledby="ew-rev-title">
+        <header class="ew-dep-head"><h2 id="ew-rev-title">Para revisar</h2><a class="ew-dep-link" href="#">Caderno de erros, ${a.patterns.length} padrões ${arrow(16)}</a></header>
+        <div class="ew-dep-cols ew-review-cols" aria-hidden="true"><span>Categoria</span><span>Padrão</span><span>Vezes</span><span>Domínio</span></div>
+        <ul>${review
+          .map(
+            (p) => `<li>
+              <span class="ew-review-cat">${chipOnly(p.category)}${esc(p.category)}</span>
+              <span class="ew-change" lang="en"><s>${esc(p.example[0])}</s> → <b>${esc(p.example[1])}</b></span>
+              <span class="ew-count">${p.occurrences}${p.l1 ? '<small>vem do português</small>' : ""}</span>
+              <span class="ew-mastery" aria-label="Domínio: ${p.mastery}${p.fading ? ", enfraquecendo" : ""}"><span aria-hidden="true">${[1, 2, 3].map((n) => `<i class="${n <= steps[p.mastery] ? "is-on" : ""}"></i>`).join("")}</span>${p.mastery}${p.fading ? ", enfraquecendo" : ""}</span>
+            </li>`
+          )
+          .join("")}</ul>
+      </section>
+    </main>`;
+  };
+
+  const practiceWide = (data, ctx) => {
+    const x = data.exercise;
+    const steps = ["Ativo", "Melhorando", "Dominado"];
+    return `
+    ${header(data, ctx)}
+    <main class="ew-board ew-practice">
+      <div class="e-drill-head ew-drill-head">
+        <p class="e-label">Treino · exercício ${x.position} de ${x.total} · ${esc(x.type)}</p>
+        <ol class="e-squares e-squares-sm" aria-label="Exercícios desta rodada">${Array.from({ length: x.total }, (_, i) => (i < x.position - 1 ? `<li class="is-done" aria-label="${i + 1}: certo">✓</li>` : i === x.position - 1 ? `<li class="is-wrong" aria-label="${i + 1}: errado">✕</li>` : `<li aria-label="${i + 1}: a fazer"></li>`)).join("")}</ol>
+      </div>
+      <section class="ew-ask" aria-labelledby="ew-ask-title">
+        <h1 id="ew-ask-title" class="e-ask-title">${esc(x.instruction)}</h1>
+        <p class="e-sentence" lang="en">${esc(x.before)} <span class="e-slot"><span class="e-wrong"><span class="sr-only">Sua resposta:</span>${esc(x.answer)}</span><span class="e-right"><span class="sr-only">Resposta certa:</span>${esc(x.expected)}</span></span> ${esc(x.after)}</p>
+        <p class="e-verdict" role="status"><span class="e-verdict-x" aria-hidden="true">✕</span><span>Errado. Você escreveu <b lang="en">${esc(x.answer)}</b>; o certo é <b lang="en">${esc(x.expected)}</b>.</span></p>
+        <section class="e-origin" aria-labelledby="ew-origin-title">
+          <h2 id="ew-origin-title" class="e-label">${esc(x.origin.where)}</h2>
+          <p lang="en">${esc(x.origin.before)}<s>${esc(x.origin.wrong)}</s> <b>${esc(x.origin.right)}</b>${esc(x.origin.after)}</p>
+        </section>
+      </section>
+      <aside class="ew-why-col">
+        <section class="e-why" aria-labelledby="ew-why-title">
+          <h2 id="ew-why-title" class="e-label">Por quê</h2>
+          <p class="e-why-rule">${rich(x.rule)}</p>
+          <p>${rich(x.tip)}</p>
+          <span class="e-l1">Vem do português</span>
+        </section>
+        <section class="e-pattern e-c-${sigOf(x.pattern.category).c}" aria-labelledby="ew-pat-title">
+          <h2 id="ew-pat-title" class="e-label">Padrão</h2>
+          <p class="e-pattern-ex" lang="en"><s>${esc(x.pattern.from)}</s>${arrow(22)}<b>${esc(x.pattern.to)}</b></p>
+          <p class="e-pattern-meta">${shape(x.pattern.category, 18)} ${esc(x.pattern.category)} · ${x.pattern.occurrences} vezes nos seus textos</p>
+          <ol class="e-ladder" aria-label="Domínio">${steps.map((s) => `<li class="${s === x.pattern.mastery ? "is-on" : ""}">${s}</li>`).join("")}</ol>
+          <p class="e-pattern-note">${esc(x.pattern.note)}</p>
+        </section>
+      </aside>
+      <div class="e-drill-foot ew-drill-foot"><span class="e-meta">Próximo: ${esc(x.next.toLowerCase())}</span><button type="button" class="e-btn e-btn-blue e-btn-lg">Continuar ${arrow(24)}</button></div>
+    </main>`;
+  };
+
   window.VARIANTS.E = {
     name: "Contraste",
     tagline:
       "Preto no branco com cores de sinalização: cada categoria de erro tem cor e símbolo próprios, como numa placa.",
+    wide: true,
     render: (screen, data, ctx) =>
-      ({ desk, progress, academy, practice })[screen](data, ctx),
+      (ctx.wide
+        ? {
+            desk: deskWide,
+            progress: progressWide,
+            academy: academyWide,
+            practice: practiceWide,
+          }
+        : { desk, progress, academy, practice })[screen](data, ctx),
   };
 })();
