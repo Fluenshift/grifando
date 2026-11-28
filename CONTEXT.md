@@ -107,6 +107,12 @@ distribution, recurring Corrections. Practice-origin Writing Samples stay out of
 declaration (`docs/product/RUBRIC.md`).
 _Not: statistic, metric, trend._
 
+**Progress Series**: a period's Progress Insights bucket by bucket: one bucket per calendar day of
+a 7-day or 30-day period, one per week, Monday first, of all history, in the Learner's time zone.
+Each bucket holds its Evaluations' word count, Findings and Finding Rate; a bucket without
+Evaluations has no Finding Rate. A series holds one Rubric Version.
+_Not: trend, timeline, chart._
+
 **Rubric Version**: the identifiable evaluation policy that produced an Evaluation. Versions
 are incompatible by default, comparable only through an explicit compatibility declaration.
 The Academy's practice state spans versions (ADR 0015).

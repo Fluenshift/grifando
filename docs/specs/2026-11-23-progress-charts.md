@@ -1,6 +1,8 @@
 # Spec: Progress charts
 
-- Status: Draft, 2026-11-23. Answers #320 ("Charts over the stored results").
+- Status: Draft, 2026-11-23. Answers #320 ("Charts over the stored results"). The server
+  returns the series (#341, ADR 0051): PC-02 to PC-04 sit in `REQUIREMENTS.md`'s Functional
+  table, and PC-01 joins them when the SPA sends the browser's time zone (#344).
 - Depends on: [Text Kinds](./2026-11-23-text-kinds.md) for the per-kind view (TK-07). The trend
   chart can ship first.
 
@@ -51,11 +53,12 @@ New IDs in `docs/product/REQUIREMENTS.md`, range PC:
 - `packages/contract/src/evaluation.ts`: a `ProgressSeries`, added to `ProgressSummary` as
   `series` for the current Rubric Version only (older versions in `incompatibleSegments` get no
   chart), and a `byKind` field for PC-08 that always lists every kind, whatever the filter.
-- `apps/server/src/progress/progress-insights.ts`: the bucketing, next to the current
-  aggregation, as pure functions with unit tests in `progress-insights.test.ts`. Today's periods
+- `packages/core/src/progress-series.ts`: the bucketing, as pure functions with unit tests beside
+  them, so the web app's in-memory client buckets as the server does;
+  `apps/server/src/progress/progress-insights.ts` adds the series to the summary. Today's periods
   are rolling windows (`now - N × 24h`); they stay so, and the first bucket may be partial.
-- `GET /api/progress` gains optional `timeZone` and `textKind` query parameters. When
-  `textKind` is set, everything in the summary is filtered by it except `byKind`.
+- `GET /api/progress` gains optional `timeZone` and `textKind` query parameters (ADR 0051, ADR
+  0050). When `textKind` is set, everything in the summary is filtered by it except `byKind`.
 - `ProgressEvidenceSelection` gains `{ kind: "bucket", from, to }` (ISO instants), on both the
   GET and POST evidence routes, beside the optional `textKind`.
 - `apps/web/src/routes/progress.tsx` and a new `apps/web/src/features/progress/`: the charts in
