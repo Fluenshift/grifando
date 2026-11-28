@@ -8,6 +8,7 @@ import { randomUUID } from "node:crypto";
 import { rm } from "node:fs/promises";
 
 import type { LearnerId, MistakeCategory } from "@grifando/contract";
+import { CURRENT_RUBRIC_VERSION } from "@grifando/core/rubric-v1";
 import {
   Database,
   DatabaseError,
@@ -172,7 +173,7 @@ const seedEvaluation = async (
         model: "judge-model",
         originalText: `Text written ${evaluatedAt.toISOString()}.`,
         provider: "test",
-        rubricVersion: shape.rubricVersion ?? "1-provisional",
+        rubricVersion: shape.rubricVersion ?? CURRENT_RUBRIC_VERSION,
         score: 80,
         suggestions: [],
         summary: "Feedback.",
@@ -204,7 +205,7 @@ const seedEvaluation = async (
           learnerId,
           originalSpan: "x",
           patternId: occurrence.patternId,
-          rubricVersion: "1-provisional",
+          rubricVersion: CURRENT_RUBRIC_VERSION,
           severity: "ERROR",
         }))
       )

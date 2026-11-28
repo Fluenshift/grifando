@@ -1645,7 +1645,7 @@ describe("Setup endpoint", () => {
       dataLocation: "/data/pglite",
       model: "openai/gpt-5.6-terra",
       provider: "OpenRouter",
-      rubricVersion: "1-provisional",
+      rubricVersion: "2-provisional",
       trainer: {
         configured: true,
         model: "gemini-3.5-flash",
@@ -1669,7 +1669,7 @@ describe("Setup endpoint", () => {
       dataLocation: "/data/pglite",
       model: "openai/gpt-5.6-terra",
       provider: "OpenRouter",
-      rubricVersion: "1-provisional",
+      rubricVersion: "2-provisional",
       trainer: { configured: false },
     });
   });
@@ -1698,7 +1698,7 @@ describe("Setup endpoint", () => {
       dataLocation: "PostgreSQL",
       model: "openai/gpt-5.6-terra",
       provider: "OpenRouter",
-      rubricVersion: "1-provisional",
+      rubricVersion: "2-provisional",
     });
   });
 

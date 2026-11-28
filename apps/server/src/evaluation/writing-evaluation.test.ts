@@ -6,7 +6,12 @@ import { sql } from "drizzle-orm";
 import { ConfigProvider, Effect, Layer } from "effect";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { getEvaluation, listEvaluations } from "../history/learning-history";
+import {
+  getEvaluation,
+  listEvaluations,
+  persistEvaluation,
+} from "../history/learning-history";
+import type { Evaluation } from "../history/learning-history";
 import { CurrentLearner } from "../learner-identity";
 import { getProgressSummary } from "../progress/progress-insights";
 import { makeTemporaryDatabase } from "../test/database";
@@ -70,6 +75,24 @@ const emptyAssessment = {
   suggestions: [],
   summary: "No demonstrable English errors.",
 };
+// An Evaluation the Judge made under Rubric Version 1-provisional, before Version 2.
+const OLDER_EVALUATION: Evaluation = {
+  band: "Natural",
+  correctedText: "The command fails.",
+  evaluatedAt: "2026-09-01T12:00:00.000Z",
+  evaluatedEnglishWordCount: 3,
+  findings: [],
+  id: "older",
+  model: "judge-model",
+  originalText: "The command fails.",
+  provider: "test",
+  rubricVersion: "1-provisional",
+  score: 100,
+  suggestions: [],
+  summary: "No demonstrable English errors.",
+  textKind: "pull-request",
+};
+
 const evaluateSample = async (
   sample: string,
   assessment: unknown = emptyAssessment
@@ -220,7 +243,44 @@ describe("Writing Evaluation", () => {
       "Review this function and explain why the test fails."
     );
 
-    expect(result.rubricVersion).toBe("1-provisional");
+    expect(result.rubricVersion).toBe("2-provisional");
+  });
+
+  it("leaves an Evaluation of Rubric Version 1-provisional as it was, in a segment apart from new ones (FR-22)", async () => {
+    const layer = await assessmentLayer(emptyAssessment);
+    const read = await Effect.runPromise(
+      Effect.gen(function* () {
+        yield* persistEvaluation({
+          contentHash: "older-hash",
+          evaluation: OLDER_EVALUATION,
+          latencyMilliseconds: 1,
+          submittedAt: OLDER_EVALUATION.evaluatedAt,
+        });
+        const created = yield* evaluateWriting(
+          "Review this function.",
+          new Date("2026-09-07T12:00:00Z"),
+          () => new Date("2026-09-07T12:00:00Z")
+        );
+        return {
+          created,
+          older: yield* getEvaluation("older"),
+          progress: yield* getProgressSummary(
+            { period: "all" },
+            new Date("2026-09-08T12:00:00.000Z")
+          ),
+        };
+      }).pipe(Effect.provide(layer))
+    );
+
+    expect(read.created.rubricVersion).toBe("2-provisional");
+    expect(read.older).toStrictEqual(OLDER_EVALUATION);
+    expect(read.progress).toMatchObject({
+      evaluationCount: 1,
+      incompatibleSegments: [
+        { evaluationCount: 1, rubricVersion: "1-provisional" },
+      ],
+      rubricVersion: "2-provisional",
+    });
   });
 
   it("returns a complete no-correction Evaluation for correct English", async () => {

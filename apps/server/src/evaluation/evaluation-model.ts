@@ -2,6 +2,7 @@
 // structured assessment and its usage. Ported from the service part of PE
 // apps/server/src/evaluation/evaluation-model.ts (5e831bb); the assessment schema lives in
 // packages/core. The Judge on the AI SDK implements this service in Phase 4c.
+import type { TextKind } from "@grifando/contract";
 import type { AssessmentSpan } from "@grifando/core/model-assessment";
 import { Context, Layer, Schema } from "effect";
 import type { Effect, Redacted } from "effect";
@@ -52,9 +53,14 @@ export class EvaluationModel extends Context.Service<
   EvaluationModel,
   {
     readonly configured: boolean;
+    /**
+     * Judges one Writing Sample as the Text Kind the Learner declared, other when none is given
+     * (docs/adr/0052).
+     */
     readonly evaluate: (
       writingSample: string,
-      protectedSpans?: readonly AssessmentSpan[]
+      protectedSpans?: readonly AssessmentSpan[],
+      textKind?: TextKind
     ) => Effect.Effect<ModelEvaluation, EvaluationModelError>;
     readonly model: string;
     readonly provider: string;
@@ -64,7 +70,8 @@ export class EvaluationModel extends Context.Service<
   static fake(
     evaluate: (
       writingSample: string,
-      protectedSpans?: readonly AssessmentSpan[]
+      protectedSpans?: readonly AssessmentSpan[],
+      textKind?: TextKind
     ) => Effect.Effect<ModelEvaluation, EvaluationModelError>
   ) {
     return Layer.succeed(

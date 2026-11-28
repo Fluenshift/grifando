@@ -1,10 +1,12 @@
 // Text Kinds on the routes (docs/specs/2026-11-23-text-kinds.md): the Writing Desk stores the Text
 // Kind a request declares, other when it declares none, and refuses any other value; practice is
-// always other; and the Judge never receives the kind while Rubric Version 1-provisional judges.
+// always other; and the Judge receives the declared kind from Rubric Version 2-provisional on
+// (docs/adr/0052).
 // The routes run on the production services over a fresh PGlite database, with a fake Judge that
 // records what it receives and a fake Trainer for practice writing.
 import { rm } from "node:fs/promises";
 
+import type { TextKind } from "@grifando/contract";
 import type { AssessmentSpan } from "@grifando/core/model-assessment";
 import { TrainerConfig } from "@grifando/env";
 import { ConfigProvider, Effect, Layer, ManagedRuntime, Option } from "effect";
@@ -24,38 +26,44 @@ const KEY_HEADERS = { "x-ai-key": "test-key", "x-ai-provider": "anthropic" };
 const WORK_TEXT = "Yesterday I goed to the office.";
 
 // What the Judge received, one entry per call.
-let judged: (readonly [string, readonly AssessmentSpan[] | undefined])[];
+let judged: (readonly [
+  string,
+  readonly AssessmentSpan[] | undefined,
+  TextKind | undefined,
+])[];
 
 // The Judge makes one Finding of tense, on "goed".
-const judgeModel = EvaluationModel.fake((writingSample, protectedSpans) => {
-  judged.push([writingSample, protectedSpans]);
-  const byteStart = new TextEncoder().encode(
-    writingSample.slice(0, writingSample.indexOf("goed"))
-  ).length;
-  return Effect.succeed({
-    assessment: {
-      findings: [
-        {
-          byteEnd: byteStart + 4,
-          byteStart,
-          category: "Verb form/tense",
-          correction: "went",
-          explanation: "'Go' has an irregular past: 'went'.",
-          originalText: "goed",
-          severity: "Moderate",
-        },
-      ],
-      nonEnglishSpans: [],
-      suggestions: [],
-      summary: "One verb form mistake.",
-    },
-    inputTokens: 10,
-    latencyMilliseconds: 5,
-    model: "judge-model",
-    outputTokens: 20,
-    provider: "test",
-  });
-});
+const judgeModel = EvaluationModel.fake(
+  (writingSample, protectedSpans, textKind) => {
+    judged.push([writingSample, protectedSpans, textKind]);
+    const byteStart = new TextEncoder().encode(
+      writingSample.slice(0, writingSample.indexOf("goed"))
+    ).length;
+    return Effect.succeed({
+      assessment: {
+        findings: [
+          {
+            byteEnd: byteStart + 4,
+            byteStart,
+            category: "Verb form/tense",
+            correction: "went",
+            explanation: "'Go' has an irregular past: 'went'.",
+            originalText: "goed",
+            severity: "Moderate",
+          },
+        ],
+        nonEnglishSpans: [],
+        suggestions: [],
+        summary: "One verb form mistake.",
+      },
+      inputTokens: 10,
+      latencyMilliseconds: 5,
+      model: "judge-model",
+      outputTokens: 20,
+      provider: "test",
+    });
+  }
+);
 
 // The Trainer that practice writing folds its Findings with.
 const trainer: TrainerMethods = {
@@ -252,14 +260,14 @@ describe("Text Kinds on the Writing Desk", () => {
     expect(await stored(id)).toMatchObject({ textKind: "pull-request" });
   });
 
-  it("never sends the Text Kind to the Judge, which judges under Rubric Version 1-provisional (TK-08)", async () => {
+  it("hands the Judge the Text Kind the request declares, under Rubric Version 2-provisional (TK-10)", async () => {
     const created = await submit({
       textKind: "pull-request",
       writingSample: WORK_TEXT,
     });
 
-    expect(judged).toStrictEqual([[WORK_TEXT, []]]);
-    expect(created.body.evaluation?.rubricVersion).toBe("1-provisional");
+    expect(judged).toStrictEqual([[WORK_TEXT, [], "pull-request"]]);
+    expect(created.body.evaluation?.rubricVersion).toBe("2-provisional");
   });
 });
 
@@ -273,6 +281,7 @@ describe("Text Kinds in practice writing", () => {
     );
 
     expect(practiced.status).toBe(201);
+    expect(judged).toStrictEqual([["I goed home early.", [], "other"]]);
     expect(practiced.body.evaluation?.textKind).toBe("other");
     expect(await stored(practiced.body.evaluation?.id ?? "")).toMatchObject({
       textKind: "other",
