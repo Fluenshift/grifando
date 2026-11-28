@@ -109,6 +109,7 @@ describe("HTTP Evaluation client", () => {
               rubricVersion: "1",
               score: 80,
               summary: "One article correction.",
+              textKind: "issue",
             },
           ])
         );
@@ -123,6 +124,7 @@ describe("HTTP Evaluation client", () => {
         rubricVersion: "1",
         score: 80,
         summary: "One article correction.",
+        textKind: "issue",
       },
     ]);
   });

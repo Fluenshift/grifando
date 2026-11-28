@@ -63,6 +63,7 @@ const expectedEvaluation = (id: string, sample: string) => {
     score: 85,
     suggestions: [],
     summary: "One local agreement error.",
+    textKind: "other",
   };
 };
 
