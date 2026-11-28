@@ -14,8 +14,11 @@ the repository or with GitHub is stale: trust what you can check, and fix the do
 
 Jhefferson leads Grifando's product decisions; Levy is the product owner of `Fluenshift/gargalo`
 (ADR 0046). In the redesign, #320 and #333, a session lays out options with a recommendation and
-Jhefferson chooses. Every other decision is the sessions' (ADR 0020): they decide, record, merge,
-and keep going, and the owners review nothing.
+Jhefferson chooses. Proposals only grow: Levy and his agent, like every session, add visual
+proposals beside the others on `prototype/333-visual-directions` and never delete or rewrite one;
+its `apps/web/prototype/visual-directions/PROPOSTAS.md` says how (#379). Every other decision is
+the sessions' (ADR 0020): they decide, record, merge, and keep going, and the owners review
+nothing.
 
 ## Start of a session
 
