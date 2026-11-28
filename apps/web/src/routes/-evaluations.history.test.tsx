@@ -37,6 +37,14 @@ const evaluationFixture = ({
   textKind: "other",
 });
 
+// Each term of a row's details with its definition.
+const detailsOf = (row: HTMLElement) =>
+  Object.fromEntries(
+    within(row)
+      .getAllByRole("term")
+      .map((term) => [term.textContent, term.nextElementSibling?.textContent])
+  );
+
 const createdScenario = (summary: string): InMemoryEvaluationScenario => ({
   correctedText: { kind: "submitted-writing" },
   detail: {
@@ -139,6 +147,43 @@ describe("History", () => {
       screen.getByRole("complementary", { name: "All evaluations" })
     ).toHaveTextContent("2 evaluations");
     expect(screen.queryByText("No evaluations yet.")).not.toBeInTheDocument();
+  });
+
+  test("names each row's Text Kind, Other for an Evaluation stored before Text Kinds (TK-06)", async () => {
+    const pullRequest: Evaluation = {
+      ...evaluationFixture({
+        band: "Clear",
+        evaluatedAt: "2026-09-02T12:00:00.000Z",
+        id: "pull-request-evaluation",
+        score: 80,
+        summary: "Pull request summary",
+      }),
+      textKind: "pull-request",
+    };
+    // The server reads an Evaluation stored before Text Kinds as other (TK-04).
+    const storedBefore = evaluationFixture({
+      band: "Natural",
+      evaluatedAt: "2026-08-30T12:00:00.000Z",
+      id: "stored-before-evaluation",
+      score: 91,
+      summary: "Stored before summary",
+    });
+    const router = createAppRouter({
+      evaluationClient: createInMemoryEvaluationClient({
+        seededEvaluations: [storedBefore, pullRequest],
+      }),
+      history: createMemoryHistory({ initialEntries: ["/evaluations"] }),
+    });
+
+    render(<RouterProvider router={router} />);
+    const history = await screen.findByRole("list", { name: "Evaluations" });
+
+    expect(
+      within(history).getAllByRole("listitem").map(detailsOf)
+    ).toMatchObject([
+      { "Text Kind": "Pull request description" },
+      { "Text Kind": "Other" },
+    ]);
   });
 
   test("selecting a History row reopens its complete Evaluation", async () => {
