@@ -10,6 +10,8 @@ import {
 import { Link, createFileRoute, getRouteApi } from "@tanstack/react-router";
 import { ChevronRight } from "lucide-react";
 
+import { TEXT_KIND_LABELS } from "../features/evaluations/text-kinds";
+
 const routeApi = getRouteApi("/evaluations/");
 
 const formatEvaluationDate = (value: string) =>
@@ -99,6 +101,15 @@ const HistoryPage = () => {
                         {evaluation.summary}
                       </h3>
                       <dl className="contents">
+                        {/* Under the summary from md up, as a labeled line below it. */}
+                        <div className="flex items-baseline justify-between gap-4 md:col-start-2 md:row-start-2 md:-mt-2 md:block">
+                          <dt className="text-muted-foreground text-xs md:sr-only">
+                            Text Kind
+                          </dt>
+                          <dd className="text-muted-foreground text-xs">
+                            {TEXT_KIND_LABELS[evaluation.textKind]}
+                          </dd>
+                        </div>
                         <div className="flex items-baseline justify-between gap-4 md:block">
                           <dt className="text-muted-foreground text-xs md:sr-only">
                             Score

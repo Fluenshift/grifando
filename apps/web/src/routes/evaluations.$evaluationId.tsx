@@ -14,6 +14,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 import { SpellChecker } from "../features/evaluations/spell-checker";
+import { TEXT_KIND_LABELS } from "../features/evaluations/text-kinds";
 
 const formatEvaluationDate = (value: string) =>
   new Intl.DateTimeFormat("en", {
@@ -132,6 +133,12 @@ const EvaluationDetailPage = () => {
               Details
             </h3>
             <dl className="mt-4 grid gap-x-8 gap-y-4 text-sm sm:grid-cols-2">
+              <div>
+                <dt className="text-muted-foreground text-xs">Text Kind</dt>
+                <dd className="mt-1 font-medium">
+                  {TEXT_KIND_LABELS[evaluation.textKind]}
+                </dd>
+              </div>
               <div>
                 <dt className="text-muted-foreground text-xs">Provider</dt>
                 <dd className="mt-1 font-medium">{evaluation.provider}</dd>
