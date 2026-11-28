@@ -1,15 +1,21 @@
 // PROTOTYPE (#333), throwaway: screenshots and checks of the visual directions.
 //
 // Usage, from the repository root (Playwright comes from the root's devDependencies):
-//   node apps/web/prototype/visual-directions/capture.mjs            screenshots of every direction
-//   node apps/web/prototype/visual-directions/capture.mjs A E        only these directions
-//   node apps/web/prototype/visual-directions/capture.mjs --check    no screenshots: report text
-//                                                                     below WCAG contrast and
-//                                                                     likely English UI strings
+//   node apps/web/prototype/visual-directions/capture.mjs              screenshots of every direction
+//   node apps/web/prototype/visual-directions/capture.mjs A E          only these directions
+//   node apps/web/prototype/visual-directions/capture.mjs --only-wide  only the wide layouts
+//   node apps/web/prototype/visual-directions/capture.mjs --check      no screenshots: report text
+//                                                                       below WCAG contrast, likely
+//                                                                       English UI strings, overflow,
+//                                                                       inconsistent sample data and,
+//                                                                       on the wide Writing Desk, what
+//                                                                       falls below a 1440 × 900 fold
 //
 // It serves this folder itself on a free loopback port, hides the switcher bar, and writes
 // screenshots/<variant>-<screen>.png at 1440 px wide (full page) and <variant>-desk-mobile.png
-// at 390 px wide. Fonts come from Google Fonts, so the capture needs the network.
+// at 390 px wide. The directions with a wide layout (A, C, E) also get
+// <variant>-<screen>-wide.png at 1440 px and <variant>-desk-wide-1920.png at 1920 px.
+// Fonts come from Google Fonts, so the capture needs the network.
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { extname, join, normalize } from "node:path";
@@ -19,8 +25,10 @@ import { chromium } from "@playwright/test";
 const root = fileURLToPath(new URL(".", import.meta.url));
 const args = process.argv.slice(2);
 const check = args.includes("--check");
+const onlyWide = args.includes("--only-wide");
 const only = args.filter((a) => /^[A-Z]$/.test(a));
 const variants = only.length ? only : ["A", "C", "D", "E"];
+const wideVariants = variants.filter((v) => ["A", "C", "E"].includes(v));
 const screens = ["desk", "progress", "academy", "practice"];
 // E aims at AAA for body text (7:1); the others at AA (4.5:1). Large text needs 3:1 or 4.5:1.
 const aaa = new Set(["E"]);
@@ -185,27 +193,61 @@ try {
     for (const problem of problems) console.log(`data: ${problem}`);
     failures += problems.length;
     await page.close();
+    // The wide layout falls back to the direction's own layout below 1100 px, and the L key
+    // switches it on a desktop screen.
+    for (const v of wideVariants) {
+      const narrow = await browser.newPage({ viewport: { width: 1000, height: 800 } });
+      await narrow.goto(`${base}?variant=${v}&screen=desk&layout=wide`, { waitUntil: "domcontentloaded" });
+      if ((await narrow.evaluate(() => document.documentElement.dataset.layout)) !== "default") {
+        failures++;
+        console.log(`${v}: at 1000 px the wide layout does not fall back to the default one`);
+      }
+      await narrow.close();
+      const desktop = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+      await desktop.goto(`${base}?variant=${v}&screen=desk`, { waitUntil: "domcontentloaded" });
+      await desktop.keyboard.press("l");
+      const after = await desktop.evaluate(() => [document.documentElement.dataset.layout, location.search]);
+      if (after[0] !== "wide" || !after[1].includes("layout=wide")) {
+        failures++;
+        console.log(`${v}: the L key does not switch to the wide layout (${after.join(" ")})`);
+      }
+      await desktop.close();
+    }
   }
   const shots = [
-    ...variants.flatMap((v) => screens.map((s) => ({ v, s, width: 1440, name: `${v}-${s}` }))),
-    ...variants.map((v) => ({ v, s: "desk", width: 390, name: `${v}-desk-mobile`, mobile: true })),
+    ...(onlyWide
+      ? []
+      : [
+          ...variants.flatMap((v) => screens.map((s) => ({ v, s, width: 1440, name: `${v}-${s}` }))),
+          ...variants.map((v) => ({ v, s: "desk", width: 390, name: `${v}-desk-mobile`, mobile: true })),
+        ]),
+    ...wideVariants.flatMap((v) =>
+      screens.map((s) => ({ v, s, width: 1440, name: `${v}-${s}-wide`, wide: true }))
+    ),
+    ...wideVariants.map((v) => ({ v, s: "desk", width: 1920, height: 1080, name: `${v}-desk-wide-1920`, wide: true })),
   ];
   for (const shot of shots) {
     const page = await browser.newPage({
-      viewport: { width: shot.width, height: shot.mobile ? 844 : 900 },
+      viewport: { width: shot.width, height: shot.height ?? (shot.mobile ? 844 : 900) },
       deviceScaleFactor: shot.mobile ? 2 : 1,
       isMobile: Boolean(shot.mobile),
       hasTouch: Boolean(shot.mobile),
     });
     const errors = [];
     page.on("pageerror", (error) => errors.push(error.message));
-    await page.goto(`${base}?variant=${shot.v}&screen=${shot.s}`, { waitUntil: "networkidle" });
+    await page.goto(`${base}?variant=${shot.v}&screen=${shot.s}${shot.wide ? "&layout=wide" : ""}`, {
+      waitUntil: "networkidle",
+    });
     await page.addStyleTag({ content: hide });
     await page.evaluate(() => document.fonts.ready);
     await page.waitForTimeout(150);
     if (errors.length) {
       failures++;
       console.log(`${shot.name}: page error ${errors.join("; ")}`);
+    }
+    if (shot.wide && (await page.evaluate(() => document.documentElement.dataset.layout)) !== "wide") {
+      failures++;
+      console.log(`${shot.name}: the wide layout did not render`);
     }
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     if (overflow > 0) {
@@ -219,6 +261,19 @@ try {
       if (!shot.mobile) {
         const english = await page.evaluate(englishScan);
         for (const text of english) console.log(`${shot.name}: English? "${text}"`);
+      }
+      // On the wide Writing Desk at 1440 × 900, the composer, the text, the Findings and the score
+      // all show without scrolling: every element marked data-fold ends above the fold.
+      if (shot.wide && shot.s === "desk" && shot.width === 1440) {
+        const below = await page.evaluate(() =>
+          [...document.querySelectorAll("[data-fold]")]
+            .filter((el) => el.getBoundingClientRect().bottom > window.innerHeight + 0.5)
+            .map((el) => `${el.tagName.toLowerCase()}.${[...el.classList].join(".")} ends at ${Math.round(el.getBoundingClientRect().bottom)}px`)
+        );
+        const marked = await page.evaluate(() => document.querySelectorAll("[data-fold]").length);
+        if (marked < 4) below.push(`only ${marked} elements are marked data-fold`);
+        for (const item of below) console.log(`${shot.name}: below the 900 px fold: ${item}`);
+        failures += below.length;
       }
     } else {
       await page.screenshot({ path: join(root, "screenshots", `${shot.name}.png`), fullPage: true });
