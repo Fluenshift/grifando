@@ -53,8 +53,8 @@ Writing Sample text and provider bodies, and no URL carries text the Learner wro
 
 Evaluating sends the full current Writing Sample to OpenRouter, through the AI SDK provider,
 routed to the Judge's pinned model (`RUBRIC.md`) with `store: false`, no tools, and no
-conversation state (ADR 0012). The provider receives only that sample, the rubric
-instructions, and structural annotations.
+conversation state (ADR 0012). The provider receives only that sample, the Text Kind the
+Learner declared for it (ADR 0052), the rubric instructions, and structural annotations.
 
 Once the Learner uses the Academy, from their first practice-origin Writing Sample on (ADR 0041),
 the Trainer's provider (Anthropic or Gemini, or OpenRouter in the hosted profile, which routes to

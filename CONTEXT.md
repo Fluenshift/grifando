@@ -81,8 +81,8 @@ context or intended nuance. Explains why no definitive judgment is possible, and
 affects corrected text, score, band, or Progress Insights.
 _Not: Finding, Correction, recommendation score._
 
-**Error Category**: the fixed classification grouping comparable Findings. Rubric Version 1
-permits only Spelling, Article, Verb form/tense, Preposition, Word choice, Grammar/syntax,
+**Error Category**: the fixed classification grouping comparable Findings. Rubric Versions 1
+and 2 permit only Spelling, Article, Verb form/tense, Preposition, Word choice, Grammar/syntax,
 Punctuation/capitalization, Clarity, and Other. The Academy's finer Mistake Categories map
 onto these (ADR 0005).
 _Not: error type, label, Mistake Category._
