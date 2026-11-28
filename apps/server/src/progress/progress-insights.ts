@@ -17,6 +17,7 @@ import {
   CURRENT_RUBRIC_VERSION,
 } from "@grifando/core/rubric-v1";
 import { Effect } from "effect";
+import type { DateTime } from "effect";
 
 import { getEvaluation, listEvaluations } from "../history/learning-history";
 import type { Evaluation } from "../history/learning-history";
@@ -153,6 +154,8 @@ export const getProgressSummary = Effect.fn(
   }: {
     readonly period: ProgressPeriod;
     readonly textKind?: TextKind | undefined;
+    /** The time zone of the series' days and weeks; UTC without one (PC-01). */
+    readonly timeZone?: DateTime.TimeZone | undefined;
   },
   now: Date = new Date()
 ) {
@@ -179,6 +182,7 @@ export const getProgressSummary = Effect.fn(
       )
     ),
     period,
+    series: [],
   } satisfies ProgressSummary;
 });
 

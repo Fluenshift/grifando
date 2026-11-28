@@ -37,6 +37,7 @@ import type { DatabaseError } from "@grifando/db";
 import type { InputLimits, SessionSettings } from "@grifando/env";
 import { getRequestListener } from "@hono/node-server";
 import { Effect, Option, Schema } from "effect";
+import type { DateTime } from "effect";
 import { Hono } from "hono";
 import type { Context as HonoContext, Handler, MiddlewareHandler } from "hono";
 import { bodyLimit } from "hono/body-limit";
@@ -186,6 +187,7 @@ export interface AppBoundaries<R = never> {
   readonly getProgressSummary?: (request: {
     readonly period: ProgressPeriod;
     readonly textKind?: TextKind | undefined;
+    readonly timeZone?: DateTime.TimeZone | undefined;
   }) => Effect.Effect<unknown, DatabaseError, R | CurrentLearner>;
   readonly listEvaluations?: () => Effect.Effect<
     readonly unknown[],

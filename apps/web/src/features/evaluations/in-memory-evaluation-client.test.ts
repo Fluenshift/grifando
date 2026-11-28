@@ -1,7 +1,26 @@
+import type { Evaluation } from "@grifando/contract";
 import { describe, expect, test } from "vitest";
 
 import { createInMemoryEvaluationClient } from "./in-memory-evaluation-client";
 import type { InMemoryEvaluationScenario } from "./in-memory-evaluation-client";
+
+// A retained Evaluation of 7 September 2026, of the given Rubric Version.
+const seeded = (id: string, rubricVersion: string): Evaluation => ({
+  band: "Clear",
+  correctedText: "Text.",
+  evaluatedAt: "2026-09-07T12:00:00.000Z",
+  evaluatedEnglishWordCount: 50,
+  findings: [],
+  id,
+  model: "fixture-model",
+  originalText: "Text.",
+  provider: "Fixture provider",
+  rubricVersion,
+  score: 90,
+  suggestions: [],
+  summary: `${id} summary`,
+  textKind: "other",
+});
 
 describe("in-memory evaluation client", () => {
   test("applies an explicit fixture without interpreting the Writing Sample", async () => {
@@ -74,6 +93,31 @@ describe("in-memory evaluation client", () => {
     expect(filtered.evaluationCount).toBe(1);
     expect(unfiltered.evaluationCount).toBe(2);
     expect(evidence.evaluations.map(({ id }) => id)).toStrictEqual([issueId]);
+  });
+
+  test("buckets Progress by day for the current Rubric Version, as the server does", async () => {
+    const client = createInMemoryEvaluationClient({
+      now: () => new Date("2026-09-08T12:00:00.000Z"),
+      seededEvaluations: [seeded("current", "1"), seeded("older", "0")],
+    });
+
+    const summary = await client.getProgressSummary({ period: "7-days" });
+
+    expect(
+      summary.series.map(({ evaluationCount, startDate }) => ({
+        evaluationCount,
+        startDate,
+      }))
+    ).toStrictEqual([
+      { evaluationCount: 0, startDate: "2026-09-01" },
+      { evaluationCount: 0, startDate: "2026-09-02" },
+      { evaluationCount: 0, startDate: "2026-09-03" },
+      { evaluationCount: 0, startDate: "2026-09-04" },
+      { evaluationCount: 0, startDate: "2026-09-05" },
+      { evaluationCount: 0, startDate: "2026-09-06" },
+      { evaluationCount: 1, startDate: "2026-09-07" },
+      { evaluationCount: 0, startDate: "2026-09-08" },
+    ]);
   });
 
   test("a no-English fixture creates no Evaluation", async () => {

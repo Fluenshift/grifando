@@ -435,6 +435,7 @@ export const createInMemoryEvaluationClient = ({
           )
         ),
         period,
+        series: [],
       });
     },
 

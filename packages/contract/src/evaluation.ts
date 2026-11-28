@@ -159,10 +159,42 @@ export const ProgressSegment = Schema.Struct({
 });
 export type ProgressSegment = typeof ProgressSegment.Type;
 
+/**
+ * One bucket of a Progress Series: the work Evaluations of one calendar day or one ISO week in the
+ * time zone the request names (PC-01). An empty bucket counts nothing and has no Finding Rate
+ * (PC-02).
+ */
+export const ProgressBucket = Schema.Struct({
+  /** Finding count per Error Category (PC-03), most Findings first, then by category. */
+  categoryDistributions: Schema.Array(CategoryDistribution),
+  evaluatedEnglishWordCount: Schema.Natural,
+  evaluationCount: Schema.Natural,
+  findingCount: Schema.Natural,
+  findingRate: Schema.NullOr(Schema.Finite),
+  /** The bucket's first instant: the midnight its first day starts at, as an ISO instant. */
+  from: Schema.String,
+  /** Its first calendar day, YYYY-MM-DD: the day itself, or the Monday of its week. */
+  startDate: Schema.String,
+  /** The first instant after the bucket: the next bucket's `from`. */
+  to: Schema.String,
+});
+export type ProgressBucket = typeof ProgressBucket.Type;
+
+/**
+ * A period's Progress Series, oldest bucket first (PC-01): one bucket per calendar day of a 7-day
+ * or 30-day period, whose first day may be partial, because the period starts 7 or 30 times 24
+ * hours before now; one per ISO week, Monday first, of all history, from the week of its first
+ * Evaluation to this week.
+ */
+export const ProgressSeries = Schema.Array(ProgressBucket);
+export type ProgressSeries = typeof ProgressSeries.Type;
+
 export const ProgressSummary = Schema.Struct({
   ...ProgressSegment.fields,
   incompatibleSegments: Schema.Array(ProgressSegment),
   period: ProgressPeriod,
+  /** The current Rubric Version's series; an incompatible segment has none (FR-22). */
+  series: ProgressSeries,
 });
 export type ProgressSummary = typeof ProgressSummary.Type;
 

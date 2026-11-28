@@ -128,6 +128,22 @@ describe("integrated same-origin backend", () => {
         findingRate: 50,
       });
 
+      const seriesResponse = await app.request(
+        new Request(
+          "http://localhost/api/progress?period=30-days&timeZone=America%2FSao_Paulo"
+        )
+      );
+      const { series } = (await seriesResponse.json()) as {
+        series: readonly unknown[];
+      };
+      expect(series).toHaveLength(31);
+      expect(series.at(-1)).toMatchObject({
+        evaluationCount: 1,
+        findingRate: 50,
+        from: "2026-09-08T03:00:00.000Z",
+        startDate: "2026-09-08",
+      });
+
       const evidenceSearch = new URLSearchParams({
         category: "Verb form/tense",
         insight: "category",
