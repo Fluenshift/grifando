@@ -12,6 +12,7 @@ import type {
   RecurringCorrection,
   TextKind,
 } from "@grifando/contract";
+import { progressSeries } from "@grifando/core/progress-series";
 import {
   proficiencyBandForScore,
   CURRENT_RUBRIC_VERSION,
@@ -151,6 +152,7 @@ export const getProgressSummary = Effect.fn(
   {
     period,
     textKind,
+    timeZone,
   }: {
     readonly period: ProgressPeriod;
     readonly textKind?: TextKind | undefined;
@@ -160,6 +162,9 @@ export const getProgressSummary = Effect.fn(
   now: Date = new Date()
 ) {
   const retained = yield* evaluationsInPeriod(period, now, textKind);
+  const current = retained.filter(
+    (evaluation) => evaluation.rubricVersion === CURRENT_RUBRIC_VERSION
+  );
   const incompatibleVersions = [
     ...new Set(
       retained
@@ -169,12 +174,7 @@ export const getProgressSummary = Effect.fn(
   ].toSorted((left, right) => left.localeCompare(right));
 
   return {
-    ...segment(
-      retained.filter(
-        (evaluation) => evaluation.rubricVersion === CURRENT_RUBRIC_VERSION
-      ),
-      CURRENT_RUBRIC_VERSION
-    ),
+    ...segment(current, CURRENT_RUBRIC_VERSION),
     incompatibleSegments: incompatibleVersions.map((version) =>
       segment(
         retained.filter((evaluation) => evaluation.rubricVersion === version),
@@ -182,7 +182,7 @@ export const getProgressSummary = Effect.fn(
       )
     ),
     period,
-    series: [],
+    series: progressSeries(current, { now, period, timeZone }),
   } satisfies ProgressSummary;
 });
 
