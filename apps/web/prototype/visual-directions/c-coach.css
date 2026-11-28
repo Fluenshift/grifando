@@ -1401,3 +1401,387 @@
     font-size: 23px;
   }
 }
+
+/* ---- Wide layout (layout=wide, 1100 px and up): the coach in a side rail, the work in the
+   middle, the one-at-a-time card beside it. ---- */
+.l-wide.v-c {
+  padding-bottom: 24px;
+}
+.cw-app {
+  display: grid;
+  grid-template-columns: 292px minmax(0, 1fr) minmax(380px, 31%);
+  gap: 20px;
+  align-items: start;
+  max-width: 1760px;
+  margin: 0 auto;
+  padding: 18px 24px 0;
+}
+.cw-app-two {
+  grid-template-columns: 292px minmax(0, 1fr);
+}
+.cw-main,
+.cw-side {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.cw-main > *,
+.cw-side > * {
+  margin-top: 0 !important;
+}
+.cw-side {
+  position: sticky;
+  top: 18px;
+}
+.cw-rail {
+  position: sticky;
+  top: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-height: calc(100vh - 36px);
+  padding: 20px 18px;
+  background: var(--card);
+  border-radius: 26px;
+  box-shadow: 0 12px 30px -18px rgba(27, 27, 58, 0.25);
+}
+.cw-nav {
+  display: grid;
+  gap: 2px;
+}
+.cw-nav a,
+.cw-nav > span {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 14px;
+  border-radius: 14px;
+  color: var(--ink-2);
+  font-weight: 800;
+  text-decoration: none;
+}
+.cw-nav a:hover {
+  background: var(--soft);
+}
+.cw-nav a.is-on {
+  background: var(--primary);
+  color: #fff;
+}
+.cw-nav .is-off {
+  color: var(--ink-3);
+}
+.cw-rail-body {
+  padding-top: 16px;
+  border-top: 2px solid var(--soft);
+}
+.cw-h1 {
+  margin: 0;
+  font-size: 30px;
+  line-height: 1.15;
+}
+.cw-label {
+  margin: 18px 0 8px;
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+
+/* Writing Desk: the score and the coach in the rail */
+.cw-score {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  text-align: center;
+}
+.cw-score h2 {
+  font-size: 20px;
+  line-height: 1.25;
+}
+.cw-score .c-chip-row {
+  justify-content: center;
+}
+.cw-score .c-say {
+  margin-top: 2px;
+  text-align: left;
+}
+.cw-score .c-bubble {
+  font-size: 15px;
+}
+.cw-bandbar {
+  grid-template-columns: 1fr 1fr;
+  width: 100%;
+  margin-top: 4px;
+  text-align: left;
+}
+.cw-compose-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px 16px;
+  flex-wrap: wrap;
+}
+.cw-kinds {
+  display: flex;
+  gap: 6px;
+}
+.cw-kinds .c-kind {
+  flex-direction: row;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: 14px;
+  font-size: 14.5px;
+}
+.cw-compose textarea {
+  margin-top: 14px;
+}
+.cw-text .c-text {
+  font-size: clamp(17px, 1.25vw, 22px);
+}
+.cw-side .c-step-head {
+  margin: 0;
+}
+.cw-side .c-step-head h2 {
+  font-size: 24px;
+}
+.cw-focus {
+  padding: 22px;
+}
+.cw-focus .c-fix-num {
+  width: 40px;
+  height: 40px;
+}
+.cw-focus .c-fix-change {
+  font-size: 24px;
+}
+.cw-focus .c-explain {
+  font-size: 17px;
+}
+.cw-list {
+  margin: 0;
+}
+.cw-list li {
+  padding: 9px 12px;
+}
+.cw-list-idea .c-list-num {
+  background: var(--sky-soft);
+  color: var(--sky-ink);
+}
+.cw-list-idea .c-list-change b {
+  color: var(--sky-ink);
+}
+
+/* Progress: the charts side by side, the filters in the rail */
+.cw-seg {
+  justify-content: space-between;
+  background: var(--soft);
+  box-shadow: none;
+}
+.cw-kindlist {
+  display: grid;
+  gap: 4px;
+}
+.cw-kindlist button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  font:
+    800 15px Nunito,
+    sans-serif;
+  color: var(--ink-2);
+  text-align: left;
+}
+.cw-kindlist button:hover {
+  background: var(--soft);
+}
+.cw-kindlist button.is-on {
+  background: var(--primary-soft);
+  color: var(--primary-2);
+}
+.cw-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  gap: 16px;
+  align-items: start;
+}
+.cw-grid .c-chart {
+  margin-top: 0;
+}
+.cw-grid .c-strips li {
+  grid-template-columns: 158px minmax(0, 1fr) 24px 54px;
+  gap: 8px;
+}
+.cw-grid .c-strip {
+  grid-template-columns: repeat(30, minmax(0, 1fr));
+  padding: 0 4px;
+}
+.cw-grid .c-dot {
+  transform: scale(0.74);
+}
+.cw-notes {
+  grid-template-columns: 1fr;
+}
+
+/* Academy home: today's Exercises in the rail, the challenge to write, the patterns beside */
+.cw-today {
+  display: grid;
+  gap: 12px;
+}
+.cw-today h2 {
+  font-size: 24px;
+  line-height: 1.2;
+}
+.cw-today .c-progress {
+  margin-top: 4px;
+}
+.cw-today .c-muted {
+  margin: 0;
+}
+.cw-go {
+  justify-content: center;
+}
+.cw-challenge {
+  padding: 28px;
+}
+.cw-challenge .cw-h1 {
+  margin-top: 6px;
+}
+.cw-prompt {
+  font-size: 19px;
+}
+.cw-challenge textarea {
+  width: 100%;
+  height: calc(100vh - 380px);
+  min-height: 240px;
+  margin-top: 18px;
+  border: 2px solid var(--line);
+  border-radius: 18px;
+  padding: 14px 16px;
+  font:
+    600 18px/1.6 Nunito,
+    sans-serif;
+  color: var(--ink);
+  resize: vertical;
+}
+.cw-challenge textarea::placeholder {
+  color: var(--ink-3);
+}
+.cw-challenge textarea:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 4px var(--primary-soft);
+}
+.cw-side .c-patterns li {
+  grid-template-columns: 50px 1fr;
+}
+.cw-side .c-patterns .c-badge {
+  display: inline-block;
+  margin-top: 6px;
+}
+.cw-more h2 {
+  font-size: 22px;
+}
+.cw-more-row {
+  grid-template-columns: 1fr;
+}
+
+/* Exercise: the session's steps in the rail, the answer in the middle, the why beside it */
+.cw-session .c-eyebrow {
+  margin: 0;
+}
+.cw-steps {
+  list-style: none;
+  display: grid;
+  gap: 4px;
+  margin: 12px 0 16px;
+  padding: 0;
+}
+.cw-steps li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 7px 10px;
+  border-radius: 14px;
+  font-weight: 800;
+  color: var(--ink-2);
+}
+.cw-step-dot {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--soft);
+  color: var(--ink-2);
+  font-size: 13px;
+}
+.cw-steps li.is-done .cw-step-dot {
+  background: var(--mint-soft);
+  color: var(--mint-ink);
+}
+.cw-steps li.is-wrong {
+  background: var(--coral-soft);
+  color: var(--coral-ink);
+}
+.cw-steps li.is-wrong .cw-step-dot {
+  background: var(--coral-ink);
+  color: #fff;
+}
+.cw-ask {
+  padding: 30px;
+}
+.cw-feedback .c-bubble {
+  background: var(--card);
+}
+.cw-feedback .c-fb-foot {
+  margin-top: 18px;
+}
+.cw-occ ul {
+  list-style: none;
+  display: grid;
+  gap: 10px;
+  margin: 10px 0 0;
+  padding: 0;
+}
+.cw-occ li {
+  display: grid;
+  gap: 1px;
+}
+.cw-occ span {
+  font-weight: 800;
+}
+.cw-occ em {
+  font-style: normal;
+  font-size: 13.5px;
+  color: var(--ink-2);
+}
+.cw-why h2,
+.cw-small-h {
+  font-size: 20px;
+}
+.cw-why .c-say {
+  margin-top: 10px;
+}
+.cw-origin p {
+  margin: 0;
+}
+.cw-origin p + p {
+  margin-top: 6px;
+  font-size: 17px;
+}
+.cw-pattern .c-pat {
+  margin: 8px 0 0;
+}
+.cw-pattern-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 10px 0 8px;
+}
