@@ -83,6 +83,7 @@ const evaluated = (answer: string) => {
     score: 95,
     suggestions: [],
     summary: "Clear and professional.",
+    textKind: "other",
   };
   return persistEvaluation({
     contentHash: "hash",

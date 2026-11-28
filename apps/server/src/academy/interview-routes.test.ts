@@ -317,7 +317,7 @@ describe("interview routes", () => {
       question: "What did you work on recently?",
     });
     expect(keys(answered.evaluation)).toBe(
-      "band, correctedText, evaluatedAt, evaluatedEnglishWordCount, findings, id, model, originalText, provider, rubricVersion, score, suggestions, summary"
+      "band, correctedText, evaluatedAt, evaluatedEnglishWordCount, findings, id, model, originalText, provider, rubricVersion, score, suggestions, summary, textKind"
     );
   });
 

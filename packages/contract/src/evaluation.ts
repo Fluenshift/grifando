@@ -39,8 +39,21 @@ export const WRITING_SAMPLE_ORIGINS = ["work", "practice"] as const;
 export const WritingSampleOrigin = Schema.Literals(WRITING_SAMPLE_ORIGINS);
 export type WritingSampleOrigin = typeof WritingSampleOrigin.Type;
 
-/** The body of `POST /api/evaluations`: one Writing Sample of the Learner's work. */
+/**
+ * What a work Writing Sample is, as the Learner declared it (docs/specs/2026-11-23-text-kinds.md):
+ * a prompt to an AI, a GitHub issue, a pull request description, or other, the default. A
+ * practice Writing Sample is always other (TK-09).
+ */
+export const TEXT_KINDS = ["prompt", "issue", "pull-request", "other"] as const;
+export const TextKind = Schema.Literals(TEXT_KINDS);
+export type TextKind = typeof TextKind.Type;
+
+/**
+ * The body of `POST /api/evaluations`: one Writing Sample of the Learner's work, with the Text
+ * Kind the Learner declared; the server stores other when it carries none (TK-01).
+ */
 export const WritingSampleRequest = Schema.Struct({
+  textKind: Schema.optionalKey(TextKind),
   writingSample: Schema.String,
 });
 export type WritingSampleRequest = typeof WritingSampleRequest.Type;
@@ -82,6 +95,7 @@ export const Evaluation = Schema.Struct({
   score: Score,
   suggestions: Schema.Array(EvaluationSuggestion),
   summary: Schema.String,
+  textKind: TextKind,
 });
 export type Evaluation = typeof Evaluation.Type;
 
@@ -99,6 +113,7 @@ export const EvaluationSummary = Schema.Struct({
   rubricVersion: Schema.String,
   score: Score,
   summary: Schema.String,
+  textKind: TextKind,
 });
 export type EvaluationSummary = typeof EvaluationSummary.Type;
 

@@ -6,8 +6,8 @@ import { sql } from "drizzle-orm";
 import { Effect, Layer, Schema } from "effect";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { CurrentLearner } from "../learner-identity";
-import { makeTemporaryDatabase } from "../test/database";
+import { CurrentLearner, LOCAL_LEARNER_ID } from "../learner-identity";
+import { makeDatabaseBefore, makeTemporaryDatabase } from "../test/database";
 import {
   deleteEvaluation,
   getEvaluation,
@@ -59,6 +59,7 @@ const sample = (id: string, originalText = "Command fail.") => ({
       },
     ],
     summary: "One local agreement error.",
+    textKind: "pull-request" as const,
   },
   inputTokens: 10,
   latencyMilliseconds: 20,
@@ -197,7 +198,11 @@ describe("Learning History scope", () => {
     const origins = await Effect.runPromise(
       Effect.gen(function* () {
         yield* persistEvaluation(sample("real"));
-        yield* persistEvaluation({ ...sample("exercise"), origin: "practice" });
+        yield* persistEvaluation({
+          ...sample("exercise"),
+          evaluation: { ...sample("exercise").evaluation, textKind: "other" },
+          origin: "practice",
+        });
         const db = yield* Database;
         const rows = yield* db.run((client) =>
           client.execute(sql`select id, origin from evaluations order by id`)
@@ -289,5 +294,41 @@ describe("Learning History order", () => {
     );
 
     expect(reopened).toStrictEqual(ordered.evaluation);
+  });
+});
+
+describe("Learning History across the Text Kind migration", () => {
+  it("reads an Evaluation stored before Text Kinds as other (TK-04)", async () => {
+    const database = await makeDatabaseBefore('"text_kind"');
+    directories.push(database.directory);
+    await Effect.runPromise(
+      Database.use((db) =>
+        db.run((client) =>
+          client
+            .execute(
+              sql`insert into learners (id) values (${LOCAL_LEARNER_ID})`
+            )
+            .then(() =>
+              client.execute(
+                sql`insert into evaluations (id, learner_id, origin, original_text, content_hash, corrected_text, summary, score, band, evaluated_english_word_count, rubric_version, provider, model, submitted_at, evaluated_at) values ('stored-before', ${LOCAL_LEARNER_ID}, 'work', 'Command fail.', 'hash', 'Command fails.', 'One local agreement error.', 85, 'Natural', 2, '1', 'test', 'deterministic-test-model', now(), now())`
+              )
+            )
+        )
+      ).pipe(Effect.provide(database.earlier))
+    );
+
+    const read = await Effect.runPromise(
+      Effect.gen(function* () {
+        return {
+          detail: yield* getEvaluation("stored-before"),
+          summaries: yield* listEvaluations(),
+        };
+      }).pipe(Effect.provide(database.layer))
+    );
+
+    expect(read.detail?.textKind).toBe("other");
+    expect(read.summaries).toMatchObject([
+      { id: "stored-before", textKind: "other" },
+    ]);
   });
 });

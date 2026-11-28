@@ -176,6 +176,7 @@ const seedEvaluation = async (
         score: 80,
         suggestions: [],
         summary: "Feedback.",
+        textKind: "other",
       },
       latencyMilliseconds: 1,
       origin,

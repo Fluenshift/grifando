@@ -2,6 +2,7 @@
 // folds each Evaluation the Judge stored into the Learner's Mistake Patterns, as practice writing
 // does, so a Finding in real text costs mastery (docs/adr/0014). It sits beside practice writing,
 // outside the Academy, which reads Evaluations and never writes them.
+import type { TextKind } from "@grifando/contract";
 import type { Cause } from "effect";
 import { Effect } from "effect";
 
@@ -43,8 +44,12 @@ const foldWorkEvaluation = Effect.fn("WorkEnrichment.foldWorkEvaluation")(
 // The Writing Desk's Evaluation of a work Writing Sample, folded into the Academy once it is in
 // use, after the Evaluation is stored and before the Writing Desk answers, which never changes.
 export const evaluateWorkFor = Effect.fn("WorkEnrichment.evaluateWorkFor")(
-  function* (headers: Headers, writingSample: string) {
-    const result = yield* evaluateWritingForEndpoint(writingSample, new Date());
+  function* (headers: Headers, writingSample: string, textKind: TextKind) {
+    const result = yield* evaluateWritingForEndpoint(
+      writingSample,
+      textKind,
+      new Date()
+    );
     if (result.kind === "created") {
       yield* foldWorkEvaluation(headers, result.evaluation.id).pipe(
         Effect.tapCause(logFailure),

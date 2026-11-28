@@ -50,6 +50,7 @@ const evaluation = {
     },
   ],
   summary: "One spelling correction; meaning remains clear.",
+  textKind: "other",
 } satisfies Evaluation;
 
 const scenario = {
@@ -65,6 +66,7 @@ const scenario = {
     score: evaluation.score,
     suggestions: evaluation.suggestions,
     summary: evaluation.summary,
+    textKind: evaluation.textKind,
   },
   kind: "created",
 } as const;

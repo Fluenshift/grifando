@@ -5,7 +5,7 @@
 // origin of its Writing Sample: work unless the Academy asked for it (docs/adr/0010).
 import { createHash, randomUUID } from "node:crypto";
 
-import type { WritingSampleOrigin } from "@grifando/contract";
+import type { TextKind, WritingSampleOrigin } from "@grifando/contract";
 import {
   InvalidAssessmentError,
   ModelAssessmentSchema,
@@ -95,7 +95,8 @@ export const evaluateWriting = Effect.fn("WritingEvaluation.evaluate")(
     writingSample: string,
     submittedAt: Date,
     now: () => Date = () => new Date(),
-    origin: WritingSampleOrigin = "work"
+    origin: WritingSampleOrigin = "work",
+    textKind: TextKind = "other"
   ) {
     if (
       writingSample.trim().length === 0 ||
@@ -237,6 +238,7 @@ export const evaluateWriting = Effect.fn("WritingEvaluation.evaluate")(
       score,
       suggestions: orderedSuggestions,
       summary: assessment.summary,
+      textKind,
     };
 
     yield* persistEvaluation({

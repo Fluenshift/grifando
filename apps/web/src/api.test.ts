@@ -29,6 +29,7 @@ const retainedEvaluation: Evaluation = {
   score: 100,
   suggestions: [],
   summary: "No errors found.",
+  textKind: "other",
 };
 
 const progressSummary: ProgressSummary = {
@@ -108,6 +109,7 @@ describe("HTTP Evaluation client", () => {
               rubricVersion: "1",
               score: 80,
               summary: "One article correction.",
+              textKind: "issue",
             },
           ])
         );
@@ -122,6 +124,7 @@ describe("HTTP Evaluation client", () => {
         rubricVersion: "1",
         score: 80,
         summary: "One article correction.",
+        textKind: "issue",
       },
     ]);
   });

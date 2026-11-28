@@ -1,0 +1,3 @@
+ALTER TABLE "evaluations" ADD COLUMN "text_kind" text DEFAULT 'other' NOT NULL;--> statement-breakpoint
+ALTER TABLE "evaluations" ADD CONSTRAINT "evaluations_text_kind_check" CHECK ("evaluations"."text_kind" in ('prompt', 'issue', 'pull-request', 'other'));--> statement-breakpoint
+ALTER TABLE "evaluations" ADD CONSTRAINT "evaluations_practice_text_kind_check" CHECK ("evaluations"."origin" = 'work' or "evaluations"."text_kind" = 'other');

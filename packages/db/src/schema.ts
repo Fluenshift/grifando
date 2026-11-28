@@ -12,6 +12,7 @@ import {
   MISTAKE_CATEGORIES,
   MISTAKE_SEVERITIES,
   PROFICIENCY_BANDS,
+  TEXT_KINDS,
   WRITING_SAMPLE_ORIGINS,
 } from "@grifando/contract";
 import { sql } from "drizzle-orm";
@@ -74,6 +75,8 @@ export const evaluationColumns = () => ({
   score: integer("score").notNull(),
   submittedAt: moment("submitted_at").notNull(),
   summary: text("summary").notNull(),
+  // The Text Kind the Learner declared; the rows stored before Text Kinds read as other (TK-04).
+  textKind: text("text_kind").notNull().default("other"),
 });
 
 export const evaluations = pgTable(
@@ -94,6 +97,15 @@ export const evaluations = pgTable(
     check(
       "evaluations_origin_check",
       sql`${table.origin} in (${oneOf(WRITING_SAMPLE_ORIGINS)})`
+    ),
+    check(
+      "evaluations_text_kind_check",
+      sql`${table.textKind} in (${oneOf(TEXT_KINDS)})`
+    ),
+    // Only a work Writing Sample declares a Text Kind: practice is always other (TK-09).
+    check(
+      "evaluations_practice_text_kind_check",
+      sql`${table.origin} = 'work' or ${table.textKind} = 'other'`
     ),
     check("evaluations_score_check", sql`${table.score} between 0 and 100`),
     check(

@@ -13,8 +13,11 @@ import {
   ProgressEvidenceRequest,
   ProgressSummary,
   SetupStatus,
+  TEXT_KINDS,
+  TextKind,
   WRITING_SAMPLE_ORIGINS,
   WritingSampleOrigin,
+  WritingSampleRequest,
 } from "./evaluation";
 
 // An Evaluation as PE's server returns it (apps/web/src/features/evaluations/evaluation-client.ts
@@ -52,6 +55,7 @@ const evaluation = {
     },
   ],
   summary: "One local spelling error.",
+  textKind: "pull-request",
 };
 
 const segment = {
@@ -193,6 +197,7 @@ describe("Evaluation contract", () => {
       rubricVersion: "1",
       score: 85,
       summary: "One local spelling error.",
+      textKind: "pull-request",
     };
     const progress = {
       ...segment,
@@ -246,6 +251,60 @@ describe("Evaluation contract", () => {
     expect(() =>
       Schema.decodeUnknownSync(WritingSampleOrigin)("draft")
     ).toThrow('Expected "work" | "practice"');
+  });
+
+  it("accepts exactly the Text Kinds of the spec, in their order", () => {
+    expect(TEXT_KINDS).toStrictEqual([
+      "prompt",
+      "issue",
+      "pull-request",
+      "other",
+    ]);
+    expect(
+      ["prompt", "issue", "pull-request", "other"].map((kind) =>
+        Schema.decodeUnknownSync(TextKind)(kind)
+      )
+    ).toStrictEqual(["prompt", "issue", "pull-request", "other"]);
+    expect(() => Schema.decodeUnknownSync(TextKind)("issue-comment")).toThrow(
+      'Expected "prompt" | "issue" | "pull-request" | "other"'
+    );
+  });
+
+  it("takes a Writing Sample request with or without a Text Kind, and no other value (TK-01, TK-02)", () => {
+    const decode = Schema.decodeUnknownSync(WritingSampleRequest);
+    const kindless = { writingSample: "Run the test." };
+    const declared = {
+      textKind: "pull-request",
+      writingSample: "Run the test.",
+    };
+
+    expect(decode(kindless)).toStrictEqual(kindless);
+    expect(decode(declared)).toStrictEqual(declared);
+    expect(() => decode({ ...kindless, textKind: "tweet" })).toThrow(
+      'Expected "prompt" | "issue" | "pull-request" | "other"'
+    );
+    expect(() => decode({ ...kindless, textKind: null })).toThrow(
+      'Expected "prompt" | "issue" | "pull-request" | "other"'
+    );
+  });
+
+  it("requires the Text Kind of an Evaluation and of its History summary (TK-03)", () => {
+    const { textKind: _kind, ...kindless } = evaluation;
+    const summary = {
+      band: "Natural",
+      evaluatedAt: "2026-09-07T12:00:00.000Z",
+      id: "evaluation-1",
+      rubricVersion: "1",
+      score: 85,
+      summary: "One local spelling error.",
+    };
+
+    expect(() => Schema.decodeUnknownSync(Evaluation)(kindless)).toThrow(
+      "Missing key"
+    );
+    expect(() => Schema.decodeUnknownSync(EvaluationSummary)(summary)).toThrow(
+      "Missing key"
+    );
   });
 
   it("carries a Progress evidence selection in a request body, whole or not at all", () => {

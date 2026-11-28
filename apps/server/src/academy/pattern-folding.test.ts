@@ -103,6 +103,7 @@ const storeEvaluation = (
     score: 70,
     suggestions: [],
     summary: "Nice, just one preposition slip.",
+    textKind: "other",
   };
   return run(
     persistEvaluation({

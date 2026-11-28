@@ -34,6 +34,7 @@ const retained = (
   score: 80,
   suggestions: [],
   summary: `Summary of ${id}`,
+  textKind: "other",
 });
 
 const renderDesk = (seededEvaluations: readonly Evaluation[]) => {
@@ -73,6 +74,7 @@ const scenario = {
     score: 82,
     suggestions: [],
     summary: "One spelling correction.",
+    textKind: "other",
   },
   kind: "created",
 } as const;

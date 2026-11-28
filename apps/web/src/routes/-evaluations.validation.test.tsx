@@ -238,6 +238,7 @@ describe("Writing Desk validation", () => {
               score: 100,
               suggestions: [],
               summary: "No errors found.",
+              textKind: "other",
             },
             kind: "created",
           },

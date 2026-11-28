@@ -19,6 +19,7 @@ describe("in-memory evaluation client", () => {
         score: 92,
         suggestions: [],
         summary: "Explicit frontend fixture.",
+        textKind: "other",
       },
       kind: "created",
     } satisfies InMemoryEvaluationScenario;

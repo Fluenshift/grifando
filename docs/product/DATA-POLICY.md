@@ -12,7 +12,8 @@ A successful Evaluation stays in the local database until deliberately deleted. 
 expiration. The database is PGlite in the data directory the profile configures, `./.data`
 when Grifando runs with Docker (ADR 0017).
 
-Original Writing Sample and its content hash; its origin, work or practice; submission and
+Original Writing Sample and its content hash; its origin, work or practice; its Text Kind, as
+the Learner declared it, other by default and always other on practice; submission and
 evaluation timestamps; corrected version and summary; evaluated English word count; score
 and band; Findings (category, severity, original text, Correction, explanation); Suggestions
 (original text, optional alternative, context explanation); provider, model, Rubric Version;

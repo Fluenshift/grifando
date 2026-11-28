@@ -69,6 +69,7 @@ const seedLearner = (id: string) =>
         score: 100,
         suggestions: [],
         summary: "No errors found.",
+        textKind: "other",
       },
       latencyMilliseconds: 20,
       submittedAt: "2026-11-07T11:59:59.000Z",

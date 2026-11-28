@@ -149,8 +149,8 @@ afterEach(async () => {
 
 const app = () =>
   createApp({
-    evaluateWriting: (writingSample, headers) =>
-      evaluateWorkFor(headers, writingSample),
+    evaluateWriting: (writingSample, headers, textKind) =>
+      evaluateWorkFor(headers, writingSample, textKind),
     limits: {
       bodyMaxBytes: 256 * 1024,
       codeMaxCharacters: Option.none(),

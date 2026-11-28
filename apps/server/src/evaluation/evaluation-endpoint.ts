@@ -2,6 +2,7 @@
 // or a typed failure with whether retrying can help. Ported from PE
 // apps/server/src/evaluation/evaluation-endpoint.ts (5e831bb), with the result type that PE kept
 // in app.ts.
+import type { TextKind } from "@grifando/contract";
 import { Effect } from "effect";
 
 import type { Evaluation } from "../history/learning-history";
@@ -85,10 +86,22 @@ export const endpointFailure = (
   }
 };
 
+// A work Writing Sample, of the Text Kind the request declared.
 export const evaluateWritingForEndpoint = Effect.fn(
   "EvaluationEndpoint.evaluateWriting"
-)(function* (writingSample: string, submittedAt: Date, now?: () => Date) {
-  return yield* evaluateWriting(writingSample, submittedAt, now).pipe(
+)(function* (
+  writingSample: string,
+  textKind: TextKind,
+  submittedAt: Date,
+  now?: () => Date
+) {
+  return yield* evaluateWriting(
+    writingSample,
+    submittedAt,
+    now,
+    "work",
+    textKind
+  ).pipe(
     Effect.match({
       onFailure: endpointFailure,
       onSuccess: (evaluation): EvaluationEndpointResult => ({

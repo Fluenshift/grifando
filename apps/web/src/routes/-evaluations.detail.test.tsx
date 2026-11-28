@@ -28,6 +28,7 @@ const evaluation = {
     },
   ],
   summary: "No errors found.",
+  textKind: "other",
 } satisfies Evaluation;
 
 const renderEvaluationDetail = (

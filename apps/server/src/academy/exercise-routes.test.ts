@@ -364,6 +364,7 @@ const seedOccurrence = async (patternId: string) => {
         score: 80,
         suggestions: [],
         summary: "One tense mistake.",
+        textKind: "other",
       },
       latencyMilliseconds: 1,
       origin: "practice",

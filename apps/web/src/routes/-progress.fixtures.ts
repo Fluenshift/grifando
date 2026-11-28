@@ -31,6 +31,7 @@ export const withinSevenDaysEvaluation = {
     },
   ],
   summary: "One spelling correction",
+  textKind: "other",
 } satisfies Evaluation;
 
 /** Outside the last 7 days, inside the last 30 days and all history. */
@@ -63,6 +64,7 @@ export const withinThirtyDaysEvaluation = {
   score: 70,
   suggestions: [],
   summary: "Spelling and article corrections",
+  textKind: "other",
 } satisfies Evaluation;
 
 /** Outside both windows, inside all history. */
@@ -88,6 +90,7 @@ export const olderHistoryEvaluation = {
   score: 50,
   suggestions: [],
   summary: "One preposition correction",
+  textKind: "other",
 } satisfies Evaluation;
 
 /** Recent, but produced under an incompatible Rubric Version. */
@@ -113,6 +116,7 @@ export const incompatibleRubricEvaluation = {
   score: 20,
   suggestions: [],
   summary: "Incompatible rubric evidence",
+  textKind: "other",
 } satisfies Evaluation;
 
 export const progressEvaluations = [
@@ -159,4 +163,5 @@ export const duplicateCategoryEvaluation = {
   score: 80,
   suggestions: [],
   summary: "Repeated spelling corrections",
+  textKind: "other",
 } satisfies Evaluation;

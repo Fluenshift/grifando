@@ -186,6 +186,7 @@ const created = (writingSample: string): EvaluationEndpointResult => ({
     score: 100,
     suggestions: [],
     summary: "Clear writing.",
+    textKind: "other",
   },
   kind: "created",
 });
@@ -591,6 +592,7 @@ describe("production HTTP application", () => {
               score: 100,
               suggestions: [],
               summary: "Clear writing.",
+              textKind: "other" as const,
             },
             kind: "created" as const,
           };

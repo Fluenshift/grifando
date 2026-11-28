@@ -111,6 +111,7 @@ const evaluation: Evaluation = {
   score: 76,
   suggestions: [],
   summary: "One verb form mistake.",
+  textKind: "other",
 };
 
 const evaluated: PracticeWritingResult = {

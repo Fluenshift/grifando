@@ -298,7 +298,7 @@ describe("Database", () => {
     ]);
   });
 
-  it("refuses values outside the closed sets, scores outside 0 to 100 and empty byte spans", async () => {
+  it("refuses values outside the closed sets, scores outside 0 to 100, empty byte spans and a Text Kind on practice", async () => {
     const setup = [
       learner("learner-1"),
       evaluation("evaluation-1", "learner-1"),
@@ -328,6 +328,15 @@ describe("Database", () => {
           yield* verdict([
             sql`update evaluations set origin = 'practice', score = 0, band = 'Needs revision' where id = 'evaluation-1'`,
           ]),
+          yield* verdict([
+            sql`update evaluations set origin = 'work', text_kind = 'tweet' where id = 'evaluation-1'`,
+          ]),
+          yield* verdict([
+            sql`update evaluations set text_kind = 'pull-request' where id = 'evaluation-1'`,
+          ]),
+          yield* verdict([
+            sql`update evaluations set origin = 'work', text_kind = 'pull-request' where id = 'evaluation-1'`,
+          ]),
         ];
       }).pipe(Effect.provide(migrated()))
     );
@@ -339,6 +348,9 @@ describe("Database", () => {
       "evaluations_band_check",
       "evaluations_score_check",
       "evaluations_origin_check",
+      "accepted",
+      "evaluations_text_kind_check",
+      "evaluations_practice_text_kind_check",
       "accepted",
     ]);
   });
