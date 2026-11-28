@@ -318,7 +318,7 @@ export const createInMemoryEvaluationClient = ({
       return Promise.resolve();
     },
 
-    evaluateWriting(originalText, _textKind) {
+    evaluateWriting(originalText, textKind) {
       const scenario = attempts[attemptIndex] ?? fallback;
       attemptIndex += 1;
 
@@ -338,7 +338,7 @@ export const createInMemoryEvaluationClient = ({
             : scenario.correctedText.value,
         id: nextEvaluationId(),
         originalText,
-        textKind: "prompt",
+        textKind,
       };
 
       evaluations.set(evaluation.id, evaluation);

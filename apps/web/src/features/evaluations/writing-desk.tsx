@@ -548,7 +548,7 @@ export const WritingDesk = ({
     try {
       const result = await evaluationClient.evaluateWriting(
         writingSample,
-        "prompt"
+        textKind
       );
 
       if (result.kind === "no-english") {

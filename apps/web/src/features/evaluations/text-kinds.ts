@@ -19,8 +19,37 @@ export const isTextKind = Schema.is(TextKind);
 /** Where this browser keeps the Learner's last choice. */
 export const TEXT_KIND_STORAGE_KEY = "grifando:text-kind";
 
+const browserStorage = (): Storage | null => {
+  if (typeof window === "undefined") {
+    return null;
+  }
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+};
+
 /** The Learner's last choice in this browser; other for none, an unknown value, or no storage. */
-export const getLastTextKind = (): TextKind => "prompt";
+export const getLastTextKind = (
+  storage: Storage | null = browserStorage()
+): TextKind => {
+  try {
+    const stored = storage?.getItem(TEXT_KIND_STORAGE_KEY);
+    return isTextKind(stored) ? stored : "other";
+  } catch {
+    return "other";
+  }
+};
 
 /** Remembers the Learner's choice; does nothing when the browser will not store it. */
-export const saveLastTextKind = (_textKind: TextKind): void => undefined;
+export const saveLastTextKind = (
+  textKind: TextKind,
+  storage: Storage | null = browserStorage()
+): void => {
+  try {
+    storage?.setItem(TEXT_KIND_STORAGE_KEY, textKind);
+  } catch {
+    // A browser that blocks or fills its storage keeps no choice.
+  }
+};
