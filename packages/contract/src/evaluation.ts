@@ -189,8 +189,22 @@ export type ProgressBucket = typeof ProgressBucket.Type;
 export const ProgressSeries = Schema.Array(ProgressBucket);
 export type ProgressSeries = typeof ProgressSeries.Type;
 
+/**
+ * One Text Kind's share of a period's work (PC-08). A kind with no Evaluations is listed with
+ * zero counts and no Finding Rate (PC-02).
+ */
+const ProgressKindRate = Schema.Struct({
+  evaluatedEnglishWordCount: Schema.Natural,
+  evaluationCount: Schema.Natural,
+  findingCount: Schema.Natural,
+  findingRate: Schema.NullOr(Schema.Finite),
+  textKind: TextKind,
+});
+
 export const ProgressSummary = Schema.Struct({
   ...ProgressSegment.fields,
+  /** Every Text Kind, in `TEXT_KINDS` order, whatever the Text Kind filter (PC-08). */
+  byKind: Schema.Array(ProgressKindRate),
   incompatibleSegments: Schema.Array(ProgressSegment),
   period: ProgressPeriod,
   /** The current Rubric Version's series; an incompatible segment has none (FR-22). */

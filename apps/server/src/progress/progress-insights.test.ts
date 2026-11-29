@@ -389,6 +389,79 @@ const afterRetaining = <A, E>(
   );
 
 describe("Progress Insights by Text Kind (TK-07)", () => {
+  it("lists every Text Kind in byKind while the filter narrows the rest of the summary (PC-08)", async () => {
+    const summary = await afterRetainingWithOrigins(
+      [
+        [
+          retainedEvaluation("pull-request", MOMENT, {
+            findings: [findingOf("Article", "a apple", "an apple")],
+            textKind: "pull-request",
+          }),
+          "work",
+        ],
+        [
+          retainedEvaluation("issue-1", MOMENT, {
+            findings: [
+              findingOf("Spelling", "tset", "test"),
+              findingOf("Article", "a issue", "an issue"),
+            ],
+            textKind: "issue",
+          }),
+          "work",
+        ],
+        [retainedEvaluation("issue-2", MOMENT, { textKind: "issue" }), "work"],
+        [
+          retainedEvaluation("older-issue", MOMENT, {
+            findings: [findingOf("Spelling", "teh", "the")],
+            rubricVersion: "0",
+            textKind: "issue",
+          }),
+          "work",
+        ],
+        [
+          retainedEvaluation("practice", MOMENT, {
+            findings: [findingOf("Spelling", "teh", "the")],
+            textKind: "prompt",
+          }),
+          "practice",
+        ],
+      ],
+      getProgressSummary({ period: "all", textKind: "pull-request" })
+    );
+
+    expect(summary.evaluationCount).toBe(1);
+    expect(summary.byKind).toStrictEqual([
+      {
+        evaluatedEnglishWordCount: 0,
+        evaluationCount: 0,
+        findingCount: 0,
+        findingRate: null,
+        textKind: "prompt",
+      },
+      {
+        evaluatedEnglishWordCount: 200,
+        evaluationCount: 2,
+        findingCount: 2,
+        findingRate: 1,
+        textKind: "issue",
+      },
+      {
+        evaluatedEnglishWordCount: 100,
+        evaluationCount: 1,
+        findingCount: 1,
+        findingRate: 1,
+        textKind: "pull-request",
+      },
+      {
+        evaluatedEnglishWordCount: 0,
+        evaluationCount: 0,
+        findingCount: 0,
+        findingRate: null,
+        textKind: "other",
+      },
+    ]);
+  });
+
   it("reads only the Text Kind it is given, in the summary and its evidence, and every kind without one", async () => {
     const read = await afterRetainingWithOrigins(
       [

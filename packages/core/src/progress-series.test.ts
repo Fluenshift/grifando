@@ -2,7 +2,7 @@ import type { ErrorCategory } from "@grifando/contract";
 import { DateTime } from "effect";
 import { describe, expect, it } from "vitest";
 
-import { progressSeries } from "./progress-series";
+import { progressByKind, progressSeries } from "./progress-series";
 import type { SeriesEvaluation } from "./progress-series";
 
 const evaluatedAt = (
@@ -278,5 +278,55 @@ describe("Progress Series", () => {
       findingCount: 5,
       findingRate: 2,
     });
+  });
+});
+
+describe("progressByKind (PC-08)", () => {
+  it("lists every Text Kind, with no Finding Rate for one without Evaluations", () => {
+    expect(
+      progressByKind([
+        {
+          ...evaluatedAt("2026-09-08T00:00:00.000Z", ["Spelling"], 50),
+          textKind: "issue",
+        },
+        {
+          ...evaluatedAt(
+            "2026-09-08T01:00:00.000Z",
+            ["Spelling", "Article"],
+            50
+          ),
+          textKind: "issue",
+        },
+      ])
+    ).toStrictEqual([
+      {
+        evaluatedEnglishWordCount: 0,
+        evaluationCount: 0,
+        findingCount: 0,
+        findingRate: null,
+        textKind: "prompt",
+      },
+      {
+        evaluatedEnglishWordCount: 100,
+        evaluationCount: 2,
+        findingCount: 3,
+        findingRate: 3,
+        textKind: "issue",
+      },
+      {
+        evaluatedEnglishWordCount: 0,
+        evaluationCount: 0,
+        findingCount: 0,
+        findingRate: null,
+        textKind: "pull-request",
+      },
+      {
+        evaluatedEnglishWordCount: 0,
+        evaluationCount: 0,
+        findingCount: 0,
+        findingRate: null,
+        textKind: "other",
+      },
+    ]);
   });
 });
