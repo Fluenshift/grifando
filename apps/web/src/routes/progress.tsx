@@ -23,6 +23,7 @@ import {
   TEXT_KIND_LABELS,
   isTextKind,
 } from "../features/evaluations/text-kinds";
+import { FindingRateTrend } from "../features/progress/finding-rate-trend";
 
 /** A Correction selected on Progress. Its text stays out of the URL (docs/adr/0008). */
 interface ProgressCorrection {
@@ -397,6 +398,11 @@ const ProgressPage = () => {
         <div className="min-w-0 lg:col-start-2 lg:row-start-1">
           {hasEvidence ? (
             <>
+              <FindingRateTrend
+                period={period}
+                series={progressSummary.series}
+                textKind={textKind}
+              />
               <section
                 aria-labelledby="current-insights-heading"
                 className="p-4 sm:p-6"

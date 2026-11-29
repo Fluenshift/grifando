@@ -279,6 +279,28 @@ describe("HTTP Evaluation client", () => {
     ]);
   });
 
+  test("asks for Progress in the time zone it is given, and in UTC without one (PC-01)", async () => {
+    const searches: unknown[] = [];
+    const client = createHttpEvaluationClient({
+      fetch: (input) => {
+        const url = new URL(String(input), "http://localhost");
+        searches.push(Object.fromEntries(url.searchParams));
+        return Promise.resolve(Response.json(progressSummary));
+      },
+    });
+
+    await client.getProgressSummary({
+      period: "7-days",
+      timeZone: "America/Sao_Paulo",
+    });
+    await client.getProgressSummary({ period: "7-days" });
+
+    expect(searches).toStrictEqual([
+      { period: "7-days", timeZone: "America/Sao_Paulo" },
+      { period: "7-days" },
+    ]);
+  });
+
   test("preserves the no-English result returned with validation status", async () => {
     const client = createHttpEvaluationClient({
       fetch: () =>
