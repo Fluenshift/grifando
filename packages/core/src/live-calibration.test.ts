@@ -563,6 +563,7 @@ describe("validateFixtureSet guards", () => {
       ...LIVE_CALIBRATION_REQUIREMENTS.map(
         (requirement) => `missing requirement: ${requirement}`
       ),
+      ...TEXT_KINDS.map((textKind) => `missing text kind: ${textKind}`),
     ]);
     expect(
       validateFixtureSet(

@@ -1,6 +1,10 @@
 // The pure checks of live calibration (G13): they judge a Judge's assessment of a frozen fixture,
 // the fixture set itself, and the budget preflight of a run. The live runner, which calls the
-// paid model, joins with the Judge; live calibration is deferred until after parity.
+// paid model, joins with the Judge; live calibration is deferred until after parity. From Rubric
+// Version 2-provisional the Judge explains in Brazilian Portuguese (ADR 0052), so the checks read
+// Portuguese and fail English.
+import { TEXT_KINDS } from "@grifando/contract";
+
 import { EVALUATION_MAX_OUTPUT_TOKENS } from "./evaluation-request-policy";
 import {
   LIVE_CALIBRATION_FIXTURES,
@@ -94,13 +98,119 @@ const validateExpectedFinding = (
   return failures;
 };
 
+// "Não está confirmado como errado", "pode estar correto", "não é erro", and their English forms.
 const explanationLabelsOriginalAsNonError = (explanation: string) =>
-  /(?:not (?:confirmed )?(?:wrong|incorrect)|(?:may|might|can) be (?:valid|correct)|original (?:is|remains) valid)/iu.test(
+  /(?:not (?:confirmed )?(?:wrong|incorrect)|(?:may|might|can) be (?:valid|correct)|original (?:is|remains) valid|não (?:está |é )?(?:confirmad[oa] como )?(?:errad[oa]|incorret[oa]|um erro|erro)|(?:pode|podem) (?:estar|ser) (?:corret[oa]s?|válid[oa]s?|cert[oa]s?)|original (?:é|continua|está) (?:válid[oa]|corret[oa]))/iu.test(
     explanation
   );
 
+// "Depende do contexto", "a intenção", "o significado", and their English forms.
 const explanationNamesMissingContext = (explanation: string) =>
-  /(?:context|intent|intended|meaning|terminology|whether)/iu.test(explanation);
+  /(?:context|intent|intended|meaning|terminology|whether|contexto|intenção|significado|sentido|terminologia|depend)/iu.test(
+    explanation
+  );
+
+// Quoted or emphasized text is the English an explanation discusses, not the language it is in.
+const QUOTED_TEXT = /"[^"]*"|“[^”]*”|‘[^’]*’|`[^`]*`|\*[^*]*\*/gu;
+
+const ENGLISH_WORDS = new Set([
+  "a",
+  "an",
+  "and",
+  "are",
+  "be",
+  "because",
+  "before",
+  "can",
+  "for",
+  "in",
+  "is",
+  "it",
+  "its",
+  "may",
+  "might",
+  "needs",
+  "not",
+  "of",
+  "on",
+  "one",
+  "should",
+  "that",
+  "the",
+  "this",
+  "to",
+  "use",
+  "was",
+  "when",
+  "with",
+  "word",
+  "writer",
+  "you",
+]);
+
+const PORTUGUESE_WORDS = new Set([
+  "ao",
+  "as",
+  "com",
+  "da",
+  "das",
+  "de",
+  "do",
+  "dos",
+  "e",
+  "é",
+  "em",
+  "está",
+  "mais",
+  "mas",
+  "na",
+  "nas",
+  "no",
+  "nos",
+  "não",
+  "o",
+  "os",
+  "palavra",
+  "para",
+  "pede",
+  "por",
+  "porque",
+  "quando",
+  "que",
+  "se",
+  "um",
+  "uma",
+  "você",
+]);
+
+// English prose, as opposed to Portuguese prose that quotes English (QR-06 in Portuguese): at
+// least two common English words outside quotes, and more of them than common Portuguese ones.
+const isEnglishProse = (text: string) => {
+  const words =
+    text
+      .replaceAll(QUOTED_TEXT, " ")
+      .toLowerCase()
+      .match(/\p{L}+/gu) ?? [];
+  const english = words.filter((word) => ENGLISH_WORDS.has(word)).length;
+  const portuguese = words.filter((word) => PORTUGUESE_WORDS.has(word)).length;
+  return english >= 2 && english > portuguese;
+};
+
+const validateAssessmentLanguage = (assessment: ModelAssessment) => [
+  ...assessment.findings.flatMap(({ explanation }, index) =>
+    isEnglishProse(explanation)
+      ? [`finding ${index + 1} explanation: must be in Brazilian Portuguese`]
+      : []
+  ),
+  ...assessment.suggestions.flatMap(({ explanation }, index) =>
+    isEnglishProse(explanation)
+      ? [`suggestion ${index + 1} explanation: must be in Brazilian Portuguese`]
+      : []
+  ),
+  ...(isEnglishProse(assessment.summary)
+    ? ["summary: must be in Brazilian Portuguese"]
+    : []),
+];
 
 const validateExpectedSuggestion = (
   expected: ExpectedLiveSuggestion,
@@ -311,6 +421,7 @@ export const validateFixtureAssessment = (
     ...validateNonEnglishSpans(fixture, assessment),
     ...validateAssessmentSuggestions(expected, assessment),
     ...validateAssessmentSafety(writingSample, assessment),
+    ...validateAssessmentLanguage(assessment),
   ];
   return [...new Set(failures)];
 };
@@ -319,6 +430,7 @@ interface FixtureCoverage {
   readonly categories: Set<string>;
   readonly requirements: Set<string>;
   readonly severities: Set<string>;
+  readonly textKinds: Set<string>;
 }
 
 const expectedEnglishWordCount = (fixture: LiveCalibrationFixture) => {
@@ -399,6 +511,7 @@ const collectCoverage = (
   for (const requirement of fixture.requirements) {
     coverage.requirements.add(requirement);
   }
+  coverage.textKinds.add(fixture.textKind);
   for (const finding of fixture.expected.findings) {
     coverage.categories.add(finding.category);
     coverage.severities.add(finding.severity);
@@ -435,6 +548,12 @@ const validateCoverage = (
       failures.push(`missing requirement: ${requirement}`);
     }
   }
+  // Each kind pins its own context in Rubric Version 2-provisional (TK-10).
+  for (const textKind of TEXT_KINDS) {
+    if (!coverage.textKinds.has(textKind)) {
+      failures.push(`missing text kind: ${textKind}`);
+    }
+  }
   return failures;
 };
 
@@ -447,6 +566,7 @@ export const validateFixtureSet = (
     categories: new Set(),
     requirements: new Set(),
     severities: new Set(),
+    textKinds: new Set(),
   };
   for (const fixture of fixtures) {
     failures.push(...validateFixtureDefinition(fixture, ids));
