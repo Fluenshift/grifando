@@ -114,7 +114,7 @@ describe("Error Categories over time (PC-03, PC-06, PC-07)", () => {
       within(table).getByRole("row", { name: /^Article/u })
     ).toHaveTextContent("Article3Aug 25, 2026: 2 · Sep 1, 2026: 1");
     expect(figure).toHaveAccessibleDescription(
-      "2 Error Categories have findings on 5 of 31 days with evaluations."
+      "2 Error Categories have findings. 5 of 31 days have evaluations."
     );
   });
 
