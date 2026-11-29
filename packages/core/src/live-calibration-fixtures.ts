@@ -1,3 +1,5 @@
+import type { TextKind } from "@grifando/contract";
+
 import type {
   ErrorCategory,
   FindingSeverity,
@@ -58,6 +60,7 @@ export interface LiveCalibrationFixture {
   readonly id: string;
   readonly rationale: string;
   readonly requirements: readonly LiveCalibrationRequirement[];
+  readonly textKind?: TextKind;
   readonly writingSample: string;
 }
 

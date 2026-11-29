@@ -1,3 +1,4 @@
+import { TEXT_KINDS } from "@grifando/contract";
 import { assert, describe, expect, it } from "vitest";
 
 import {
@@ -71,14 +72,15 @@ describe("live model calibration", () => {
             byteStart,
             category: "Spelling",
             correction: "test",
-            explanation: "The word is misspelled; the intended word is clear.",
+            explanation:
+              "A palavra está escrita errado, e a palavra pretendida é clara.",
             originalText: "tset",
             severity: "Minor",
           },
         ],
         nonEnglishSpans: [],
         suggestions: [],
-        summary: "One local spelling error needs correction.",
+        summary: "Um erro de grafia local precisa de correção.",
       })
     ).toEqual([]);
   });
@@ -207,7 +209,7 @@ const definitionFailures = (fixtures: readonly LiveCalibrationFixture[]) =>
   );
 
 const contextExplanation =
-  "The original may be valid; quick suits the context if speed is the intent.";
+  "O original pode estar correto; *quick* serve se o contexto pedir rapidez.";
 
 const longNonEnglish =
   "Não altere isto porque a equipe precisa revisar cada linha com calma antes de publicar a versão final para todos os usuários.";
@@ -264,7 +266,7 @@ describe("validateFixtureAssessment guards", () => {
       ...span(spelling.writingSample, "tset"),
       category: "Spelling" as const,
       correction: "test",
-      explanation: "The word is misspelled.",
+      explanation: "A palavra está escrita errado.",
       severity: "Minor" as const,
     };
     const fails = {
@@ -386,7 +388,7 @@ describe("validateFixtureAssessment guards", () => {
             ...span(spelling.writingSample, "tset"),
             category: "Spelling",
             correction: "test",
-            explanation: "The word is misspelled.",
+            explanation: "A palavra está escrita errado.",
             severity: "Minor",
           },
           {
@@ -413,7 +415,7 @@ describe("validateFixtureAssessment guards", () => {
             ...span(mixed.writingSample, "teh"),
             category: "Spelling",
             correction: "the",
-            explanation: "The word is misspelled.",
+            explanation: "A palavra está escrita errado.",
             severity: "Minor",
           },
           {
@@ -444,7 +446,7 @@ describe("validateFixtureAssessment guards", () => {
             ...span(mixed.writingSample, "teh"),
             category: "Spelling",
             correction: "the",
-            explanation: "The word is misspelled.",
+            explanation: "A palavra está escrita errado.",
             severity: "Minor",
           },
         ],
@@ -573,6 +575,90 @@ describe("validateFixtureSet guards", () => {
       ERROR_CATEGORIES.map(
         (category) => `missing repeated consistency case: ${category}`
       )
+    );
+  });
+});
+
+describe("Rubric Version 2-provisional calibration (#382)", () => {
+  const context = fixture("context-dependent-alternative");
+  const fast = span(context.writingSample, "fast");
+  const assess = (
+    explanation: string,
+    summary = "Uma alternativa opcional, sem erro confirmado."
+  ) =>
+    validateFixtureAssessment(context, {
+      findings: [],
+      nonEnglishSpans: [],
+      suggestions: [{ ...fast, alternative: "quick", explanation }],
+      summary,
+    });
+
+  it("reads the non-error label and the missing context in the Portuguese the Judge writes", () => {
+    expect(
+      assess(
+        "O original não está confirmado como errado: *quick* só é melhor se a intenção for falar de velocidade."
+      )
+    ).toEqual([]);
+    expect(
+      assess(
+        'Não é erro. Depende do contexto: "quick" combina se você quis dizer rápido de fazer.'
+      )
+    ).toEqual([]);
+    expect(assess("*Quick* é mais curto.")).toEqual([
+      "suggestion 1 explanation: must say the original is not confirmed wrong",
+      "suggestion 1 explanation: must identify the missing context",
+    ]);
+  });
+
+  it("fails an explanation or a summary written in English, the language rule of 2-provisional (QR-06)", () => {
+    expect(
+      assess(
+        "The original is not wrong; quick suits the context if speed is the intent."
+      )
+    ).toEqual(["suggestion 1 explanation: must be in Brazilian Portuguese"]);
+    expect(
+      assess(
+        "O original não está errado; depende do contexto.",
+        "One optional alternative that the writer may take."
+      )
+    ).toEqual(["summary: must be in Brazilian Portuguese"]);
+    // English quoted inside a Portuguese explanation is the example, not its language.
+    expect(
+      assess(
+        'O original não está errado: "the fast path" e "the quick path" dependem do contexto.'
+      )
+    ).toEqual([]);
+  });
+
+  it("gives every fixture the Text Kind it is judged as, and covers every kind", () => {
+    expect(
+      new Set(LIVE_CALIBRATION_FIXTURES.map(({ textKind }) => textKind))
+    ).toEqual(new Set(TEXT_KINDS));
+    expect(
+      validateFixtureSet(
+        LIVE_CALIBRATION_FIXTURES.filter(({ textKind }) => textKind !== "issue")
+      )
+    ).toContain("missing text kind: issue");
+    expect(LIVE_CALIBRATION_REQUIREMENTS).toContain("TK-10");
+  });
+
+  it("pins the kind context: fragments and structure that are normal for a kind are no Findings, real errors still are", () => {
+    const prompt = fixture("prompt-terse-instructions");
+    const pullRequest = fixture("pull-request-structure");
+    const issue = fixture("issue-problem-statement");
+
+    expect([prompt.textKind, pullRequest.textKind, issue.textKind]).toEqual([
+      "prompt",
+      "pull-request",
+      "issue",
+    ]);
+    expect(prompt.expected.findings).toEqual([
+      expect.objectContaining({ category: "Spelling", originalText: ["tset"] }),
+    ]);
+    expect(pullRequest.expected.findings).toEqual([]);
+    expect(issue.expected.findings).toEqual([]);
+    expect(validateFixtureSet([prompt, pullRequest, issue])).not.toContainEqual(
+      expect.stringMatching(/mismatch|duplicate|unstable|empty/u)
     );
   });
 });
