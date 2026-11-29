@@ -6,7 +6,10 @@ import type {
   ProgressBucket,
   ProgressPeriod,
   ProgressSeries,
+  ProgressSummary,
+  TextKind,
 } from "@grifando/contract";
+import { TEXT_KINDS } from "@grifando/contract";
 import { DateTime } from "effect";
 
 /** What a bucket reads of an Evaluation. */
@@ -148,3 +151,35 @@ export const progressSeries = (
   }
   return buckets;
 };
+
+/**
+ * Every Text Kind's evaluation count, Finding count, English word count and Finding Rate (PC-08),
+ * from the period's Evaluations of one Rubric Version, whatever the Text Kind filter. A kind with
+ * no Evaluations has no Finding Rate (PC-02).
+ */
+export const progressByKind = (
+  evaluations: readonly (SeriesEvaluation & { readonly textKind: TextKind })[]
+): ProgressSummary["byKind"] =>
+  TEXT_KINDS.map((textKind) => {
+    const ofKind = evaluations.filter(
+      (evaluation) => evaluation.textKind === textKind
+    );
+    const evaluatedEnglishWordCount = ofKind.reduce(
+      (total, evaluation) => total + evaluation.evaluatedEnglishWordCount,
+      0
+    );
+    const findingCount = ofKind.reduce(
+      (total, evaluation) => total + evaluation.findings.length,
+      0
+    );
+    return {
+      evaluatedEnglishWordCount,
+      evaluationCount: ofKind.length,
+      findingCount,
+      findingRate:
+        evaluatedEnglishWordCount === 0
+          ? null
+          : (findingCount / evaluatedEnglishWordCount) * 100,
+      textKind,
+    };
+  });
