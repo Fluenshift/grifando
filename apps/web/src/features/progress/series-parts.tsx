@@ -23,6 +23,14 @@ export const bucketLabel = (unit: BucketUnit, bucket: ProgressBucket) => {
   return unit === "week" ? `Week of ${day}` : day;
 };
 
+const numberFormatter = new Intl.NumberFormat("en", {
+  maximumFractionDigits: 1,
+});
+
+/** A Finding Rate as the charts print it; a tiny nonzero rate never reads as zero. */
+export const formatRate = (value: number) =>
+  value > 0 && value < 0.1 ? "<0.1" : numberFormatter.format(value);
+
 export const countLabel = (count: number, singular: string, plural: string) =>
   `${count} ${count === 1 ? singular : plural}`;
 

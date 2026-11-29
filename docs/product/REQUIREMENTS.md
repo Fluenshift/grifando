@@ -63,6 +63,7 @@ The Profiles column names the Deploy Profiles a requirement binds (ADR 0003): `l
 | PC-03 | The series also carries Finding count per Error Category per bucket. | both |
 | PC-04 | The series honors the Text Kind filter (TK-07) and stays within one Rubric Version. | both |
 | PC-05 | Selecting a bucket opens the evidence of its Evaluations through the existing evidence route. | both |
+| PC-06 | Each chart has a text equivalent (a table or a summary sentence) for screen readers, and colors are not the only way to tell series apart. | both |
 | PC-07 | A trend with fewer than 3 non-empty buckets shows the points and says the sample is too small to read a trend. | both |
 | PC-08 | Comparison by Text Kind shows Finding Rate per kind for the period, with each kind's evaluation count. | both |
 
@@ -147,13 +148,8 @@ searchable Mistake Notebook (ADR 0020).
 ## Planned
 
 Requirements of the specs in [`docs/specs/`](../specs/), accepted as the plan and not yet built.
-A row moves into Functional when the unit that builds it lands with its tests. Progress chart
-(PC) rows are in [`2026-11-23-progress-charts.md`](../specs/2026-11-23-progress-charts.md);
-PC-01 to PC-05, PC-07 and PC-08 are built and sit in Functional; PC-06 joins them when every chart
-has its text equivalent (#345, #346). The Text Kind (TK) rows of
-[`2026-11-23-text-kinds.md`](../specs/2026-11-23-text-kinds.md) are all built and sit in
+A row moves into Functional when the unit that builds it lands with its tests. None is planned
+today: the Progress chart (PC) rows of
+[`2026-11-23-progress-charts.md`](../specs/2026-11-23-progress-charts.md) and the Text Kind (TK)
+rows of [`2026-11-23-text-kinds.md`](../specs/2026-11-23-text-kinds.md) are all built and sit in
 Functional.
-
-| ID | Requirement | Profiles |
-| --- | --- | --- |
-| PC-06 | Each chart has a text equivalent (a table or a summary sentence) for screen readers, and colors are not the only way to tell series apart. | both |

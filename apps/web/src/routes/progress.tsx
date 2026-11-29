@@ -30,6 +30,7 @@ import {
 } from "../features/evaluations/text-kinds";
 import { CategoryTrend } from "../features/progress/category-trend";
 import { FindingRateTrend } from "../features/progress/finding-rate-trend";
+import { KindComparison } from "../features/progress/kind-comparison";
 
 /** A Correction selected on Progress. Its text stays out of the URL (docs/adr/0008). */
 interface ProgressCorrection {
@@ -446,6 +447,7 @@ const ProgressPage = () => {
                 series={progressSummary.series}
                 textKind={textKind}
               />
+              <KindComparison byKind={progressSummary.byKind} />
               <section
                 aria-labelledby="current-insights-heading"
                 className="p-4 sm:p-6"
