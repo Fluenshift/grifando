@@ -60,6 +60,16 @@ describe("check-url-text", () => {
     );
   });
 
+  it("accepts the instants of a Progress bucket (ADR 0053)", () => {
+    assert.deepEqual(
+      findings(
+        'const from = context.req.query("from");',
+        'const to = context.req.query("to");'
+      ),
+      []
+    );
+  });
+
   it("refuses any other query key or path parameter", () => {
     assert.deepEqual(
       findings(

@@ -1275,6 +1275,54 @@ describe("Progress endpoints", () => {
     ]);
   });
 
+  it("selects the evidence of a bucket on both routes, and refuses an unreadable one (PC-05)", async () => {
+    const app = appWith({ getProgressEvidence: evidence });
+    const bucket = {
+      from: "2026-09-07T03:00:00.000Z",
+      kind: "bucket",
+      to: "2026-09-08T03:00:00.000Z",
+    };
+    const base =
+      "http://localhost/api/progress/evidence?period=30-days&insight=bucket";
+    const responses = await Promise.all([
+      app.request(
+        get(
+          `${base}&from=2026-09-07T03%3A00%3A00.000Z&to=2026-09-08T03%3A00%3A00.000Z&textKind=issue`
+        )
+      ),
+      app.request(postEvidence({ period: "30-days", selection: bucket })),
+      app.request(get(`${base}&from=2026-09-07T03%3A00%3A00.000Z`)),
+      app.request(get(`${base}&from=yesterday&to=today`)),
+      app.request(
+        postEvidence({
+          period: "30-days",
+          selection: { ...bucket, to: "today" },
+        })
+      ),
+    ]);
+    const answers = await Promise.all(
+      responses.map(async (response) => ({
+        body: await response.json(),
+        status: response.status,
+      }))
+    );
+
+    expect(answers).toStrictEqual([
+      {
+        body: { period: "30-days", selection: bucket, textKind: "issue" },
+        status: 200,
+      },
+      { body: { period: "30-days", selection: bucket }, status: 200 },
+      ...Array.from({ length: 3 }, () => ({
+        body: {
+          code: "invalid-selection",
+          error: "Progress selection is invalid",
+        },
+        status: 400,
+      })),
+    ]);
+  });
+
   it("hands a Text Kind filter to the summary and to both evidence routes (TK-07)", async () => {
     const app = appWith({
       getProgressEvidence: evidence,
