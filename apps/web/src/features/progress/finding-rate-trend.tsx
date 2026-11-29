@@ -15,14 +15,8 @@ import {
   bucketLabel,
   bucketUnit,
   countLabel,
+  formatRate,
 } from "./series-parts";
-
-const numberFormatter = new Intl.NumberFormat("en", {
-  maximumFractionDigits: 1,
-});
-
-const formatRate = (value: number) =>
-  value > 0 && value < 0.1 ? "<0.1" : numberFormatter.format(value);
 
 type Point = ProgressBucket & { readonly findingRate: number };
 

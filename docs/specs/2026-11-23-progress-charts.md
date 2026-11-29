@@ -1,8 +1,8 @@
 # Spec: Progress charts
 
-- Status: Draft, 2026-11-23. Answers #320 ("Charts over the stored results"). The server
-  returns the series (#341, ADR 0051) and the Progress page draws the trend (#344): every PC row
-  but PC-06 sits in `REQUIREMENTS.md`'s Functional table, and PC-06 joins them with the last chart.
+- Status: Built, 2026-11-29 (drafted 2026-11-23). Answers #320 ("Charts over the stored results"). The server
+  returns the series (#341, ADR 0051), and the Progress page draws the three charts (#344 to
+  #346): every PC row sits in `REQUIREMENTS.md`'s Functional table.
 - Depends on: [Text Kinds](./2026-11-23-text-kinds.md) for the per-kind view (TK-07). The trend
   chart can ship first.
 
