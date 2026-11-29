@@ -210,7 +210,11 @@ export const getProgressEvidence = Effect.fn(
   const retained = (yield* evaluationsInPeriod(period, now)).filter(
     (evaluation) =>
       evaluation.rubricVersion === CURRENT_RUBRIC_VERSION &&
-      (textKind === undefined || evaluation.textKind === textKind)
+      (textKind === undefined || evaluation.textKind === textKind) &&
+      // A bucket is [from, to): its next bucket's first instant is not in it (PC-05).
+      (selection.kind !== "bucket" ||
+        (Date.parse(evaluation.evaluatedAt) >= Date.parse(selection.from) &&
+          Date.parse(evaluation.evaluatedAt) < Date.parse(selection.to)))
   );
   const findingsFor = (evaluation: Evaluation) =>
     evaluation.findings
@@ -235,14 +239,16 @@ export const getProgressEvidence = Effect.fn(
             finding.correction === selection.correction
           );
         }
-        return selection.kind === "finding-rate";
+        return selection.kind === "finding-rate" || selection.kind === "bucket";
       });
   const selectedFindings = retained.flatMap(findingsFor);
   const selectedIds = new Set(
     selectedFindings.map((finding) => finding.evaluationId)
   );
   const selectedEvaluations =
-    selection.kind === "average-score" || selection.kind === "finding-rate"
+    selection.kind === "average-score" ||
+    selection.kind === "finding-rate" ||
+    selection.kind === "bucket"
       ? retained
       : retained.filter((evaluation) => selectedIds.has(evaluation.id));
 

@@ -20,14 +20,17 @@ import { repoRoot } from "./repository.ts";
 /**
  * The query keys a URL may carry: a Progress period, an insight, an Error Category and a Text
  * Kind, each one of a closed set (docs/adr/0050), and the time zone of Progress's days, a name
- * the browser reports and the runtime's time zone database knows (docs/adr/0051).
+ * the browser reports and the runtime's time zone database knows (docs/adr/0051), and the two
+ * ISO instants of a Progress bucket (docs/adr/0053).
  */
 export const QUERY_KEYS: ReadonlySet<string> = new Set([
   "category",
+  "from",
   "insight",
   "period",
   "textKind",
   "timeZone",
+  "to",
 ]);
 
 /**

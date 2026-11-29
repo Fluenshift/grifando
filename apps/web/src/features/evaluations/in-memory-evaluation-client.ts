@@ -373,6 +373,11 @@ export const createInMemoryEvaluationClient = ({
       const contributingEvaluations = compatibleEvaluationsInPeriod(
         period,
         textKind
+      ).filter(
+        (evaluation) =>
+          selection.kind !== "bucket" ||
+          (Date.parse(evaluation.evaluatedAt) >= Date.parse(selection.from) &&
+            Date.parse(evaluation.evaluatedAt) < Date.parse(selection.to))
       );
       const matchesSelection = (finding: ProgressEvidenceFinding) => {
         if (selection.kind === "category") {
@@ -386,7 +391,7 @@ export const createInMemoryEvaluationClient = ({
           );
         }
 
-        return selection.kind === "finding-rate";
+        return selection.kind === "finding-rate" || selection.kind === "bucket";
       };
       const findings = contributingEvaluations.flatMap((evaluation) =>
         evidenceFindingsOf(evaluation).filter(matchesSelection)
@@ -395,7 +400,9 @@ export const createInMemoryEvaluationClient = ({
         findings.map((finding) => finding.evaluationId)
       );
       const evaluationsForSelection =
-        selection.kind === "average-score" || selection.kind === "finding-rate"
+        selection.kind === "average-score" ||
+        selection.kind === "finding-rate" ||
+        selection.kind === "bucket"
           ? contributingEvaluations
           : contributingEvaluations.filter((evaluation) =>
               contributingIdentities.has(evaluation.id)
