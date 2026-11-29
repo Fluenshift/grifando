@@ -280,10 +280,14 @@ export const createHttpEvaluationClient = ({
       );
     },
 
-    async getProgressSummary({ period, textKind }) {
+    async getProgressSummary({ period, textKind, timeZone }) {
       return requireJson(
         await api.progress.$get({
-          query: { period, ...(textKind === undefined ? {} : { textKind }) },
+          query: {
+            period,
+            ...(textKind === undefined ? {} : { textKind }),
+            ...(timeZone === undefined ? {} : { timeZone }),
+          },
         }),
         decodeProgressSummary
       );

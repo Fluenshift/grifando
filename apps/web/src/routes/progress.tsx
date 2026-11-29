@@ -1,6 +1,10 @@
 // The Progress page: what the retained Evaluations of a period show, and the evidence behind
 // each insight. Ported from PE apps/web/src/routes/progress.tsx (5e831bb).
-import { ERROR_CATEGORIES, TEXT_KINDS } from "@grifando/contract";
+import {
+  ERROR_CATEGORIES,
+  ProgressEvidenceSelection as ProgressEvidenceSelectionSchema,
+  TEXT_KINDS,
+} from "@grifando/contract";
 import type {
   ErrorCategory,
   ProgressEvidence,
@@ -18,6 +22,7 @@ import {
   EmptyTitle,
 } from "@grifando/ui/components/empty";
 import { Link, createFileRoute, getRouteApi } from "@tanstack/react-router";
+import { Option, Schema } from "effect";
 
 import {
   TEXT_KIND_LABELS,
@@ -49,6 +54,7 @@ const PERIODS = ["7-days", "30-days", "all"] as const;
 
 const INSIGHTS = [
   "average-score",
+  "bucket",
   "category",
   "correction",
   "finding-rate",
@@ -85,14 +91,35 @@ const isProgressInsight = (value: unknown): value is ProgressInsight =>
 const isErrorCategory = (value: unknown): value is ErrorCategory =>
   ERROR_CATEGORIES.some((category) => category === value);
 
-// The URL carries only the period, the Text Kind and non-text identifiers; a Correction selection
-// travels in the history state (docs/adr/0008, docs/adr/0050).
+// The URL carries only the period, the Text Kind and non-text identifiers, such as a bucket's two
+// instants; a Correction selection travels in the history state (docs/adr/0008, 0050, 0053).
 interface ProgressSearch {
   readonly category?: ErrorCategory | undefined;
+  readonly from?: string | undefined;
   readonly insight?: ProgressInsight | undefined;
   readonly period?: ProgressPeriod | undefined;
   readonly textKind?: TextKind | undefined;
+  readonly to?: string | undefined;
 }
+
+// A bucket selection only when both instants are ones the contract accepts (PC-05).
+const decodeSelection = Schema.decodeUnknownOption(
+  ProgressEvidenceSelectionSchema
+);
+
+const BUCKET_DATE = new Intl.DateTimeFormat("en", {
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+});
+
+// A bucket starts at a midnight of the browser's time zone, the one Progress asked for (PC-01).
+const bucketLabel = (from: string, to: string) => {
+  const day = BUCKET_DATE.format(new Date(from));
+  return Date.parse(to) - Date.parse(from) > 2 * 24 * 60 * 60 * 1000
+    ? `Week of ${day}`
+    : day;
+};
 
 // The Text Kind filter's choices: every kind first, then each kind (TK-07).
 const TEXT_KIND_FILTERS = [undefined, ...TEXT_KINDS] as const;
@@ -120,6 +147,12 @@ const selectionFor = (
         };
   }
 
+  if (search.insight === "bucket") {
+    return Option.getOrUndefined(
+      decodeSelection({ from: search.from, kind: "bucket", to: search.to })
+    );
+  }
+
   if (search.insight === undefined) {
     return;
   }
@@ -131,6 +164,9 @@ const selectionLabel = (selection: ProgressEvidenceSelection) => {
   switch (selection.kind) {
     case "average-score": {
       return "Average score";
+    }
+    case "bucket": {
+      return bucketLabel(selection.from, selection.to);
     }
     case "category": {
       return selection.category;
@@ -280,7 +316,8 @@ const EvidencePanel = ({ evidence }: { evidence: ProgressEvidence | null }) => (
       <div className="mt-3 space-y-3">
         <h2 className="text-base font-semibold">Select evidence</h2>
         <p className="text-muted-foreground text-sm leading-6">
-          Select a metric or category to see its evaluations.
+          Select a metric, a category or a point on the chart to see its
+          evaluations.
         </p>
       </div>
     ) : (
@@ -704,7 +741,11 @@ export const Route = createFileRoute("/progress")({
     const { textKind } = deps;
     const selection = selectionFor(deps, location.state.progressCorrection);
     const [progressSummary, evidence] = await Promise.all([
-      context.evaluationClient.getProgressSummary({ period, textKind }),
+      context.evaluationClient.getProgressSummary({
+        period,
+        textKind,
+        timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      }),
       selection === undefined
         ? null
         : context.evaluationClient.getProgressEvidence({
@@ -720,8 +761,10 @@ export const Route = createFileRoute("/progress")({
   preloadStaleTime: 0,
   validateSearch: (search: Record<string, unknown>): ProgressSearch => ({
     category: isErrorCategory(search.category) ? search.category : undefined,
+    from: typeof search.from === "string" ? search.from : undefined,
     insight: isProgressInsight(search.insight) ? search.insight : undefined,
     period: isProgressPeriod(search.period) ? search.period : undefined,
     textKind: isTextKind(search.textKind) ? search.textKind : undefined,
+    to: typeof search.to === "string" ? search.to : undefined,
   }),
 });
