@@ -12,7 +12,7 @@ import type {
   RecurringCorrection,
   TextKind,
 } from "@grifando/contract";
-import { progressSeries } from "@grifando/core/progress-series";
+import { progressByKind, progressSeries } from "@grifando/core/progress-series";
 import {
   proficiencyBandForScore,
   CURRENT_RUBRIC_VERSION,
@@ -120,13 +120,11 @@ const segment = (
   };
 };
 
-// The Learner's work in the period, of one Text Kind when given (TK-07). Practice-origin Writing
-// Samples stay out of every insight and of its evidence (docs/adr/0010, docs/adr/0030).
+// The Learner's work in the period, of every Text Kind. Practice-origin Writing Samples stay out
+// of every insight and of its evidence (docs/adr/0010, docs/adr/0030).
 const evaluationsInPeriod = Effect.fn("ProgressInsights.evaluationsInPeriod")(
-  function* (period: ProgressPeriod, now: Date, textKind?: TextKind) {
-    const summaries = (yield* listEvaluations({ origin: "work" })).filter(
-      (summary) => textKind === undefined || summary.textKind === textKind
-    );
+  function* (period: ProgressPeriod, now: Date) {
+    const summaries = yield* listEvaluations({ origin: "work" });
     const all: Evaluation[] = [];
     for (const summary of summaries) {
       const evaluation = yield* getEvaluation(summary.id);
@@ -161,7 +159,11 @@ export const getProgressSummary = Effect.fn(
   },
   now: Date = new Date()
 ) {
-  const retained = yield* evaluationsInPeriod(period, now, textKind);
+  const inPeriod = yield* evaluationsInPeriod(period, now);
+  // The Text Kind filter (TK-07) narrows everything but byKind (PC-08).
+  const retained = inPeriod.filter(
+    (evaluation) => textKind === undefined || evaluation.textKind === textKind
+  );
   const current = retained.filter(
     (evaluation) => evaluation.rubricVersion === CURRENT_RUBRIC_VERSION
   );
@@ -175,6 +177,11 @@ export const getProgressSummary = Effect.fn(
 
   return {
     ...segment(current, CURRENT_RUBRIC_VERSION),
+    byKind: progressByKind(
+      inPeriod.filter(
+        (evaluation) => evaluation.rubricVersion === CURRENT_RUBRIC_VERSION
+      )
+    ),
     incompatibleSegments: incompatibleVersions.map((version) =>
       segment(
         retained.filter((evaluation) => evaluation.rubricVersion === version),
@@ -200,8 +207,10 @@ export const getProgressEvidence = Effect.fn(
   },
   now: Date = new Date()
 ) {
-  const retained = (yield* evaluationsInPeriod(period, now, textKind)).filter(
-    (evaluation) => evaluation.rubricVersion === CURRENT_RUBRIC_VERSION
+  const retained = (yield* evaluationsInPeriod(period, now)).filter(
+    (evaluation) =>
+      evaluation.rubricVersion === CURRENT_RUBRIC_VERSION &&
+      (textKind === undefined || evaluation.textKind === textKind)
   );
   const findingsFor = (evaluation: Evaluation) =>
     evaluation.findings

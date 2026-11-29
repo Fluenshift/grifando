@@ -158,12 +158,28 @@ export const progressSeries = (
  * no Evaluations has no Finding Rate (PC-02).
  */
 export const progressByKind = (
-  _evaluations: readonly (SeriesEvaluation & { readonly textKind: TextKind })[]
+  evaluations: readonly (SeriesEvaluation & { readonly textKind: TextKind })[]
 ): ProgressSummary["byKind"] =>
-  TEXT_KINDS.map((textKind) => ({
-    evaluatedEnglishWordCount: 0,
-    evaluationCount: 0,
-    findingCount: 0,
-    findingRate: 0,
-    textKind,
-  }));
+  TEXT_KINDS.map((textKind) => {
+    const ofKind = evaluations.filter(
+      (evaluation) => evaluation.textKind === textKind
+    );
+    const evaluatedEnglishWordCount = ofKind.reduce(
+      (total, evaluation) => total + evaluation.evaluatedEnglishWordCount,
+      0
+    );
+    const findingCount = ofKind.reduce(
+      (total, evaluation) => total + evaluation.findings.length,
+      0
+    );
+    return {
+      evaluatedEnglishWordCount,
+      evaluationCount: ofKind.length,
+      findingCount,
+      findingRate:
+        evaluatedEnglishWordCount === 0
+          ? null
+          : (findingCount / evaluatedEnglishWordCount) * 100,
+      textKind,
+    };
+  });

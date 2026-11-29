@@ -12,7 +12,7 @@ import type {
   SetupStatus,
   TextKind,
 } from "@grifando/contract";
-import { progressSeries } from "@grifando/core/progress-series";
+import { progressByKind, progressSeries } from "@grifando/core/progress-series";
 
 import type { EvaluationClient } from "./evaluation-client";
 
@@ -425,6 +425,11 @@ export const createInMemoryEvaluationClient = ({
 
       return Promise.resolve({
         ...summarizeSegment(currentEvaluations, currentRubricVersion),
+        byKind: progressByKind(
+          evaluationsInPeriod(period, undefined).filter(
+            (evaluation) => evaluation.rubricVersion === currentRubricVersion
+          )
+        ),
         incompatibleSegments: incompatibleRubricVersions.map((rubricVersion) =>
           summarizeSegment(
             evaluationsForPeriod.filter(

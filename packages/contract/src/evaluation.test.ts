@@ -211,6 +211,7 @@ describe("Evaluation contract", () => {
         },
       ],
       period: "30-days",
+      byKind: [],
       series: [
         {
           categoryDistributions: [{ category: "Spelling", findingCount: 1 }],

@@ -421,7 +421,6 @@ describe("Progress Insights by Text Kind (TK-07)", () => {
         [
           retainedEvaluation("practice", MOMENT, {
             findings: [findingOf("Spelling", "teh", "the")],
-            textKind: "prompt",
           }),
           "practice",
         ],
