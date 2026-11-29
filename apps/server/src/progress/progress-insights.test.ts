@@ -547,6 +547,84 @@ describe("Progress Insights by Text Kind (TK-07)", () => {
   });
 });
 
+describe("Evidence of a Progress Series bucket (PC-05)", () => {
+  const now = new Date("2026-09-08T12:00:00.000Z");
+  const saoPaulo = DateTime.zoneMakeNamedUnsafe("America/Sao_Paulo");
+
+  it("opens exactly the Evaluations of a day bucket that spans midnight in UTC, beside the Text Kind filter and the current Rubric Version", async () => {
+    const read = await afterRetaining(
+      [
+        // 23:30 on 6 September in São Paulo, already 7 September in UTC.
+        retainedEvaluation("late-evening", "2026-09-07T02:30:00.000Z", {
+          findings: [findingOf("Article", "a apple", "an apple")],
+        }),
+        retainedEvaluation("same-day-issue", "2026-09-06T15:00:00.000Z", {
+          textKind: "issue",
+        }),
+        retainedEvaluation("morning", "2026-09-07T12:00:00.000Z"),
+        retainedEvaluation("older-version", "2026-09-06T15:00:00.000Z", {
+          rubricVersion: "0",
+        }),
+        // The first instant of the next day: outside [from, to).
+        retainedEvaluation("next-midnight", "2026-09-07T03:00:00.000Z"),
+      ],
+      Effect.gen(function* () {
+        const { series } = yield* getProgressSummary(
+          { period: "30-days", timeZone: saoPaulo },
+          now
+        );
+        const day = series.find(({ startDate }) => startDate === "2026-09-06");
+        const selection = {
+          from: day?.from ?? "",
+          kind: "bucket" as const,
+          to: day?.to ?? "",
+        };
+        return {
+          day: yield* getProgressEvidence(
+            { period: "30-days", selection },
+            now
+          ),
+          issues: yield* getProgressEvidence(
+            { period: "30-days", selection, textKind: "issue" },
+            now
+          ),
+        };
+      })
+    );
+
+    expect(read.day.evaluations.map(({ id }) => id).toSorted()).toStrictEqual([
+      "late-evening",
+      "same-day-issue",
+    ]);
+    expect(
+      read.day.findings.map(({ evaluationId }) => evaluationId)
+    ).toStrictEqual(["late-evening"]);
+    expect(read.issues.evaluations.map(({ id }) => id)).toStrictEqual([
+      "same-day-issue",
+    ]);
+  });
+
+  it("answers a bucket with no Evaluations with nothing", async () => {
+    const read = await afterRetaining(
+      [retainedEvaluation("morning", "2026-09-07T12:00:00.000Z")],
+      getProgressEvidence(
+        {
+          period: "30-days",
+          selection: {
+            from: "2026-09-01T03:00:00.000Z",
+            kind: "bucket",
+            to: "2026-09-02T03:00:00.000Z",
+          },
+        },
+        now
+      )
+    );
+
+    expect(read.evaluations).toStrictEqual([]);
+    expect(read.findings).toStrictEqual([]);
+  });
+});
+
 describe("Progress Series (PC-01 to PC-04)", () => {
   const now = new Date("2026-09-08T12:00:00.000Z");
 

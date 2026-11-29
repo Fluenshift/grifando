@@ -106,6 +106,8 @@ const evidence = (selection: unknown) => ({
   selection,
 });
 
+const requestOf = (selection: object) => ({ period: "30-days", selection });
+
 describe("Evaluation contract", () => {
   it("keeps the closed value sets of Rubric Version 1 in their order", () => {
     expect(ERROR_CATEGORIES).toStrictEqual([
@@ -340,6 +342,22 @@ describe("Evaluation contract", () => {
     expect(() => decode({ ...unfiltered, textKind: "tweet" })).toThrow(
       'Expected "prompt" | "issue" | "pull-request" | "other"'
     );
+  });
+
+  it("carries a bucket selection of two ISO instants, and refuses anything else (PC-05)", () => {
+    const bucket = {
+      from: "2026-09-07T03:00:00.000Z",
+      kind: "bucket",
+      to: "2026-09-08T03:00:00.000Z",
+    };
+    const is = Schema.is(ProgressEvidenceRequest);
+
+    expect(is(requestOf(bucket))).toBe(true);
+    expect(is(requestOf({ ...bucket, to: "later" }))).toBe(false);
+    expect(is(requestOf({ ...bucket, from: "2026-13-45T00:00:00Z" }))).toBe(
+      false
+    );
+    expect(is(requestOf({ from: bucket.from, kind: "bucket" }))).toBe(false);
   });
 
   it("carries a Progress evidence selection in a request body, whole or not at all", () => {

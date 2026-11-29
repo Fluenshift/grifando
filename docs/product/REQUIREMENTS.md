@@ -61,6 +61,7 @@ The Profiles column names the Deploy Profiles a requirement binds (ADR 0003): `l
 | PC-02 | Buckets with no Evaluations are returned empty, not as zero Finding Rate. | both |
 | PC-03 | The series also carries Finding count per Error Category per bucket. | both |
 | PC-04 | The series honors the Text Kind filter (TK-07) and stays within one Rubric Version. | both |
+| PC-05 | Selecting a bucket opens the evidence of its Evaluations through the existing evidence route. | both |
 | PC-08 | Comparison by Text Kind shows Finding Rate per kind for the period, with each kind's evaluation count. | both |
 
 In the hosted profile, HR-01 replaces FR-03, HR-08 replaces FR-24, and FR-02 does not apply:
@@ -146,7 +147,7 @@ searchable Mistake Notebook (ADR 0020).
 Requirements of the specs in [`docs/specs/`](../specs/), accepted as the plan and not yet built.
 A row moves into Functional when the unit that builds it lands with its tests. Progress chart
 (PC) rows are in [`2026-11-23-progress-charts.md`](../specs/2026-11-23-progress-charts.md);
-PC-02 to PC-04 and PC-08 are built and sit in Functional, and PC-01 joins them once the SPA sends the
+PC-02 to PC-05 and PC-08 are built and sit in Functional, and PC-01 joins them once the SPA sends the
 browser's time zone (#344). The Text Kind (TK) rows of
 [`2026-11-23-text-kinds.md`](../specs/2026-11-23-text-kinds.md) are all built and sit in
 Functional.
@@ -154,6 +155,5 @@ Functional.
 | ID | Requirement | Profiles |
 | --- | --- | --- |
 | PC-01 | Progress returns a time series per period: one bucket per calendar day for 7 and 30 days, per ISO week (Monday start) for all history, each with evaluation count, English word count, Finding count and Finding Rate. Days and weeks are in the time zone the browser sends (IANA name); without one, UTC. | both |
-| PC-05 | Selecting a bucket opens the evidence of its Evaluations through the existing evidence route. | both |
 | PC-06 | Each chart has a text equivalent (a table or a summary sentence) for screen readers, and colors are not the only way to tell series apart. | both |
 | PC-07 | A trend with fewer than 3 non-empty buckets shows the points and says the sample is too small to read a trend. | both |

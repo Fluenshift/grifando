@@ -11,6 +11,7 @@ import {
   InterviewAnswerRequest,
   PracticeWritingRequest,
   ProgressEvidenceRequest,
+  ProgressEvidenceSelection,
   ProgressPeriod,
   TextKind,
   WritingSampleRequest,
@@ -22,7 +23,6 @@ import type {
   KeyTestResult,
   MistakeNotebook,
   HealthResponse,
-  ProgressEvidenceSelection,
   SetupStatus,
   GeneratedExercise,
   AIResponseValidationError,
@@ -568,6 +568,7 @@ const interviewTurnView = ({
 
 const decodePeriod = Schema.decodeUnknownOption(ProgressPeriod);
 const decodeCategory = Schema.decodeUnknownOption(ErrorCategory);
+const decodeSelection = Schema.decodeUnknownOption(ProgressEvidenceSelection);
 const decodeTextKind = Schema.decodeUnknownOption(TextKind);
 /**
  * The Text Kind filter a query string may carry (TK-07, docs/adr/0050): none when absent, a kind
@@ -602,13 +603,19 @@ const timeZoneInQuery = (
       );
 
 /**
- * The selection a query string may carry: an insight or an Error Category, never a Correction,
- * whose text the Learner wrote and which travels in a request body instead (docs/adr/0008).
+ * The selection a query string may carry: an insight, an Error Category or a bucket's two
+ * instants (docs/adr/0053), never a Correction, whose text the Learner wrote and which travels in
+ * a request body instead (docs/adr/0008).
  */
 const selectionInQuery = (
   insight: string | undefined,
-  category: string | undefined
+  category: string | undefined,
+  from: string | undefined,
+  to: string | undefined
 ): Option.Option<ProgressEvidenceSelection> => {
+  if (insight === "bucket") {
+    return decodeSelection({ from, kind: "bucket", to });
+  }
   if (insight === "finding-rate" || insight === "average-score") {
     return Option.some({ kind: insight });
   }
@@ -1005,7 +1012,9 @@ export const createApp = <R = never>(options: AppOptions<R>) => {
       const period = decodePeriod(context.req.query("period"));
       const selection = selectionInQuery(
         context.req.query("insight"),
-        context.req.query("category")
+        context.req.query("category"),
+        context.req.query("from"),
+        context.req.query("to")
       );
       const filter = textKindInQuery(context.req.query("textKind"));
       return evidence(

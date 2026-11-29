@@ -212,7 +212,22 @@ export const ProgressSummary = Schema.Struct({
 });
 export type ProgressSummary = typeof ProgressSummary.Type;
 
+// An ISO instant such as `2026-09-07T03:00:00.000Z`: a `from` or `to` of a Progress Series bucket.
+const IsoInstant = Schema.String.check(
+  Schema.makeFilter(
+    (value: string) =>
+      /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$/u.test(value) &&
+      !Number.isNaN(Date.parse(value))
+  )
+);
+
 export const ProgressEvidenceSelection = Schema.Union([
+  /** The Evaluations of one bucket: from its first instant up to, not including, `to` (PC-05). */
+  Schema.Struct({
+    from: IsoInstant,
+    kind: Schema.Literal("bucket"),
+    to: IsoInstant,
+  }),
   Schema.Struct({ category: ErrorCategory, kind: Schema.Literal("category") }),
   Schema.Struct({
     correction: Schema.String,
