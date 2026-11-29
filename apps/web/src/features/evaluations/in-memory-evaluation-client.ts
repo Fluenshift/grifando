@@ -13,6 +13,7 @@ import type {
   TextKind,
 } from "@grifando/contract";
 import { progressByKind, progressSeries } from "@grifando/core/progress-series";
+import { DateTime, Option } from "effect";
 
 import type { EvaluationClient } from "./evaluation-client";
 
@@ -417,7 +418,7 @@ export const createInMemoryEvaluationClient = ({
       });
     },
 
-    getProgressSummary({ period, textKind }) {
+    getProgressSummary({ period, textKind, timeZone }) {
       const evaluationsForPeriod = evaluationsInPeriod(period, textKind);
       const currentEvaluations = evaluationsForPeriod.filter(
         (evaluation) => evaluation.rubricVersion === currentRubricVersion
@@ -446,8 +447,15 @@ export const createInMemoryEvaluationClient = ({
           )
         ),
         period,
-        // UTC days and weeks, the server's answer without a time zone.
-        series: progressSeries(currentEvaluations, { now: now(), period }),
+        // The days of the time zone asked for; UTC's, as the server answers, without a usable one.
+        series: progressSeries(currentEvaluations, {
+          now: now(),
+          period,
+          timeZone:
+            timeZone === undefined
+              ? undefined
+              : Option.getOrUndefined(DateTime.zoneMakeNamed(timeZone)),
+        }),
       });
     },
 

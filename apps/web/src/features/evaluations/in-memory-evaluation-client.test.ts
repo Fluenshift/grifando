@@ -120,6 +120,29 @@ describe("in-memory evaluation client", () => {
     ]);
   });
 
+  test("buckets Progress by the days of the time zone it is asked for, as the server does", async () => {
+    const client = createInMemoryEvaluationClient({
+      now: () => new Date("2026-09-08T12:00:00.000Z"),
+      // 02:00 UTC on 7 September is still 6 September in São Paulo (UTC−3).
+      seededEvaluations: [
+        { ...seeded("late", "1"), evaluatedAt: "2026-09-07T02:00:00.000Z" },
+      ],
+    });
+
+    const summary = await client.getProgressSummary({
+      period: "7-days",
+      timeZone: "America/Sao_Paulo",
+    });
+
+    expect(
+      summary.series
+        .filter(({ evaluationCount }) => evaluationCount > 0)
+        .map(({ from, startDate }) => ({ from, startDate }))
+    ).toStrictEqual([
+      { from: "2026-09-06T03:00:00.000Z", startDate: "2026-09-06" },
+    ]);
+  });
+
   test("a no-English fixture creates no Evaluation", async () => {
     const client = createInMemoryEvaluationClient({
       attempts: [{ kind: "no-english" }],

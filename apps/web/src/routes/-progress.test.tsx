@@ -268,7 +268,9 @@ describe("Progress", () => {
     ).toBeInTheDocument();
     expect(
       screen.getByRole("region", { name: "Progress evidence" })
-    ).toHaveTextContent("Select a metric or category to see its evaluations.");
+    ).toHaveTextContent(
+      "Select a metric, a category or a point on the chart to see its evaluations."
+    );
     const work = screen.getByRole("region", {
       name: "Progress",
     });

@@ -28,10 +28,14 @@ export interface EvaluationClient {
     readonly selection: ProgressEvidenceSelection;
     readonly textKind?: TextKind | undefined;
   }) => Promise<ProgressEvidence>;
-  /** What the period shows, of one Text Kind or of every kind (TK-07). */
+  /**
+   * What the period shows, of one Text Kind or of every kind (TK-07). The series' days are those
+   * of `timeZone`, an IANA name, and UTC's without one (PC-01).
+   */
   readonly getProgressSummary: (options: {
     readonly period: ProgressPeriod;
     readonly textKind?: TextKind | undefined;
+    readonly timeZone?: string | undefined;
   }) => Promise<ProgressSummary>;
   readonly getSetupStatus: () => Promise<SetupStatus>;
   readonly listEvaluations: () => Promise<readonly EvaluationSummary[]>;
