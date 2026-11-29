@@ -10,8 +10,12 @@ import type {
 import { Link } from "@tanstack/react-router";
 import { useId } from "react";
 
-// Below this many buckets with Evaluations, a line says nothing about a trend (PC-07).
-const TREND_MINIMUM = 3;
+import {
+  SmallSampleNotice,
+  bucketLabel,
+  bucketUnit,
+  countLabel,
+} from "./series-parts";
 
 const numberFormatter = new Intl.NumberFormat("en", {
   maximumFractionDigits: 1,
@@ -19,18 +23,6 @@ const numberFormatter = new Intl.NumberFormat("en", {
 
 const formatRate = (value: number) =>
   value > 0 && value < 0.1 ? "<0.1" : numberFormatter.format(value);
-
-// A bucket's first calendar day, as the server names it: read in UTC so no time zone shifts it.
-const formatDay = (startDate: string) =>
-  new Intl.DateTimeFormat("en", {
-    day: "numeric",
-    month: "short",
-    timeZone: "UTC",
-    year: "numeric",
-  }).format(new Date(`${startDate}T00:00:00.000Z`));
-
-const countLabel = (count: number, singular: string, plural: string) =>
-  `${count} ${count === 1 ? singular : plural}`;
 
 type Point = ProgressBucket & { readonly findingRate: number };
 
@@ -63,11 +55,8 @@ export const FindingRateTrend = ({
   readonly textKind: TextKind | undefined;
 }) => {
   const descriptionId = useId();
-  const unit = period === "all" ? "week" : "day";
-  const label = (bucket: ProgressBucket) =>
-    unit === "week"
-      ? `Week of ${formatDay(bucket.startDate)}`
-      : formatDay(bucket.startDate);
+  const unit = bucketUnit(period);
+  const label = (bucket: ProgressBucket) => bucketLabel(unit, bucket);
   const points = series.filter(isPoint);
   const [first] = points;
   const last = points.at(-1);
@@ -98,11 +87,7 @@ export const FindingRateTrend = ({
           {description}
         </p>
       </figcaption>
-      {points.length < TREND_MINIMUM ? (
-        <p className="bg-muted/40 mt-3 rounded-lg px-3 py-2 text-sm">
-          Too few {unit}s with evaluations to read a trend yet.
-        </p>
-      ) : null}
+      <SmallSampleNotice nonEmpty={points.length} unit={unit} />
 
       <div className="mt-4 flex gap-3">
         <div

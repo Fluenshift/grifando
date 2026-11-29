@@ -28,6 +28,7 @@ import {
   TEXT_KIND_LABELS,
   isTextKind,
 } from "../features/evaluations/text-kinds";
+import { CategoryTrend } from "../features/progress/category-trend";
 import { FindingRateTrend } from "../features/progress/finding-rate-trend";
 
 /** A Correction selected on Progress. Its text stays out of the URL (docs/adr/0008). */
@@ -436,6 +437,11 @@ const ProgressPage = () => {
           {hasEvidence ? (
             <>
               <FindingRateTrend
+                period={period}
+                series={progressSummary.series}
+                textKind={textKind}
+              />
+              <CategoryTrend
                 period={period}
                 series={progressSummary.series}
                 textKind={textKind}
