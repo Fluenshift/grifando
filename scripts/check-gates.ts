@@ -23,11 +23,10 @@
 
 import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
-import { createRequire } from "node:module";
 import path from "node:path";
 import { parseArgs } from "node:util";
 
-import { repoRoot, ScriptError } from "./repository.ts";
+import { repoRoot, ScriptError, toolEntry } from "./repository.ts";
 
 export const baselineFile = path.join(repoRoot, "gates", "baseline.json");
 
@@ -710,21 +709,6 @@ function resolverFor(root: string, packages: ReadonlyMap<string, string>) {
         return path.join(root, dir, specifier.slice(name.length + 1));
     throw new ScriptError(`${from}: cannot resolve extends ${specifier}`);
   };
-}
-
-// A tool's own JavaScript entry: the file pnpm's shim hands to Node. The shim is a shell script
-// on Linux and a .cmd file on Windows, and execFileSync starts neither on Windows, so the gate
-// starts the entry with the running Node instead (#390).
-export function toolEntry(root: string, tool: string): string {
-  const manifestFile = createRequire(path.join(root, "package.json")).resolve(
-    `${tool}/package.json`
-  );
-  const manifest = readJson(manifestFile);
-  const bin = isRecord(manifest) ? manifest["bin"] : undefined;
-  const entry = isRecord(bin) ? bin[tool] : bin;
-  if (typeof entry !== "string")
-    throw new ScriptError(`${manifestFile}: no bin entry for ${tool}`);
-  return path.join(path.dirname(manifestFile), entry);
 }
 
 function printLintConfig(root: string, config: string): unknown {

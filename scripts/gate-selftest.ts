@@ -10,7 +10,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
-import { repoRoot, ScriptError } from "./repository.ts";
+import { repoRoot, ScriptError, toolEntry } from "./repository.ts";
 
 interface Outcome {
   readonly passed: boolean;
@@ -27,11 +27,17 @@ interface SelfTest {
   readonly acceptedBy: readonly (readonly [string, Check])[];
 }
 
-function run(tree: string, command: string, args: readonly string[]): Outcome {
+function run(
+  tree: string,
+  command: string,
+  args: readonly string[],
+  shell = false
+): Outcome {
   const result = spawnSync(command, args, {
     cwd: tree,
     encoding: "utf8",
     maxBuffer: 64 * 1024 * 1024,
+    shell,
   });
   return {
     passed: result.status === 0,
@@ -39,8 +45,28 @@ function run(tree: string, command: string, args: readonly string[]): Outcome {
   };
 }
 
-const bin = (tree: string, name: string) =>
-  path.join(tree, "node_modules", ".bin", name);
+// Every tool starts from its own entry with the running Node, as the gate does (#393): pnpm's
+// shims are shell scripts on Linux and .cmd files on Windows, and Node starts neither on Windows.
+const runTool = (cwd: string, entry: string, args: readonly string[]) =>
+  run(cwd, process.execPath, [entry, ...args]);
+
+// The arguments of the root package's lint script, `oxlint --deny-warnings`: what `pnpm lint`
+// runs. A test keeps the two the same.
+export const LINT_ARGS: readonly string[] = ["--deny-warnings"];
+
+// pnpm itself has no entry in the tree: it comes from the PATH, as an executable or, on Windows,
+// as a pnpm.cmd shim, which Node starts only through a shell. The arguments are constants.
+export const pnpmCommand = (
+  platform: NodeJS.Platform,
+  args: readonly string[]
+): {
+  readonly command: string;
+  readonly args: readonly string[];
+  readonly shell: boolean;
+} =>
+  platform === "win32"
+    ? { command: ["pnpm", ...args].join(" "), args: [], shell: true }
+    : { command: "pnpm", args, shell: false };
 
 function write(tree: string, file: string, text: string): void {
   mkdirSync(path.dirname(path.join(tree, file)), { recursive: true });
@@ -59,23 +85,27 @@ function edit(tree: string, file: string, from: string, to: string): void {
 const lint =
   (file: string): Check =>
   (tree) =>
-    run(tree, bin(tree, "oxlint"), ["--deny-warnings", file]);
-const lintAll: Check = (tree) => run(tree, "pnpm", ["lint"]);
+    runTool(tree, toolEntry(tree, "oxlint"), [...LINT_ARGS, file]);
+const lintAll: Check = (tree) =>
+  runTool(tree, toolEntry(tree, "oxlint"), LINT_ARGS);
 const types =
   (workspace: string): Check =>
   (tree) =>
-    run(path.join(tree, workspace), bin(tree, "tsc"), [
+    runTool(path.join(tree, workspace), toolEntry(tree, "typescript", "tsc"), [
       "--noEmit",
       "-p",
       "tsconfig.json",
     ]);
 const tests =
   (workspace: string, file: string): Check =>
-  (tree) =>
-    run(path.join(tree, workspace), "pnpm", ["exec", "vitest", "run", file]);
-const gates: Check = (tree) => run(tree, "node", ["scripts/check-gates.ts"]);
+  (tree) => {
+    const directory = path.join(tree, workspace);
+    return runTool(directory, toolEntry(directory, "vitest"), ["run", file]);
+  };
+const gates: Check = (tree) =>
+  run(tree, process.execPath, ["scripts/check-gates.ts"]);
 const urlText: Check = (tree) =>
-  run(tree, "node", ["scripts/check-url-text.ts"]);
+  run(tree, process.execPath, ["scripts/check-url-text.ts"]);
 
 const TEST_FILE = "packages/core/src/selftest.test.ts";
 // Academy code, which the Phase 5f seam keeps from writing Evaluations.
@@ -366,11 +396,12 @@ function main(): number {
     console.log(`${ok ? "ok" : "FAIL"} ${gate} ${name}: ${detail}`);
   };
   try {
-    const install = run(tree, "pnpm", [
+    const pnpm = pnpmCommand(process.platform, [
       "install",
       "--frozen-lockfile",
       "--prefer-offline",
     ]);
+    const install = run(tree, pnpm.command, pnpm.args, pnpm.shell);
     if (!install.passed)
       throw new ScriptError(`pnpm install failed:\n${install.output}`);
     for (const test of selfTests()) {
