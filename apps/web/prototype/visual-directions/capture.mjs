@@ -13,7 +13,7 @@
 //
 // It serves this folder itself on a free loopback port, hides the switcher bar, and writes
 // screenshots/<variant>-<screen>.png at 1440 px wide (full page) and <variant>-desk-mobile.png
-// at 390 px wide. The directions with a wide layout (A, C, E) also get
+// at 390 px wide. The directions with a wide layout (A, C, E, F) also get
 // <variant>-<screen>-wide.png at 1440 px and <variant>-desk-wide-1920.png at 1920 px.
 // Fonts come from Google Fonts, so the capture needs the network.
 import { createServer } from "node:http";
@@ -27,8 +27,8 @@ const args = process.argv.slice(2);
 const check = args.includes("--check");
 const onlyWide = args.includes("--only-wide");
 const only = args.filter((a) => /^[A-Z]$/.test(a));
-const variants = only.length ? only : ["A", "C", "D", "E"];
-const wideVariants = variants.filter((v) => ["A", "C", "E"].includes(v));
+const variants = only.length ? only : ["A", "C", "D", "E", "F"];
+const wideVariants = variants.filter((v) => ["A", "C", "E", "F"].includes(v));
 const screens = ["desk", "progress", "academy", "practice"];
 // E aims at AAA for body text (7:1); the others at AA (4.5:1). Large text needs 3:1 or 4.5:1.
 const aaa = new Set(["E"]);
