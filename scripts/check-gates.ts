@@ -23,6 +23,7 @@
 
 import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import path from "node:path";
 import { parseArgs } from "node:util";
 
@@ -711,10 +712,25 @@ function resolverFor(root: string, packages: ReadonlyMap<string, string>) {
   };
 }
 
+// A tool's own JavaScript entry: the file pnpm's shim hands to Node. The shim is a shell script
+// on Linux and a .cmd file on Windows, and execFileSync starts neither on Windows, so the gate
+// starts the entry with the running Node instead (#390).
+export function toolEntry(root: string, tool: string): string {
+  const manifestFile = createRequire(path.join(root, "package.json")).resolve(
+    `${tool}/package.json`
+  );
+  const manifest = readJson(manifestFile);
+  const bin = isRecord(manifest) ? manifest["bin"] : undefined;
+  const entry = isRecord(bin) ? bin[tool] : bin;
+  if (typeof entry !== "string")
+    throw new ScriptError(`${manifestFile}: no bin entry for ${tool}`);
+  return path.join(path.dirname(manifestFile), entry);
+}
+
 function printLintConfig(root: string, config: string): unknown {
   const output = execFileSync(
-    path.join(root, "node_modules", ".bin", "oxlint"),
-    ["--config", config, "--print-config"],
+    process.execPath,
+    [toolEntry(root, "oxlint"), "--config", config, "--print-config"],
     { cwd: root, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 }
   );
   return JSON.parse(output);
@@ -780,8 +796,8 @@ function main(argv: readonly string[]): number {
       `${JSON.stringify(sortKeys(current), null, 2)}\n`
     );
     execFileSync(
-      path.join(repoRoot, "node_modules", ".bin", "oxfmt"),
-      [baselineFile],
+      process.execPath,
+      [toolEntry(repoRoot, "oxfmt"), baselineFile],
       {
         cwd: repoRoot,
         stdio: "ignore",
