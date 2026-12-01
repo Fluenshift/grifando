@@ -19,13 +19,12 @@ import {
   REFERENCE_TSCONFIG,
   ruleSetting,
   significantLines,
-  toolEntry,
   workflowLines,
   typeScriptSnapshot,
   workflowSnapshot,
 } from "./check-gates.ts";
 import type { Snapshot } from "./check-gates.ts";
-import { repoRoot } from "./repository.ts";
+import { repoRoot, toolEntry } from "./repository.ts";
 
 const lint = (overrides: Record<string, unknown> = {}) =>
   lintSnapshot({
