@@ -139,6 +139,67 @@ describe("Finding Rate trend (PC-05, PC-06, PC-07)", () => {
     });
   });
 
+  test("marks the selected point, and no other, with more than color (PC-06)", async () => {
+    const user = userEvent.setup();
+    renderProgress("/progress?period=30-days", tenDays);
+
+    expect(
+      within(await trend()).queryAllByRole("link", { current: "page" })
+    ).toStrictEqual([]);
+
+    await user.click(
+      within(await trend()).getByRole("link", { name: /^Sep 1, 2026:/u })
+    );
+    const evidence = await screen.findByRole("region", { name: "Evidence" });
+    await waitFor(() => {
+      expect(
+        within(evidence).getByRole("heading", { level: 2 })
+      ).toHaveTextContent("Sep 1, 2026");
+    });
+
+    const chart = await trend();
+    expect(
+      within(chart)
+        .queryAllByRole("link", { current: "page" })
+        .map((point) => point.getAttribute("aria-label"))
+    ).toStrictEqual(["Sep 1, 2026: 0.5 findings per 100 words, 1 evaluation"]);
+    expect(
+      within(chart)
+        .getAllByRole("link")
+        .filter((point) => point.querySelector("[data-selection-mark]"))
+        .map((point) => point.getAttribute("aria-label"))
+    ).toStrictEqual(["Sep 1, 2026: 0.5 findings per 100 words, 1 evaluation"]);
+  });
+
+  test("marks the point the address selects, even an address without the period", async () => {
+    const router = renderProgress("/progress?period=30-days", tenDays);
+    const href = within(await trend())
+      .getByRole("link", { name: /^Sep 1, 2026:/u })
+      .getAttribute("href");
+    const selected = new URL(href ?? "", "http://localhost").searchParams;
+
+    await router.navigate({
+      search: {
+        from: selected.get("from") ?? undefined,
+        insight: "bucket",
+        to: selected.get("to") ?? undefined,
+      },
+      to: "/progress",
+    });
+    const evidence = await screen.findByRole("region", { name: "Evidence" });
+    await waitFor(() => {
+      expect(
+        within(evidence).getByRole("heading", { level: 2 })
+      ).toHaveTextContent("Sep 1, 2026");
+    });
+
+    expect(
+      within(await trend())
+        .queryAllByRole("link", { current: "page" })
+        .map((point) => point.getAttribute("aria-label"))
+    ).toStrictEqual(["Sep 1, 2026: 0.5 findings per 100 words, 1 evaluation"]);
+  });
+
   test("reads all history by week", async () => {
     renderProgress("/progress?period=all", [
       olderHistoryEvaluation,

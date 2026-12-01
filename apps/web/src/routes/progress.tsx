@@ -409,7 +409,17 @@ const EvidencePanel = ({ evidence }: { evidence: ProgressEvidence | null }) => (
 
 const ProgressPage = () => {
   const { evidence, progressSummary } = routeApi.useLoaderData();
-  const { period = DEFAULT_PERIOD, textKind } = routeApi.useSearch();
+  const search = routeApi.useSearch();
+  const { period = DEFAULT_PERIOD, textKind } = search;
+  // What the charts mark as open: the bucket or the Error Category the search selects (#392).
+  const selectedBucket =
+    search.insight === "bucket" &&
+    search.from !== undefined &&
+    search.to !== undefined
+      ? { from: search.from, to: search.to }
+      : undefined;
+  const selectedCategory =
+    search.insight === "category" ? search.category : undefined;
   const hasEvidence = progressSummary.evaluationCount > 0;
   const hasIncompatibleEvidence =
     progressSummary.incompatibleSegments.length > 0;
@@ -439,11 +449,13 @@ const ProgressPage = () => {
             <>
               <FindingRateTrend
                 period={period}
+                selectedBucket={selectedBucket}
                 series={progressSummary.series}
                 textKind={textKind}
               />
               <CategoryTrend
                 period={period}
+                selectedCategory={selectedCategory}
                 series={progressSummary.series}
                 textKind={textKind}
               />

@@ -151,6 +151,60 @@ describe("Error Categories over time (PC-03, PC-06, PC-07)", () => {
     });
   });
 
+  test("marks the selected category's row, and no other, with more than color (PC-06)", async () => {
+    const user = userEvent.setup();
+    renderProgress("/progress?period=30-days", fiveDays);
+
+    expect(
+      within(await chart()).queryAllByRole("link", { current: "page" })
+    ).toStrictEqual([]);
+
+    await user.click(
+      within(rowOf(await chart(), "Article")).getByRole("link", {
+        name: "Article: 3 findings",
+      })
+    );
+    const evidence = await screen.findByRole("region", { name: "Evidence" });
+    await waitFor(() => {
+      expect(
+        within(evidence).getByRole("heading", { level: 2 })
+      ).toHaveTextContent("Article");
+    });
+
+    const figure = await chart();
+    expect(
+      within(figure)
+        .queryAllByRole("link", { current: "page" })
+        .map((link) => link.getAttribute("aria-label"))
+    ).toStrictEqual(["Article: 3 findings"]);
+    expect(
+      rowOf(figure, "Article").querySelector("[data-selection-mark]")
+    ).toBeInTheDocument();
+    expect(
+      rowOf(figure, "Spelling").querySelector("[data-selection-mark]")
+    ).not.toBeInTheDocument();
+  });
+
+  test("marks the row the address selects, even an address without the period", async () => {
+    renderProgress("/progress?insight=category&category=Article", fiveDays);
+    const evidence = await screen.findByRole("region", { name: "Evidence" });
+    await waitFor(() => {
+      expect(
+        within(evidence).getByRole("heading", { level: 2 })
+      ).toHaveTextContent("Article");
+    });
+
+    const figure = await chart();
+    expect(
+      within(figure)
+        .queryAllByRole("link", { current: "page" })
+        .map((link) => link.getAttribute("aria-label"))
+    ).toStrictEqual(["Article: 3 findings"]);
+    expect(
+      rowOf(figure, "Article").querySelector("[data-selection-mark]")
+    ).toBeInTheDocument();
+  });
+
   test("draws no chart when the period's Evaluations have no Findings", async () => {
     renderProgress("/progress?period=30-days", [onDay("2026-09-01", [])]);
     await screen.findByRole("figure", { name: "Finding rate over time" });

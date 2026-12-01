@@ -1,6 +1,7 @@
 // The Finding Rate over time (PC-05 to PC-07): one point per day of a 7- or 30-day period, or per
-// week of all history, drawn from the Progress Series the server returns (PC-01). Self-contained,
-// so the redesign (#333) can move it.
+// week of all history, drawn from the Progress Series the server returns (PC-01). The point whose
+// evidence is open is marked by a ring, a shape rather than a color, and by aria-current (#392).
+// Self-contained, so the redesign (#333) can move it.
 import type {
   ProgressBucket,
   ProgressPeriod,
@@ -41,16 +42,21 @@ const rateLabel = (rate: number) =>
 
 export const FindingRateTrend = ({
   period,
+  selectedBucket,
   series,
   textKind,
 }: {
   readonly period: ProgressPeriod;
+  /** The bucket whose evidence is open, as the route's search names it. */
+  readonly selectedBucket: Pick<ProgressBucket, "from" | "to"> | undefined;
   readonly series: ProgressSeries;
   readonly textKind: TextKind | undefined;
 }) => {
   const descriptionId = useId();
   const unit = bucketUnit(period);
   const label = (bucket: ProgressBucket) => bucketLabel(unit, bucket);
+  const isSelected = (bucket: ProgressBucket) =>
+    bucket.from === selectedBucket?.from && bucket.to === selectedBucket.to;
   const points = series.filter(isPoint);
   const [first] = points;
   const last = points.at(-1);
@@ -120,6 +126,8 @@ export const FindingRateTrend = ({
           {series.map((bucket, index) =>
             isPoint(bucket) ? (
               <Link
+                // The value the router itself writes on a link to the current address.
+                aria-current={isSelected(bucket) ? "page" : undefined}
                 aria-label={`${label(bucket)}: ${rateLabel(bucket.findingRate)}, ${countLabel(bucket.evaluationCount, "evaluation", "evaluations")}`}
                 className="group focus-visible:ring-ring absolute flex size-6 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full outline-none focus-visible:ring-2"
                 key={bucket.from}
@@ -137,6 +145,12 @@ export const FindingRateTrend = ({
                 to="/progress"
               >
                 {/* A 24-pixel target around a smaller dot, so close days stay tappable. */}
+                {isSelected(bucket) ? (
+                  <span
+                    className="border-foreground absolute inset-0 rounded-full border-2"
+                    data-selection-mark=""
+                  />
+                ) : null}
                 <span className="bg-foreground size-2.5 rounded-full transition-transform group-hover:scale-125" />
               </Link>
             ) : null
