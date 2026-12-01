@@ -1,4 +1,7 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { describe, it } from "node:test";
 
 import {
@@ -16,11 +19,13 @@ import {
   REFERENCE_TSCONFIG,
   ruleSetting,
   significantLines,
+  toolEntry,
   workflowLines,
   typeScriptSnapshot,
   workflowSnapshot,
 } from "./check-gates.ts";
 import type { Snapshot } from "./check-gates.ts";
+import { repoRoot } from "./repository.ts";
 
 const lint = (overrides: Record<string, unknown> = {}) =>
   lintSnapshot({
@@ -437,5 +442,40 @@ describe("workflowLines", () => {
         `ci.yml: line "tests: if: needs.changes.outputs.gates == 'true'" was added`,
       ]
     );
+  });
+});
+
+const runs = (tool: string) =>
+  spawnSync(process.execPath, [toolEntry(repoRoot, tool), "--version"], {
+    encoding: "utf8",
+  });
+
+describe("toolEntry", () => {
+  it("names the entry inside the tool's own package, not pnpm's shim", () => {
+    const entry = toolEntry(repoRoot, "oxlint");
+    assert.ok(
+      entry.endsWith(path.join("node_modules", "oxlint", "bin", "oxlint")),
+      entry
+    );
+  });
+
+  it("starts oxlint with the running Node", () => {
+    const result = runs("oxlint");
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(result.stdout, /\d+\.\d+\.\d+/);
+  });
+
+  it("starts oxfmt with the running Node", () => {
+    const result = runs("oxfmt");
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(result.stdout, /\d+\.\d+\.\d+/);
+  });
+
+  it("is how the gate starts every tool, since a shim does not start on Windows (#390)", () => {
+    const source = readFileSync(
+      path.join(repoRoot, "scripts", "check-gates.ts"),
+      "utf8"
+    );
+    assert.doesNotMatch(source, /\.bin\b/);
   });
 });

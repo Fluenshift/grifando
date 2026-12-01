@@ -711,6 +711,13 @@ function resolverFor(root: string, packages: ReadonlyMap<string, string>) {
   };
 }
 
+// A tool's own JavaScript entry: the file pnpm's shim hands to Node. The shim is a shell script
+// on Linux and a .cmd file on Windows, and execFileSync starts neither on Windows, so the gate
+// starts the entry with the running Node instead (#390).
+export function toolEntry(root: string, tool: string): string {
+  return path.join(root, tool);
+}
+
 function printLintConfig(root: string, config: string): unknown {
   const output = execFileSync(
     path.join(root, "node_modules", ".bin", "oxlint"),
