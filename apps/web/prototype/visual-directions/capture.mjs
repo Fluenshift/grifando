@@ -27,7 +27,7 @@ const args = process.argv.slice(2);
 const check = args.includes("--check");
 const onlyWide = args.includes("--only-wide");
 const only = args.filter((a) => /^[A-Z]$/.test(a));
-const variants = only.length ? only : ["A", "C", "D", "E", "F"];
+const variants = only.length ? only : ["A", "C", "D", "E", "F", "G"];
 const wideVariants = variants.filter((v) => ["A", "C", "E", "F"].includes(v));
 const screens = ["desk", "progress", "academy", "practice"];
 // E aims at AAA for body text (7:1); the others at AA (4.5:1). Large text needs 3:1 or 4.5:1.

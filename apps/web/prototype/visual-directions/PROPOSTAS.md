@@ -33,6 +33,8 @@ decisions and lives on in `rodada-1/`.
 | C, Coach: a friendly coach, one Finding at a time | `c-coach.*`; wide layout with `&layout=wide` | Round 1 (in `rodada-1/`), round 2, wide layouts |
 | D, Console: a dense work tool with an inspector | `d-console.*` | Round 1 (in `rodada-1/`), round 2 |
 | E, Contraste: high contrast, a signal color and shape per Error Category | `e-contraste.*`; wide layout with `&layout=wide` | Round 2, wide layouts |
+| F, Caderno revisto: A with a thin binding, a sans interface, C's Exercise feedback and D's category-by-day table on graph paper | `f-caderno-revisto.*`; wide layout with `&layout=wide` | Round 3 |
+| G, Grifo: A's highlighter and red pen on a clean white page, each correction written above its error | `g-grifo.*`; one layout that fills a desktop screen and stacks on a phone | Round 3 |
 
 `rodada-1/` is round 1 as it was first shown, in English, with its own copies of the shared files:
 A, B, C and D on three screens (Writing Desk, Progress, Academy home). The branch's top level is
