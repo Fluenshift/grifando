@@ -1,6 +1,7 @@
 // Error Categories over time (PC-03, PC-06, PC-07): one row per category with Findings in the
 // period, each a strip of bars, one per day or week, on one shared scale. A category is told apart
-// by its row and its name, never by color. Self-contained, so the redesign (#333) can move it.
+// by its row and its name, never by color, and the row whose evidence is open by a frame and by
+// aria-current (#392). Self-contained, so the redesign (#333) can move it.
 import { ERROR_CATEGORIES } from "@grifando/contract";
 import type {
   ErrorCategory,
@@ -30,10 +31,13 @@ const countIn = (bucket: ProgressBucket, category: ErrorCategory) =>
 
 export const CategoryTrend = ({
   period,
+  selectedCategory,
   series,
   textKind,
 }: {
   readonly period: ProgressPeriod;
+  /** The Error Category whose evidence is open, as the route's search names it. */
+  readonly selectedCategory: ErrorCategory | undefined;
   readonly series: ProgressSeries;
   readonly textKind: TextKind | undefined;
 }) => {
@@ -79,11 +83,20 @@ export const CategoryTrend = ({
       <ul aria-label="Error categories" className="mt-4 space-y-2">
         {rows.map(({ category, total }) => (
           <li
-            className="grid grid-cols-[minmax(0,9rem)_minmax(0,1fr)] items-end gap-3"
+            className="relative grid grid-cols-[minmax(0,9rem)_minmax(0,1fr)] items-end gap-3"
             data-category={category}
             key={category}
           >
+            {category === selectedCategory ? (
+              <span
+                aria-hidden="true"
+                className="border-foreground pointer-events-none absolute -inset-1 rounded-lg border-2"
+                data-selection-mark=""
+              />
+            ) : null}
             <Link
+              // The value the router itself writes on a link to the current address.
+              aria-current={category === selectedCategory ? "page" : undefined}
               aria-label={`${category}: ${countLabel(total, "finding", "findings")}`}
               className="focus-visible:ring-ring min-w-0 rounded-md text-sm leading-tight underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:outline-none"
               search={{ category, insight: "category", period, textKind }}
