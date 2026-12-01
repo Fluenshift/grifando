@@ -42,6 +42,22 @@ function run(tree: string, command: string, args: readonly string[]): Outcome {
 const bin = (tree: string, name: string) =>
   path.join(tree, "node_modules", ".bin", name);
 
+// Stubs for #393.
+export const LINT_ARGS: readonly string[] = [];
+
+export const pnpmCommand = (
+  platform: NodeJS.Platform,
+  args: readonly string[]
+): {
+  readonly command: string;
+  readonly args: readonly string[];
+  readonly shell: boolean;
+} => ({
+  command: platform,
+  args,
+  shell: false,
+});
+
 function write(tree: string, file: string, text: string): void {
   mkdirSync(path.dirname(path.join(tree, file)), { recursive: true });
   writeFileSync(path.join(tree, file), text);

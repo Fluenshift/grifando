@@ -8,3 +8,12 @@ export class ScriptError extends Error {
 }
 
 export const repoRoot = path.resolve(import.meta.dirname, "..");
+
+// A tool's own JavaScript entry, which the running Node starts. Stub for #393.
+export function toolEntry(
+  root: string,
+  packageName: string,
+  command: string = packageName
+): string {
+  return path.join(root, packageName, command);
+}
