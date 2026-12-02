@@ -57,8 +57,11 @@ catalog:
 # drizzle-kit 0.31.11, the newest, still loads TypeScript through @esbuild-kit, whose core-utils
 # pins esbuild 0.18.20, below the fix for GHSA-67mh-4wv8-2f99 (#147). Lift it to the esbuild that
 # drizzle-kit itself uses.
+# Effect 4.1.2's @effect/platform-node-shared pins ws 8.22.2, below the fix for
+# GHSA-37g9-w4hg-h9qr. Lift it until an Effect release brings a patched ws.
 overrides:
   "@esbuild-kit/core-utils>esbuild": 0.25.12
+  "@effect/platform-node-shared>ws": 8.23.1
 
 # No dependency runs an install script. esbuild, which drizzle-kit brings, finds its binary
 # through its platform package without one.
