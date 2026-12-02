@@ -8,8 +8,10 @@ itself, latin only (ADR 0009); graphs are CSS.
 
 | Asset | Source | Version | License |
 | --- | --- | --- | --- |
-| Inter, latin, weights 300, 400 and 500 | [`@fontsource/inter`](https://github.com/fontsource/font-files) | 5.3.0 | SIL OFL 1.1 |
-| Source Serif 4, latin, weights 300 and 400, normal and italic | [`@fontsource/source-serif-4`](https://github.com/fontsource/font-files) | 5.3.1 | SIL OFL 1.1 |
+| Caveat, latin, weight 700 | [`@fontsource/caveat`](https://github.com/fontsource/font-files) | 5.3.0 | SIL OFL 1.1 |
+| Fraunces, latin, weights 600 and 700, and 700 italic | [`@fontsource/fraunces`](https://github.com/fontsource/font-files) | 5.3.0 | SIL OFL 1.1 |
+| Inter, latin, weights 400, 500, 600 and 700 | [`@fontsource/inter`](https://github.com/fontsource/font-files) | 5.3.0 | SIL OFL 1.1 |
+| Source Serif 4, latin, weights 400 and 600, normal and italic | [`@fontsource/source-serif-4`](https://github.com/fontsource/font-files) | 5.3.1 | SIL OFL 1.1 |
 | JetBrains Mono, latin, weights 400 and 500 | [`@fontsource/jetbrains-mono`](https://github.com/fontsource/font-files) | 5.3.0 | SIL OFL 1.1 |
 | Interface icons | [`lucide-react`](https://github.com/lucide-icons/lucide) | 1.72.0 | ISC; Feather-derived icons MIT |
 | Utility CSS | [`tailwindcss`](https://github.com/tailwindlabs/tailwindcss) | 4.3.5 | MIT |
