@@ -71,7 +71,7 @@ test("Evaluation Detail uses accessible work, evidence, and history regions", as
   const historyRail = screen.getByRole("complementary", {
     name: "Nearby evaluations",
   });
-  expect(screen.getByRole("link", { name: "History" })).toHaveAttribute(
+  expect(screen.getByRole("link", { name: "Histórico" })).toHaveAttribute(
     "aria-current",
     "page"
   );

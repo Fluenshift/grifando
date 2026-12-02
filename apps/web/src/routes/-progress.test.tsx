@@ -475,7 +475,7 @@ describe("Progress", () => {
       await screen.findByRole("region", { name: "Period summary" })
     ).toHaveTextContent("2 evaluations");
 
-    await user.click(screen.getByRole("link", { name: "History" }));
+    await user.click(screen.getByRole("link", { name: "Histórico" }));
     await user.click(
       await screen.findByRole("link", { name: /One spelling correction/u })
     );
@@ -488,7 +488,7 @@ describe("Progress", () => {
     );
     await screen.findByRole("heading", { level: 1, name: "History" });
 
-    await user.click(screen.getByRole("link", { name: "Progress" }));
+    await user.click(screen.getByRole("link", { name: "Progresso" }));
 
     expect(
       await screen.findByRole("region", { name: "Period summary" })
@@ -538,7 +538,7 @@ describe("Progress", () => {
     await submitWritingSample();
     await submitAgain();
 
-    await user.click(screen.getByRole("link", { name: "Progress" }));
+    await user.click(screen.getByRole("link", { name: "Progresso" }));
 
     expect(
       await screen.findByRole("region", { name: "Period summary" })
@@ -557,7 +557,7 @@ describe("Progress", () => {
 
     render(<RouterProvider router={router} />);
 
-    await user.click(await screen.findByRole("link", { name: "Progress" }));
+    await user.click(await screen.findByRole("link", { name: "Progresso" }));
 
     expect(
       await screen.findByRole("heading", { level: 1, name: "Progress" })

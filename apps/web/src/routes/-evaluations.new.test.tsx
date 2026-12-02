@@ -18,7 +18,7 @@ describe("New Evaluation compatibility route", () => {
       expect(router.state.location.pathname).toBe("/");
     });
     expect(
-      await screen.findByRole("link", { name: "Writing Desk" })
+      await screen.findByRole("link", { name: "Escrever" })
     ).toHaveAttribute("href", "/");
   });
 
@@ -31,13 +31,13 @@ describe("New Evaluation compatibility route", () => {
     render(<RouterProvider router={router} />);
 
     const navigation = await screen.findByRole("navigation", {
-      name: "Primary navigation",
+      name: "Navegação principal",
     });
 
-    expect(navigation).toHaveTextContent("Writing Desk");
-    expect(navigation).toHaveTextContent("History");
-    expect(navigation).toHaveTextContent("Progress");
-    expect(navigation).toHaveTextContent("Setup & privacy");
+    expect(navigation).toHaveTextContent("Escrever");
+    expect(navigation).toHaveTextContent("Histórico");
+    expect(navigation).toHaveTextContent("Progresso");
+    expect(navigation).toHaveTextContent("Configurações");
     expect(
       screen.queryByRole("link", { name: "New Evaluation" })
     ).not.toBeInTheDocument();
