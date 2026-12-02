@@ -35,6 +35,7 @@ decisions and lives on in `rodada-1/`.
 | E, Contraste: high contrast, a signal color and shape per Error Category | `e-contraste.*`; wide layout with `&layout=wide` | Round 2, wide layouts |
 | F, Caderno revisto: A with a thin binding, a sans interface, C's Exercise feedback and D's category-by-day table on graph paper | `f-caderno-revisto.*`; wide layout with `&layout=wide` | Round 3 |
 | G, Grifo: A's highlighter and red pen on a clean white page, each correction written above its error | `g-grifo.*`; one layout that fills a desktop screen and stacks on a phone | Round 3 |
+| H, Caderno grifado: F with what Levy's vote for G asked for: each correction written above its error, Novo texto above the notebook, and Progress on one wide sheet | `h-caderno-grifado.*`; wide layout with `&layout=wide` | Round 4 |
 
 `rodada-1/` is round 1 as it was first shown, in English, with its own copies of the shared files:
 A, B, C and D on three screens (Writing Desk, Progress, Academy home). The branch's top level is

@@ -1,0 +1,2221 @@
+/* PROTOTYPE (#333), throwaway. Direction H, "Caderno grifado": a copy of F, Caderno revisto (itself
+   a copy of A), with the round 4 changes in the block at the end of this file. */
+[data-variant="H"] body {
+  background: #efe8da;
+}
+.v-h {
+  --desk: #efe8da;
+  --paper: #fdfbf6;
+  --paper-2: #f5efe3;
+  --ink: #1e1b16;
+  --ink-2: #4f483e;
+  --ink-3: #675f53;
+  --rule: #e2d8c4;
+  --line: #c9d8ea;
+  --margin-red: rgba(200, 60, 50, 0.42);
+  --hl: 255, 222, 74;
+  --pen: #b8370a;
+  --blue: #1f4e8c;
+  --green: #2f6b3f;
+  color: var(--ink);
+  font:
+    400 15px/1.55 Inter,
+    system-ui,
+    sans-serif;
+  background:
+    radial-gradient(circle at 15% -10%, rgba(255, 255, 255, 0.75), transparent 45%),
+    var(--desk);
+}
+.v-h h1,
+.v-h h2 {
+  font-family: Fraunces, Georgia, serif;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  margin: 0;
+}
+.v-h .h-eyebrow {
+  font:
+    600 11px/1.3 Inter,
+    sans-serif;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+  margin: 0 0 10px;
+}
+.v-h .h-hint {
+  color: var(--ink-3);
+  font-size: 13px;
+  margin: 0;
+}
+.v-h .h-gap {
+  margin-top: 30px;
+}
+.v-h .en {
+  font-style: italic;
+  font-family: "Source Serif 4", Georgia, serif;
+  font-size: 1.06em;
+  color: var(--ink);
+}
+.v-h .h-pen {
+  font-family: Caveat, cursive;
+  font-size: 1.4em;
+  font-weight: 700;
+  color: var(--pen);
+  line-height: 1;
+}
+.v-h .h-blue {
+  font-family: Caveat, cursive;
+  font-size: 1.32em;
+  font-weight: 700;
+  color: var(--blue);
+}
+.v-h :focus-visible {
+  outline: 2.5px solid var(--blue);
+  outline-offset: 3px;
+  border-radius: 3px;
+}
+.v-h button,
+.v-h select {
+  color: inherit;
+}
+
+/* Header */
+.h-top {
+  display: flex;
+  align-items: center;
+  gap: 40px;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 26px 32px 18px;
+}
+.h-mark {
+  text-decoration: none;
+  font:
+    italic 700 27px/1 Fraunces,
+    serif;
+  letter-spacing: -0.02em;
+}
+.h-mark span {
+  background: linear-gradient(
+    transparent 56%,
+    rgba(var(--hl), 0.95) 56%,
+    rgba(var(--hl), 0.95) 90%,
+    transparent 90%
+  );
+  padding: 0 5px;
+}
+.h-nav {
+  flex: 1;
+  display: flex;
+  gap: 26px;
+  font-size: 14.5px;
+}
+.h-nav a,
+.h-nav span {
+  text-decoration: none;
+  color: var(--ink-2);
+  padding: 4px 0;
+  border-bottom: 2px solid transparent;
+  white-space: nowrap;
+}
+.h-nav a:hover {
+  color: var(--ink);
+  border-bottom-color: rgba(var(--hl), 1);
+}
+.h-nav a.is-on {
+  color: var(--ink);
+  font-weight: 600;
+  border-bottom-color: var(--pen);
+}
+.h-nav .is-off {
+  color: var(--ink-3);
+  cursor: default;
+}
+.h-nav .h-nav-end {
+  margin-left: auto;
+}
+
+/* Buttons and small parts */
+.h-btn {
+  display: inline-block;
+  border: 0;
+  background: var(--ink);
+  color: var(--paper) !important;
+  padding: 10px 20px;
+  border-radius: 4px;
+  font-weight: 600;
+  font-size: 14px;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.h-btn:hover {
+  background: #000;
+  box-shadow: 0 2px 0 rgba(var(--hl), 1);
+}
+.h-link {
+  border: 0;
+  background: none;
+  padding: 0;
+  margin-left: 10px;
+  font:
+    600 12px Inter,
+    sans-serif;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  color: var(--blue) !important;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.h-code {
+  font:
+    500 0.8em/1 "JetBrains Mono",
+    monospace;
+  background: var(--paper-2);
+  border: 1px solid var(--rule);
+  border-radius: 3px;
+  padding: 0.12em 0.35em;
+  font-style: normal;
+}
+.h-tags {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.h-tags span {
+  font-size: 11.5px;
+  color: var(--ink-2);
+  background: var(--paper-2);
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  padding: 2px 9px;
+}
+.h-tags .h-sev-moderada {
+  color: #8a2c0a;
+  border-color: #efc2a6;
+  background: #fdf0e6;
+}
+.h-tags .h-sev-grave {
+  color: #8f1414;
+  border-color: #f0b4b4;
+  background: #fdeaea;
+}
+.h-tags .h-l1 {
+  color: var(--blue);
+  border-color: #b9cbe3;
+  background: #eef3fa;
+}
+
+/* Writing Desk */
+.h-desk {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 8px 32px 40px;
+}
+.h-compose {
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  padding: 16px 20px 14px;
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.03);
+  max-width: 860px;
+}
+.h-compose-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.h-compose-top .h-eyebrow {
+  margin: 0;
+}
+.h-kinds {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex-wrap: wrap;
+}
+.h-kinds-label {
+  font-size: 12.5px;
+  color: var(--ink-3);
+  margin-right: 8px;
+}
+.h-kinds button {
+  position: relative;
+  border: 0;
+  background: transparent;
+  color: var(--ink-2);
+  padding: 6px 12px;
+  font-size: 14px;
+}
+.h-kinds button:hover {
+  color: var(--ink);
+}
+/* The chosen kind gets circled in pen, as a student marks an answer. */
+.h-kinds button.is-on {
+  color: var(--ink);
+  font-weight: 600;
+}
+.h-kinds button.is-on::after {
+  content: "";
+  position: absolute;
+  inset: -2px -4px;
+  border: 2px solid var(--pen);
+  border-radius: 48% 52% 44% 56% / 60% 46% 54% 40%;
+  transform: rotate(-3deg);
+}
+.h-input {
+  width: 100%;
+  margin-top: 8px;
+  border: 0;
+  resize: vertical;
+  font:
+    400 18px/32px "Source Serif 4",
+    Georgia,
+    serif;
+  color: var(--ink);
+  padding: 0 2px;
+  background: repeating-linear-gradient(
+    to bottom,
+    transparent 0 31px,
+    var(--line) 31px 32px
+  );
+}
+.h-input::placeholder {
+  color: var(--ink-3);
+}
+.h-input:focus {
+  outline: none;
+  box-shadow: 0 2px 0 var(--blue);
+}
+.h-compose-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 12px;
+}
+.h-check {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+.h-check input {
+  accent-color: var(--pen);
+  width: 16px;
+  height: 16px;
+  transform: translateY(2px);
+}
+.h-check em {
+  font-style: normal;
+  color: var(--ink-3);
+  font-size: 13px;
+}
+
+.h-spread {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  grid-template-rows: auto 1fr;
+  grid-template-areas:
+    "sheet margin"
+    "corr margin";
+  margin-top: 28px;
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  box-shadow:
+    0 1px 0 rgba(0, 0, 0, 0.04),
+    0 22px 40px -28px rgba(60, 40, 10, 0.4);
+}
+.h-sheet {
+  grid-area: sheet;
+  padding: 34px 44px 26px 64px;
+  border-right: 1px solid var(--rule);
+  position: relative;
+}
+/* The notebook's red margin line. */
+.h-sheet::before,
+.h-corrected::before,
+.h-ws-main::before {
+  content: "";
+  position: absolute;
+  left: 40px;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--margin-red);
+}
+.h-sheet-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 24px;
+  align-items: flex-start;
+}
+.h-sheet-head h1 {
+  font-size: 31px;
+  line-height: 1.15;
+}
+.h-meta {
+  margin: 8px 0 0;
+  color: var(--ink-3);
+  font-size: 13px;
+}
+.h-grade {
+  position: relative;
+  flex: none;
+  width: 118px;
+  height: 118px;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  color: var(--pen);
+  transform: rotate(-6deg);
+}
+.h-loop {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.h-loop path {
+  fill: none;
+  stroke: var(--pen);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.h-grade b {
+  font:
+    700 46px/0.9 Caveat,
+    cursive;
+}
+.h-grade span {
+  font:
+    700 22px/1 Caveat,
+    cursive;
+}
+.h-bands {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  margin: 14px 0 0;
+  padding: 0;
+  font-size: 12.5px;
+  color: var(--ink-3);
+}
+.h-bands span {
+  font-variant-numeric: tabular-nums;
+}
+.h-bands .is-on {
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: underline wavy var(--pen) 1.5px;
+  text-underline-offset: 5px;
+}
+/* The text sits on ruled lines: each line of type is one ruled line, 36 px apart. */
+.h-text {
+  margin: 22px 0 0;
+  font:
+    400 20px/36px "Source Serif 4",
+    Georgia,
+    serif;
+  color: #2a251e;
+  background: repeating-linear-gradient(
+    to bottom,
+    transparent 0 35px,
+    var(--line) 35px 36px
+  );
+  padding-top: 1px;
+}
+.h-hl {
+  color: inherit;
+  margin: 0 -0.12em;
+  padding: 0.04em 0.24em;
+  border-radius: 0.8em 0.3em;
+  background: transparent;
+  background-image: linear-gradient(
+    100deg,
+    rgba(var(--hl), 0) 0.9%,
+    rgba(var(--hl), 0.95) 2.4%,
+    rgba(var(--hl), 0.68) 5.8%,
+    rgba(var(--hl), 0.48) 93%,
+    rgba(var(--hl), 0.85) 96%,
+    rgba(var(--hl), 0) 98%
+  );
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  cursor: pointer;
+}
+.h-hl.is-linked,
+.h-hl:hover {
+  background-image: linear-gradient(rgba(var(--hl), 1), rgba(var(--hl), 1));
+  box-shadow: 0 2px 0 var(--pen);
+}
+.h-hl sup,
+.h-sugg sup {
+  font:
+    700 11px/1 Inter,
+    sans-serif;
+  color: var(--pen);
+  margin-left: 2px;
+}
+.h-sugg {
+  text-decoration: underline dotted var(--blue);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 6px;
+  cursor: pointer;
+}
+.h-sugg sup {
+  color: var(--blue);
+}
+.h-sugg.is-linked,
+.h-sugg:hover {
+  background: #eef3fa;
+}
+.h-corrected {
+  grid-area: corr;
+  position: relative;
+  padding: 0 44px 38px 64px;
+  border-right: 1px solid var(--rule);
+}
+.h-corrected h2 {
+  border-top: 1px dashed var(--rule);
+  padding-top: 20px;
+}
+.h-corrected h2 {
+  font:
+    600 11px/1 Inter,
+    sans-serif;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--green);
+}
+.h-corrected p {
+  font:
+    400 17px/1.75 "Source Serif 4",
+    Georgia,
+    serif;
+  color: var(--ink-2);
+  margin: 12px 0 0;
+}
+
+.h-margin {
+  padding: 30px 24px;
+  background:
+    linear-gradient(90deg, rgba(0, 0, 0, 0.03), transparent 16px), var(--paper);
+}
+.h-spread > .h-margin {
+  grid-area: margin;
+}
+.h-margin ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 16px;
+}
+.h-note {
+  position: relative;
+  padding: 0 0 16px;
+  border-bottom: 1px solid var(--rule);
+}
+.h-note:last-child {
+  border-bottom: 0;
+}
+.h-note.is-linked::before {
+  content: "";
+  position: absolute;
+  left: -14px;
+  top: 2px;
+  bottom: 14px;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--pen);
+}
+.h-note-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.h-note-head s {
+  color: var(--ink-3);
+  text-decoration-color: var(--pen);
+  text-decoration-thickness: 1.5px;
+  font-family: "Source Serif 4", serif;
+  font-size: 16px;
+}
+.h-num {
+  display: inline-grid;
+  place-items: center;
+  width: 21px;
+  height: 21px;
+  border-radius: 50%;
+  border: 1.5px solid var(--pen);
+  color: var(--pen);
+  font:
+    700 11px/1 Inter,
+    sans-serif;
+  flex: none;
+  align-self: center;
+}
+.h-num-s {
+  border-color: var(--blue);
+  color: var(--blue);
+}
+.h-note p {
+  margin: 6px 0 8px;
+  font-size: 14px;
+  color: var(--ink-2);
+}
+
+/* Progress */
+.h-report {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 12px 32px 40px;
+}
+.h-report-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  border-bottom: 2px solid var(--ink);
+  padding-bottom: 16px;
+}
+.h-report-head h1 {
+  font-size: 46px;
+  line-height: 1;
+  margin-bottom: 8px;
+}
+.h-report-tools {
+  display: flex;
+  gap: 20px;
+  align-items: center;
+}
+.h-periods {
+  display: flex;
+  gap: 4px;
+}
+.h-periods button {
+  border: 0;
+  background: none;
+  padding: 4px 8px;
+  font-size: 14px;
+  color: var(--ink-2);
+}
+.h-periods button.is-on {
+  color: var(--ink);
+  font-weight: 600;
+  box-shadow: inset 0 -9px 0 rgba(var(--hl), 0.9);
+}
+.h-filter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--ink-3);
+}
+.h-filter select {
+  font: inherit;
+  font-size: 14px;
+  color: var(--ink);
+  border: 1px solid var(--rule);
+  background: var(--paper);
+  padding: 4px 8px;
+  border-radius: 4px;
+}
+.h-figures {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr 1fr 1fr;
+  border-bottom: 1px solid var(--rule);
+}
+.h-figure {
+  padding: 24px 20px 22px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.h-figure + .h-figure {
+  padding-left: 22px;
+  border-left: 1px solid var(--rule);
+}
+.h-figure b {
+  font:
+    600 46px/1 Fraunces,
+    serif;
+}
+.h-figure-main b {
+  font:
+    700 76px/0.8 Caveat,
+    cursive;
+  color: var(--pen);
+}
+.h-figure span {
+  color: var(--ink-2);
+  font-size: 14px;
+}
+.h-figure em {
+  font-style: normal;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+.h-chart-card {
+  padding: 28px 0 18px;
+  border-bottom: 1px solid var(--rule);
+}
+.h-chart-card h2,
+.h-two h2 {
+  font-size: 23px;
+}
+.h-chart-card > .h-hint,
+.h-two .h-hint {
+  margin: 4px 0 12px;
+}
+/* Graph paper behind the trend. */
+.h-graph {
+  background-color: var(--paper);
+  background-image:
+    linear-gradient(rgba(47, 93, 138, 0.08) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(47, 93, 138, 0.08) 1px, transparent 1px);
+  background-size: 16px 16px;
+  border: 1px solid var(--rule);
+  border-radius: 3px;
+  padding: 8px 6px 2px;
+}
+.v-h .lc {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.v-h .lc-grid {
+  stroke: #cfc4ad;
+  stroke-dasharray: 2 4;
+}
+.v-h .lc-tick {
+  fill: var(--ink-3);
+  font:
+    500 12px Inter,
+    sans-serif;
+}
+.v-h .lc-line {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+}
+.v-h .lc-area {
+  fill: rgba(var(--hl), 0.3);
+}
+.v-h .lc-dot {
+  fill: var(--paper);
+  stroke: var(--pen);
+  stroke-width: 2.2;
+}
+.v-h .lc-empty {
+  stroke: var(--ink-3);
+  stroke-width: 1.5;
+}
+.v-h .lc-bridge {
+  fill: none;
+  stroke: var(--ink-3);
+  stroke-width: 1.2;
+  stroke-dasharray: 1 5;
+  stroke-linecap: round;
+}
+.h-summary {
+  margin: 12px 0 0;
+  font:
+    400 16px/1.5 "Source Serif 4",
+    serif;
+  color: var(--ink-2);
+}
+.h-data {
+  margin-top: 10px;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.h-data summary {
+  cursor: pointer;
+  color: var(--blue);
+  font-weight: 600;
+  width: fit-content;
+}
+.h-data .data-table {
+  margin-top: 8px;
+  max-width: 760px;
+}
+.h-data caption {
+  font-weight: 600;
+  color: var(--ink);
+  padding-bottom: 6px;
+}
+.h-data th,
+.h-data td {
+  border-bottom: 1px solid var(--rule);
+  font-weight: 400;
+}
+.h-data thead th {
+  font-weight: 600;
+  color: var(--ink-3);
+}
+.h-multiples {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 18px 26px;
+}
+.h-multiples li {
+  border-top: 1.5px solid var(--ink);
+  padding-top: 8px;
+}
+.h-mult-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.h-mult-head b {
+  font:
+    600 15px/1.2 Fraunces,
+    serif;
+}
+.h-mult-head span {
+  font:
+    700 24px/1 Caveat,
+    cursive;
+  color: var(--pen);
+}
+.v-h .mb {
+  width: 100%;
+  height: 48px;
+  display: block;
+}
+.v-h .mb-bar {
+  fill: #5c5346;
+}
+.v-h .mb-bar.is-zero {
+  fill: none;
+}
+.v-h .mb-empty {
+  fill: #c9bea8;
+}
+.v-h .mb-base {
+  stroke: var(--rule);
+}
+.h-multiples p {
+  margin: 6px 0 0;
+  font-size: 12.5px;
+  color: var(--ink-3);
+}
+.h-two {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 48px;
+  padding-top: 26px;
+}
+.h-kindbars {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 12px;
+}
+.h-kindbars li {
+  display: grid;
+  grid-template-columns: 110px 1fr 40px;
+  grid-template-rows: auto auto;
+  column-gap: 12px;
+  align-items: center;
+  font-size: 14.5px;
+}
+.h-kind-name {
+  font-weight: 600;
+}
+.h-bar {
+  height: 16px;
+}
+.h-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 8px 3px 8px 3px;
+  background: linear-gradient(100deg, rgba(var(--hl), 1), rgba(var(--hl), 0.65));
+  box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.12);
+}
+.h-kindbars b {
+  text-align: right;
+  font:
+    600 18px Fraunces,
+    serif;
+}
+.h-kindbars em {
+  grid-column: 2 / 4;
+  font-style: normal;
+  font-size: 12.5px;
+  color: var(--ink-3);
+}
+.h-insights {
+  margin: 12px 0 0;
+  padding-left: 20px;
+  display: grid;
+  gap: 12px;
+  font:
+    400 17px/1.5 "Source Serif 4",
+    serif;
+}
+.h-insights .en {
+  font-size: 1em;
+}
+.h-ev {
+  font:
+    600 13px Inter,
+    sans-serif;
+  color: var(--pen);
+  white-space: nowrap;
+  text-underline-offset: 3px;
+}
+
+/* Academy home: a smaller spread of two pages */
+.h-notebook {
+  max-width: 1200px;
+  margin: 8px auto 40px;
+  padding: 0 32px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+.h-page {
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  padding: 36px 44px;
+  box-shadow: 0 22px 40px -30px rgba(60, 40, 10, 0.45);
+}
+.h-page-left {
+  border-radius: 6px 0 0 6px;
+  border-right: 0;
+  background:
+    linear-gradient(270deg, rgba(0, 0, 0, 0.06), transparent 28px), var(--paper);
+}
+.h-page-right {
+  border-radius: 0 6px 6px 0;
+  background:
+    linear-gradient(90deg, rgba(0, 0, 0, 0.06), transparent 28px), var(--paper);
+}
+.h-page h1 {
+  font-size: 34px;
+  margin-bottom: 6px;
+}
+.h-prompt-title {
+  margin: 14px 0 0;
+  font:
+    italic 600 22px/1.3 "Source Serif 4",
+    serif;
+}
+.h-prompt {
+  font:
+    400 19px/1.6 "Source Serif 4",
+    serif;
+  color: var(--ink-2);
+  margin: 6px 0 0;
+}
+.h-lines {
+  height: 112px;
+  margin: 18px 0 8px;
+  background: repeating-linear-gradient(transparent 0 27px, var(--line) 27px 28px);
+}
+.h-box {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  margin-top: 34px;
+  padding: 18px 20px;
+  border: 1.5px dashed var(--ink-3);
+  border-radius: 6px;
+}
+.h-box h2 {
+  font-size: 21px;
+}
+.h-box p {
+  margin: 4px 0 0;
+  color: var(--ink-2);
+}
+.h-patterns {
+  list-style: none;
+  padding: 0;
+  margin: 16px 0 0;
+}
+.h-patterns li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 12px;
+  padding: 13px 0;
+  border-bottom: 1px solid var(--rule);
+}
+.h-pattern-ex {
+  font:
+    400 18px/1.3 "Source Serif 4",
+    serif;
+}
+.h-pattern-ex s {
+  color: var(--ink-3);
+  text-decoration-color: var(--pen);
+  text-decoration-thickness: 1.5px;
+}
+.h-pattern-meta {
+  grid-column: 1;
+  font-size: 13px;
+  color: var(--ink-3);
+}
+.h-mastery {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  align-self: center;
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1.5px solid currentColor;
+  white-space: nowrap;
+}
+.h-m-ativo {
+  color: var(--pen);
+}
+.h-m-melhorando {
+  color: #7a4d00;
+}
+.h-m-dominado {
+  color: var(--green);
+}
+.h-mastery.is-fading {
+  border-style: dashed;
+}
+.h-more {
+  display: inline-block;
+  margin-top: 14px;
+  color: var(--pen);
+  font-weight: 600;
+  font-size: 14px;
+  text-underline-offset: 3px;
+}
+.h-toc {
+  list-style: none;
+  padding: 0;
+  margin: 4px 0 0;
+}
+.h-toc li {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 8px 0;
+  font:
+    400 18px/1.3 "Source Serif 4",
+    serif;
+}
+.h-toc a {
+  text-decoration: none;
+}
+.h-toc a:hover {
+  text-decoration: underline;
+}
+.h-toc i {
+  flex: 1;
+  border-bottom: 1.5px dotted var(--ink-3);
+  transform: translateY(-4px);
+}
+.h-toc em {
+  font:
+    400 13.5px Inter,
+    sans-serif;
+  color: var(--ink-3);
+  font-style: normal;
+}
+
+/* Exercise after an Attempt: a worksheet with the teacher's note in the margin */
+.h-worksheet {
+  max-width: 1200px;
+  margin: 8px auto 40px;
+  padding: 0 32px;
+}
+.h-ws {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  box-shadow: 0 22px 40px -28px rgba(60, 40, 10, 0.4);
+}
+.h-ws-main {
+  position: relative;
+  padding: 36px 48px 36px 72px;
+  border-right: 1px solid var(--rule);
+}
+.h-ws-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+}
+.h-ws-top .h-eyebrow {
+  margin: 0;
+}
+.h-ws-marks {
+  list-style: none;
+  display: flex;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+}
+.h-ws-marks li {
+  width: 24px;
+  height: 24px;
+  border: 1.5px solid var(--ink-3);
+  border-radius: 3px;
+  display: grid;
+  place-items: center;
+}
+.h-tick {
+  width: 20px;
+  height: 20px;
+}
+.h-tick path {
+  fill: none;
+  stroke: var(--green);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.h-tick-x path {
+  stroke: var(--pen);
+}
+.h-ws h1 {
+  margin-top: 26px;
+  font-size: 30px;
+}
+.h-ws-sentence {
+  margin: 34px 0 0;
+  font:
+    400 30px/64px "Source Serif 4",
+    serif;
+  background: repeating-linear-gradient(
+    to bottom,
+    transparent 0 63px,
+    var(--line) 63px 64px
+  );
+}
+.h-blank {
+  position: relative;
+  display: inline-block;
+  min-width: 96px;
+  text-align: center;
+  border-bottom: 2px solid var(--ink);
+  line-height: 1.2;
+  padding: 0 6px;
+}
+.h-student {
+  font:
+    700 40px/1 Caveat,
+    cursive;
+  color: var(--blue);
+  text-decoration: line-through;
+  text-decoration-color: var(--pen);
+  text-decoration-thickness: 3px;
+}
+.h-fix {
+  position: absolute;
+  left: 50%;
+  top: -30px;
+  transform: translateX(-10%) rotate(-6deg);
+  font-size: 42px !important;
+}
+.h-verdict {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 22px 0 0;
+  font-size: 16px;
+  color: var(--ink-2);
+}
+.h-verdict .h-tick {
+  width: 26px;
+  height: 26px;
+  flex: none;
+}
+.h-verdict b {
+  color: var(--ink);
+}
+.h-origin {
+  margin-top: 30px;
+  padding-top: 20px;
+  border-top: 1px dashed var(--rule);
+}
+.h-origin blockquote {
+  margin: 0;
+  font:
+    400 20px/1.7 "Source Serif 4",
+    serif;
+  color: var(--ink-2);
+}
+.h-origin .h-pen {
+  margin-left: 4px;
+}
+.h-ws-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 24px;
+  margin-top: 34px;
+  padding-top: 20px;
+  border-top: 1px solid var(--rule);
+}
+.h-full {
+  margin: 14px 0 0;
+  font:
+    400 17px/1.5 "Source Serif 4",
+    serif;
+  color: var(--ink-2);
+}
+.h-full .h-eyebrow {
+  margin-right: 8px;
+}
+.h-pattern-state p {
+  margin: 0;
+  font-size: 15px;
+}
+.h-pattern-state p + p {
+  margin-top: 6px;
+  max-width: 460px;
+}
+.h-pattern-state .h-eyebrow {
+  margin-right: 6px;
+}
+.h-ws-actions .h-hint {
+  white-space: nowrap;
+}
+.h-pattern-state s {
+  color: var(--ink-3);
+  text-decoration-color: var(--pen);
+}
+.h-pattern-state .h-mastery {
+  display: inline-block;
+  padding: 1px 9px;
+}
+.h-ws-actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.h-ws-margin h2 {
+  margin-bottom: 14px;
+}
+.h-why {
+  margin: 0 0 14px;
+  font:
+    400 17px/1.6 "Source Serif 4",
+    serif;
+  color: var(--ink-2);
+}
+.h-why .en {
+  font-size: 1em;
+  color: var(--pen);
+}
+
+/* Phones: one column, the margin's notes move under the page. */
+@media (max-width: 720px) {
+  .v-h {
+    font-size: 15px;
+  }
+  .h-top {
+    position: relative;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 18px 16px 10px;
+  }
+  .h-nav {
+    flex: 1 0 100%;
+    gap: 20px;
+    font-size: 14.5px;
+  }
+  .h-nav .h-nav-end {
+    position: absolute;
+    top: 22px;
+    right: 16px;
+    font-size: 13.5px;
+  }
+  .h-desk,
+  .h-report,
+  .h-notebook,
+  .h-worksheet {
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+  .h-compose {
+    padding: 14px 14px 12px;
+  }
+  .h-kinds {
+    width: 100%;
+  }
+  .h-kinds-label {
+    display: none;
+  }
+  .h-kinds button {
+    padding: 6px 9px;
+    font-size: 13.5px;
+  }
+  .h-compose-row {
+    flex-wrap: wrap;
+  }
+  .h-check {
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
+  .h-spread,
+  .h-ws {
+    grid-template-columns: 1fr;
+  }
+  .h-spread {
+    grid-template-rows: none;
+    grid-template-areas:
+      "sheet"
+      "margin"
+      "corr";
+  }
+  .h-sheet {
+    padding: 22px 16px 26px 34px;
+    border-right: 0;
+    border-bottom: 1px solid var(--rule);
+  }
+  .h-corrected {
+    padding: 0 16px 26px 34px;
+    border-right: 0;
+  }
+  .h-sheet::before,
+  .h-corrected::before,
+  .h-ws-main::before {
+    left: 20px;
+  }
+  .h-sheet-head {
+    gap: 10px;
+  }
+  .h-sheet-head h1 {
+    font-size: 23px;
+  }
+  .h-grade {
+    width: 84px;
+    height: 84px;
+  }
+  .h-grade b {
+    font-size: 36px;
+  }
+  .h-grade span {
+    font-size: 17px;
+  }
+  .h-bands {
+    gap: 2px 12px;
+    font-size: 12px;
+  }
+  .h-text {
+    font-size: 18px;
+    line-height: 32px;
+    background: repeating-linear-gradient(
+      to bottom,
+      transparent 0 31px,
+      var(--line) 31px 32px
+    );
+  }
+  .h-corrected p {
+    font-size: 16px;
+  }
+  .h-margin {
+    padding: 22px 16px 22px 34px;
+  }
+  .h-note.is-linked::before {
+    left: -12px;
+  }
+  .h-notebook {
+    grid-template-columns: 1fr;
+  }
+  .h-page {
+    padding: 26px 18px;
+    border-radius: 6px !important;
+    border-right: 1px solid var(--rule) !important;
+  }
+  .h-ws-main {
+    padding: 24px 16px 24px 34px;
+    border-right: 0;
+  }
+  .h-ws-top,
+  .h-ws-foot,
+  .h-box {
+    flex-wrap: wrap;
+  }
+  .h-ws-sentence {
+    font-size: 23px;
+    line-height: 52px;
+    background: repeating-linear-gradient(
+      to bottom,
+      transparent 0 51px,
+      var(--line) 51px 52px
+    );
+  }
+  .h-ws-margin {
+    padding: 22px 16px 22px 34px;
+  }
+}
+
+/* ---- Wide layout (layout=wide, 1100 px and up): an open spiral notebook on the desk. The
+   left page holds the Learner's writing, the right page the corrections. ---- */
+.l-wide.v-h {
+  padding-bottom: 28px;
+}
+.l-wide .h-top {
+  max-width: 1760px;
+  padding: 18px 56px 14px;
+}
+.hw-spread {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 46px minmax(0, 1fr);
+  max-width: 1760px;
+  min-height: calc(100vh - 96px);
+  margin: 0 auto;
+  padding: 0 28px;
+}
+.hw-page {
+  position: relative;
+  padding: 30px 46px 30px 72px;
+  background: var(--paper);
+  box-shadow:
+    0 1px 0 rgba(0, 0, 0, 0.04),
+    0 26px 50px -34px rgba(60, 40, 10, 0.5);
+}
+.hw-left {
+  border-radius: 10px 2px 2px 10px;
+  background:
+    linear-gradient(270deg, rgba(60, 40, 10, 0.1), transparent 48px), var(--paper);
+}
+.hw-left::before {
+  content: "";
+  position: absolute;
+  left: 46px;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--margin-red);
+}
+.hw-right {
+  padding: 30px 46px 30px 58px;
+  border-radius: 2px 10px 10px 2px;
+  background:
+    linear-gradient(90deg, rgba(60, 40, 10, 0.1), transparent 48px), var(--paper);
+}
+/* The spiral: punched holes on both pages, and wire loops across the gap between them. */
+.hw-left::after,
+.hw-right::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 16px;
+  background: radial-gradient(circle at 50% 50%, #3d362c 0 4.6px, transparent 5.2px) 0 0 /
+    16px 30px repeat-y;
+}
+.hw-left::after {
+  right: 6px;
+}
+.hw-right::after {
+  left: 6px;
+}
+.hw-spiral {
+  margin: 0 -14px;
+  position: relative;
+  z-index: 1;
+  background: radial-gradient(
+      ellipse 31px 6px at 50% 50%,
+      transparent 52%,
+      #5b5348 58%,
+      #d4ccbb 68%,
+      #8c8373 80%,
+      transparent 86%
+    )
+    0 0 / 74px 30px repeat-y;
+}
+.hw-page > h1 {
+  margin: 2px 0 4px;
+  font-size: clamp(28px, 2.1vw, 40px);
+  line-height: 1.12;
+}
+.hw-h {
+  margin: 2px 0 8px;
+  font-size: clamp(30px, 2.2vw, 42px);
+  line-height: 1;
+}
+.hw-h2 {
+  font:
+    600 22px/1.2 Fraunces,
+    Georgia,
+    serif;
+}
+.hw-text {
+  margin-top: 18px;
+  font-size: clamp(19px, 1.32vw, 25px);
+  line-height: 1.85em;
+  background: repeating-linear-gradient(
+    to bottom,
+    transparent 0 calc(1.85em - 1px),
+    var(--line) calc(1.85em - 1px) 1.85em
+  );
+}
+/* The left page is a column: the text, then the next text on the page's remaining lines. */
+.hw-left {
+  display: flex;
+  flex-direction: column;
+}
+.hw-compose {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: 1px dashed var(--rule);
+}
+.hw-compose .h-input {
+  flex: 1;
+  min-height: 64px;
+}
+.hw-right-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 20px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--rule);
+}
+.hw-right-head .h-bands {
+  display: grid;
+  grid-template-columns: repeat(2, max-content);
+  gap: 2px 22px;
+  margin-top: 2px;
+}
+.hw-right-head .h-grade {
+  width: 104px;
+  height: 104px;
+  margin: -8px -4px 0 0;
+}
+.hw-notes {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 12px 32px;
+  margin: 14px 0 0;
+  padding: 0;
+}
+.hw-notes .h-note {
+  padding-bottom: 12px;
+}
+.hw-notes .h-note:last-child {
+  border-bottom: 1px solid var(--rule);
+}
+.hw-notes .h-note p {
+  margin: 4px 0 6px;
+}
+.hw-notes .h-tags span {
+  padding: 1px 7px;
+}
+.hw-corrected {
+  margin-top: 14px;
+}
+.hw-corrected h2 {
+  font:
+    600 11px/1 Inter,
+    sans-serif;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--green);
+}
+.hw-corrected p {
+  margin: 8px 0 0;
+  font:
+    400 15.5px/1.6 "Source Serif 4",
+    Georgia,
+    serif;
+  color: var(--ink-2);
+}
+
+/* Progress: the trend and the Text Kinds on the left page, the categories on the right page. */
+.hw-report-head {
+  padding-bottom: 14px;
+  border-bottom: 2px solid var(--ink);
+}
+.hw-report-head h1 {
+  margin: 0 0 6px;
+  font-size: 44px;
+  line-height: 1;
+}
+.hw-tools {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  margin-top: 12px;
+}
+.hw-tools .h-filter {
+  white-space: nowrap;
+}
+/* Four figures in a two-by-two grid, the primary measure first. */
+.hw-report .h-figures {
+  grid-template-columns: 1fr 1fr;
+}
+.hw-report .h-figure {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 12px;
+  padding: 14px 16px 14px 0;
+}
+.hw-report .h-figure:nth-child(odd) {
+  padding-left: 0;
+  border-left: 0;
+}
+.hw-report .h-figure:nth-child(even) {
+  padding-left: 18px;
+  border-left: 1px solid var(--rule);
+}
+.hw-report .h-figure:nth-child(-n + 2) {
+  border-bottom: 1px solid var(--rule);
+}
+.hw-report .h-figure em {
+  flex-basis: 100%;
+}
+.hw-report .h-figure b {
+  font-size: 38px;
+}
+.hw-report .h-figure-main b {
+  font-size: 56px;
+}
+/* One row per Text Kind: name, bar, rate, then the count of Evaluations. */
+.hw-kindbars {
+  gap: 8px;
+}
+.hw-kindbars li {
+  grid-template-columns: 96px 1fr 38px max-content;
+  grid-template-rows: auto;
+}
+.hw-kindbars em {
+  grid-column: auto;
+  margin: 0;
+}
+.hw-insights {
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid var(--rule);
+}
+.hw-chart {
+  padding-top: 20px;
+}
+.hw-chart > .h-hint,
+.hw-right > .h-hint,
+.hw-two .h-hint {
+  margin: 4px 0 12px;
+}
+.hw-multiples {
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px 30px;
+}
+.hw-multiples li {
+  padding-top: 6px;
+}
+.hw-multiples .h-mult-head {
+  margin-bottom: 2px;
+}
+.v-h .hw-multiples .mb {
+  height: 38px;
+}
+.hw-multiples p {
+  margin-top: 4px;
+}
+.hw-two {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 32px;
+  margin-top: 22px;
+  padding-top: 20px;
+  border-top: 1px solid var(--rule);
+}
+.hw-two .h-kindbars {
+  margin-top: 14px;
+}
+.hw-two .h-kindbars li {
+  grid-template-columns: 92px 1fr 34px;
+  column-gap: 10px;
+}
+.hw-two .h-insights {
+  font-size: 15.5px;
+}
+
+/* Academy home: write today's challenge on the left page, with the patterns to watch beside it. */
+.hw-answer {
+  flex: 1;
+  min-height: 224px;
+  margin-top: 16px;
+  font-size: 19px;
+  line-height: 32px;
+}
+.hw-box {
+  margin-top: 0;
+}
+.hw-patterns {
+  margin-top: 14px;
+}
+
+/* Exercise: the worksheet on the left page, the teacher's notes on the right page. */
+.hw-ws .h-ws-top {
+  flex-wrap: wrap;
+  gap: 10px 20px;
+  margin-bottom: 18px;
+}
+.hw-ws .h-ws-sentence {
+  font-size: clamp(28px, 2.2vw, 38px);
+  line-height: 2.2em;
+  background: repeating-linear-gradient(
+    to bottom,
+    transparent 0 calc(2.2em - 1px),
+    var(--line) calc(2.2em - 1px) 2.2em
+  );
+}
+.hw-ws-foot {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 16px;
+  margin-top: 28px;
+  padding-top: 18px;
+  border-top: 1px solid var(--rule);
+}
+.hw-right .h-why {
+  font-size: 18px;
+}
+.hw-cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 30px;
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px dashed var(--rule);
+}
+.hw-cols .h-pattern-ex {
+  margin: 4px 0 0;
+}
+.hw-right > .hw-h {
+  margin-bottom: 14px;
+}
+.hw-steps {
+  list-style: none;
+  display: flex;
+  gap: 26px;
+  margin: 12px 0 10px;
+  padding: 0;
+}
+.hw-steps li {
+  position: relative;
+  padding: 4px 6px;
+  font-size: 13.5px;
+  color: var(--ink-2);
+}
+.hw-steps li + li::before {
+  content: "→";
+  position: absolute;
+  left: -19px;
+  color: var(--ink-3);
+}
+.hw-steps li.is-on {
+  color: var(--pen);
+  font-weight: 700;
+}
+.hw-steps li.is-on::after {
+  content: "";
+  position: absolute;
+  inset: -2px -3px;
+  border: 2px solid var(--pen);
+  border-radius: 48% 52% 44% 56% / 60% 46% 54% 40%;
+  transform: rotate(-3deg);
+}
+.hw-occ {
+  list-style: none;
+  display: grid;
+  gap: 10px;
+  margin: 10px 0 0;
+  padding: 0;
+}
+.hw-occ li {
+  display: grid;
+  gap: 1px;
+}
+.hw-occ span {
+  font:
+    italic 400 17px/1.3 "Source Serif 4",
+    Georgia,
+    serif;
+}
+.hw-occ em {
+  font-style: normal;
+  font-size: 12.5px;
+  color: var(--ink-3);
+}
+.hw-round {
+  list-style: none;
+  columns: 2;
+  column-gap: 30px;
+  margin: 8px 0 0;
+  padding: 0;
+}
+.hw-round li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--rule);
+  font-size: 14.5px;
+  break-inside: avoid;
+}
+.hw-round li span {
+  width: 14px;
+  font:
+    700 11px Inter,
+    sans-serif;
+  color: var(--ink-3);
+}
+.hw-round li .h-tick {
+  width: 18px;
+  height: 18px;
+  margin-left: auto;
+}
+.hw-round li.is-on {
+  font-weight: 600;
+}
+
+/* ======================================================================================
+   Round 3 (2026-12-01): what F changes in A. Everything above is A's copy, renamed.
+   ====================================================================================== */
+
+/* The serif marks headings and English only (the Learner's text, the corrections, the
+   practice); the interface, in Portuguese, is sans. */
+.h-figure b {
+  font:
+    600 40px/1 Inter,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+.h-figure-main b {
+  font:
+    700 76px/0.8 Caveat,
+    cursive;
+  letter-spacing: 0;
+}
+.h-summary {
+  font:
+    400 14.5px/1.55 Inter,
+    sans-serif;
+}
+.h-kindbars b {
+  font:
+    600 15px Inter,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.h-insights {
+  font:
+    400 15px/1.55 Inter,
+    sans-serif;
+}
+.h-toc li {
+  font:
+    500 15.5px/1.3 Inter,
+    sans-serif;
+}
+.h-why {
+  font:
+    400 15.5px/1.6 Inter,
+    sans-serif;
+}
+
+/* A thin stitched binding instead of the spiral: no punched holes, and the pages meet at a
+   narrow fold sewn with a red thread. */
+.hw-spread {
+  grid-template-columns: minmax(0, 1fr) 16px minmax(0, 1fr);
+}
+.hw-left::after,
+.hw-right::after {
+  content: none;
+}
+.hw-left {
+  border-radius: 10px 0 0 10px;
+  background:
+    linear-gradient(270deg, rgba(60, 40, 10, 0.09), transparent 36px), var(--paper);
+}
+.hw-right {
+  padding-left: 46px;
+  border-radius: 0 10px 10px 0;
+  background:
+    linear-gradient(90deg, rgba(60, 40, 10, 0.09), transparent 36px), var(--paper);
+}
+.hw-binding {
+  position: relative;
+  background:
+    linear-gradient(
+      90deg,
+      rgba(60, 40, 10, 0.16),
+      rgba(60, 40, 10, 0.03) 50%,
+      rgba(60, 40, 10, 0.16)
+    ),
+    var(--paper);
+  box-shadow: 0 26px 50px -34px rgba(60, 40, 10, 0.5);
+}
+.hw-binding::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 22px;
+  bottom: 22px;
+  width: 2px;
+  margin-left: -1px;
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(184, 55, 10, 0.55) 0 10px,
+    transparent 10px 22px
+  );
+}
+
+/* A pattern to review: how often it came back, written in pen, where A had the Mastery Level. */
+.h-count {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  align-self: center;
+  font:
+    700 30px/1 Caveat,
+    cursive;
+  color: var(--pen);
+}
+
+/* D's category-by-day table on graph paper. */
+.h-heat-paper {
+  margin-top: 4px;
+  overflow-x: auto;
+  padding: 10px 10px 8px;
+  border: 1px solid var(--rule);
+  border-radius: 3px;
+  background-color: var(--paper);
+  background-image:
+    linear-gradient(rgba(47, 93, 138, 0.08) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(47, 93, 138, 0.08) 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+.h-heat {
+  width: 100%;
+  min-width: 560px;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font:
+    500 12px/1 Inter,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.h-heat th:first-child {
+  width: 158px;
+}
+.h-heat .h-heat-total {
+  width: 46px;
+}
+.h-heat thead th {
+  padding: 0 0 6px;
+  font-size: 10.5px;
+  font-weight: 500;
+  color: var(--ink-3);
+  text-align: center;
+}
+.h-heat thead th:first-child {
+  text-align: left;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.h-heat thead th.is-today {
+  color: var(--pen);
+  font-weight: 700;
+}
+.h-heat tbody th {
+  padding: 0 10px 0 0;
+  text-align: left;
+  font:
+    500 13px/1.2 Inter,
+    sans-serif;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.h-heat td {
+  height: 26px;
+  padding: 0;
+  text-align: center;
+  color: var(--ink);
+  border: 1px solid rgba(47, 93, 138, 0.2);
+  background: rgba(var(--hl), calc(var(--a, 0) * 0.95));
+}
+.h-heat td.is-zero {
+  color: var(--ink-3);
+  background: transparent;
+}
+.h-heat td.is-gap {
+  background: repeating-linear-gradient(
+    45deg,
+    rgba(79, 72, 62, 0.32) 0 1px,
+    transparent 1px 5px
+  );
+}
+.h-heat .h-heat-total {
+  border: 0;
+  background: none;
+  text-align: right;
+  font-weight: 700;
+  padding-left: 6px;
+}
+.h-heat-paper + .h-summary {
+  margin-top: 10px;
+}
+.hw-report .h-heat th:first-child {
+  width: 146px;
+}
+.hw-report .h-heat .h-heat-total {
+  width: 34px;
+}
+.hw-report .h-heat thead th {
+  font-size: 9.5px;
+  letter-spacing: -0.02em;
+}
+.hw-report .h-heat tbody th {
+  font-size: 12px;
+}
+.hw-report .h-heat td {
+  height: 24px;
+  font-size: 11px;
+}
+.hw-heat > .h-hint {
+  margin: 4px 0 12px;
+}
+
+/* C's feedback after an Attempt, as a teacher's note on the worksheet. */
+.h-feedback {
+  margin-top: 30px;
+  padding: 18px 22px 18px 20px;
+  border: 1.5px solid rgba(184, 55, 10, 0.35);
+  border-radius: 6px;
+  background: #fdf3ec;
+}
+.h-fb-head {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+.h-fb-head .h-tick {
+  width: 30px;
+  height: 30px;
+  flex: none;
+  margin-top: 2px;
+}
+.h-fb-head h2 {
+  font:
+    600 23px/1.25 Fraunces,
+    Georgia,
+    serif;
+}
+.h-fb-head h2 .h-pen {
+  font-size: 1.45em;
+}
+.h-feedback .h-full {
+  margin: 6px 0 0;
+}
+.h-full b {
+  color: var(--ink);
+  background: rgba(var(--hl), 0.6);
+  padding: 0 0.15em;
+  border-radius: 0.3em;
+}
+.h-fb-note {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px dashed rgba(184, 55, 10, 0.35);
+}
+.h-fb-note .h-why {
+  margin: 0 0 10px;
+}
+.h-pattern .h-pattern-ex {
+  margin: 4px 0 2px;
+}
+/* The margin of the default layout: the Learner's sentence, the pattern, where it appeared. */
+.h-ws-margin .h-origin {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+.h-ws-margin .h-origin blockquote {
+  font-size: 17px;
+}
+.h-ws-margin > section + section {
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px dashed var(--rule);
+}
+.hw-right .h-origin {
+  margin-top: 16px;
+  padding-top: 16px;
+}
+
+@media (max-width: 720px) {
+  .h-feedback {
+    padding: 14px;
+  }
+  .h-fb-head h2 {
+    font-size: 20px;
+  }
+}
+
+/* ======================================================================================
+   Round 4 (2026-12-02): what H changes in F. Everything above is F's copy, renamed.
+   ====================================================================================== */
+
+/* G's mark on F's ruled paper: the lines open up so the pen can write each correction between
+   them, right above its error, and the type sits on its ruled line as handwriting does. */
+.h-text {
+  margin-top: 30px;
+  line-height: 2.6em;
+  background: repeating-linear-gradient(
+    to bottom,
+    transparent 0 calc(1.68em - 1px),
+    var(--line) calc(1.68em - 1px) 1.68em,
+    transparent 1.68em 2.6em
+  );
+}
+.h-text .h-hl {
+  position: relative;
+  white-space: nowrap;
+}
+.h-over {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 0.02em);
+  color: var(--pen);
+  font:
+    700 1.12em/1 Caveat,
+    cursive;
+  white-space: nowrap;
+  transform: translateX(-50%) rotate(-3deg);
+  pointer-events: none;
+}
+
+/* Novo texto first: a strip of paper above the open notebook, with one ruled line to paste on. */
+.hw-desk {
+  max-width: 1760px;
+  margin: 0 auto;
+  padding: 0 28px;
+}
+.hw-compose {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 18px;
+  margin: 0 0 14px;
+  padding: 10px 14px 10px 24px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--paper);
+  box-shadow:
+    0 1px 0 rgba(0, 0, 0, 0.04),
+    0 16px 30px -26px rgba(60, 40, 10, 0.55);
+}
+.hw-compose .h-eyebrow {
+  margin: 0;
+  white-space: nowrap;
+}
+.hw-compose .h-kinds {
+  flex-wrap: nowrap;
+}
+.hw-compose .h-kinds-label {
+  display: none;
+}
+.hw-compose .h-input {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  height: 36px;
+  margin: 0;
+  resize: none;
+  overflow: hidden;
+  font-size: 17px;
+  line-height: 35px;
+  background: linear-gradient(transparent calc(100% - 1px), var(--line) calc(100% - 1px));
+}
+.hw-compose .h-check {
+  white-space: nowrap;
+}
+.hw-desk > .hw-spread {
+  padding: 0;
+  min-height: calc(100vh - 160px);
+}
+
+/* Progress: one wide sheet with F's red margin line, laid out as G does. */
+.hw-sheet {
+  position: relative;
+  width: calc(100% - 56px);
+  max-width: 1704px;
+  margin: 0 auto;
+  padding: 30px 46px 34px 72px;
+  border-radius: 10px;
+  background: var(--paper);
+  box-shadow:
+    0 1px 0 rgba(0, 0, 0, 0.04),
+    0 26px 50px -34px rgba(60, 40, 10, 0.5);
+}
+.hw-sheet::before {
+  content: "";
+  position: absolute;
+  left: 46px;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--margin-red);
+}
+.hw-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr);
+  gap: 48px;
+  padding-top: 24px;
+}
+.hw-row .h-hint {
+  margin: 4px 0 12px;
+}
+.hw-kinds .h-kindbars {
+  margin-top: 8px;
+}
+.hw-heat {
+  margin-top: 26px;
+  padding-top: 22px;
+  border-top: 1px solid var(--rule);
+}
+.hw-sheet .h-heat thead th {
+  font-size: 11px;
+}
+.hw-sheet .h-heat td {
+  height: 30px;
+  font-size: 12.5px;
+}
+.hw-sheet .h-insights {
+  margin-top: 8px;
+}
