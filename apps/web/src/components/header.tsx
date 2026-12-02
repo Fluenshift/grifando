@@ -1,32 +1,36 @@
-// Ported from PE apps/web/src/components/header.tsx (5e831bb). Setup & privacy speaks for the
-// local profile only; in the hosted profile the "Key settings" and "Privacy" links of Grifando's
-// site footer (src/components/layout/SiteFooter.tsx, 74dbb9f) take its place (docs/adr/0036).
+// The application shell's header in Caderno grifado (docs/adr/0054): the wordmark under the
+// highlighter and the navigation in Portuguese (docs/adr/0048). Configurações opens the
+// profile's settings page, Setup & privacy locally and the key settings when hosted, until one
+// settings area replaces them (docs/adr/0046, #407); the hosted profile keeps its privacy page
+// beside it until then (docs/adr/0036).
 import type { DeployProfile } from "@grifando/contract";
 import { Link, useRouteContext } from "@tanstack/react-router";
 
 const PRODUCT_LINKS = [
-  { exact: true, label: "Writing Desk", to: "/" },
-  { exact: false, label: "History", to: "/evaluations" },
-  { exact: true, label: "Progress", to: "/progress" },
-  { exact: false, label: "Academy", to: "/academy" },
+  { exact: true, label: "Escrever", to: "/" },
+  { exact: false, label: "Histórico", to: "/evaluations" },
+  { exact: true, label: "Progresso", to: "/progress" },
+  { exact: false, label: "Treino", to: "/academy" },
 ] as const;
 
 const LOCAL_LINKS = [
-  { exact: true, label: "Setup & privacy", to: "/setup" },
+  { exact: true, label: "Configurações", to: "/setup" },
 ] as const;
 
 const HOSTED_LINKS = [
-  { exact: true, label: "Key settings", to: "/settings" },
-  { exact: true, label: "Privacy", to: "/privacy" },
+  { exact: true, label: "Configurações", to: "/settings" },
+  { exact: true, label: "Privacidade", to: "/privacy" },
 ] as const;
 
-const linksOf = (deployProfile: DeployProfile) => [
-  ...PRODUCT_LINKS,
-  ...(deployProfile === "hosted" ? HOSTED_LINKS : LOCAL_LINKS),
-];
+const profileLinksOf = (deployProfile: DeployProfile) =>
+  deployProfile === "hosted" ? HOSTED_LINKS : LOCAL_LINKS;
+
+// The current page's link is underlined in the red pen; the others take the highlighter on hover.
+const LINK_CLASS =
+  "text-ink-2 hover:border-highlighter hover:text-ink data-[status=active]:border-pen data-[status=active]:text-ink border-b-2 border-transparent py-1 whitespace-nowrap no-underline data-[status=active]:font-semibold";
 
 const Header = () => {
-  const links = linksOf(
+  const profileLinks = profileLinksOf(
     useRouteContext({
       from: "__root__",
       select: (context) => context.deployProfile,
@@ -34,30 +38,38 @@ const Header = () => {
   );
 
   return (
-    <header className="bg-background/95 border-b">
-      <div className="mx-auto flex w-full max-w-[88rem] flex-wrap items-center gap-x-8 gap-y-3 px-4 py-4 sm:px-6">
-        <Link className="text-base font-semibold tracking-tight" to="/">
-          Grifando
-        </Link>
-        <nav
-          aria-label="Primary navigation"
-          className="grid w-full grid-cols-2 gap-1 text-sm sm:flex sm:w-auto sm:items-center"
-        >
-          {links.map(({ exact, label, to }) => (
-            <Link
-              activeOptions={{ exact }}
-              activeProps={{
-                className: "bg-muted text-foreground",
-              }}
-              className="text-muted-foreground hover:bg-muted/70 hover:text-foreground rounded-md px-3 py-2 text-center font-medium"
-              key={to}
-              to={to}
-            >
-              {label}
-            </Link>
-          ))}
-        </nav>
-      </div>
+    <header className="mx-auto flex w-full max-w-[1760px] flex-wrap items-center gap-x-10 gap-y-3 px-4 pt-5 pb-4 sm:px-8 lg:px-14">
+      <Link
+        className="font-display text-ink text-[27px] leading-none font-bold tracking-[-0.02em] italic no-underline"
+        to="/"
+      >
+        <span className="highlighter-stroke px-[5px]">Grifando</span>
+      </Link>
+      <nav
+        aria-label="Navegação principal"
+        className="flex flex-1 flex-wrap items-center gap-x-6 gap-y-2 text-[14.5px]"
+      >
+        {PRODUCT_LINKS.map(({ exact, label, to }) => (
+          <Link
+            activeOptions={{ exact }}
+            className={LINK_CLASS}
+            key={to}
+            to={to}
+          >
+            {label}
+          </Link>
+        ))}
+        {profileLinks.map(({ exact, label, to }, index) => (
+          <Link
+            activeOptions={{ exact }}
+            className={`${LINK_CLASS}${index === 0 ? " sm:ml-auto" : ""}`}
+            key={to}
+            to={to}
+          >
+            {label}
+          </Link>
+        ))}
+      </nav>
     </header>
   );
 };

@@ -148,10 +148,10 @@ describe("/academy", () => {
       within(page).getByRole("link", { name: "Go to exercises" })
     ).toHaveAttribute("href", "/exercises");
     const navigation = screen.getByRole("navigation", {
-      name: "Primary navigation",
+      name: "Navegação principal",
     });
     expect(
-      within(navigation).getByRole("link", { name: "Academy" })
+      within(navigation).getByRole("link", { name: "Treino" })
     ).toHaveAttribute("href", "/academy");
   });
 

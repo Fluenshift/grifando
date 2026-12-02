@@ -1,9 +1,9 @@
 /*
- * The visual system of the whole product (docs/adr/0009): Grifando's "Warm cream editorial"
- * palette, shapes and type scale, from Grifando's src/app/globals.css (74dbb9f), over the
- * shadcn token names PE's components use. One light theme; depth comes from surface tone,
- * never from shadows, and violet marks only focus and mistakes. The faces fall back to system
- * fonts until bundled fonts are listed in docs/product/ASSET-LICENSES.md.
+ * The visual system of the whole product, Caderno grifado (docs/adr/0054): a notebook on a desk
+ * that a teacher corrects. Its colors sit under the shadcn token names the components use, and
+ * the older names (linen, stone, iron, smoke, violet) point at the nearest of them until every
+ * screen is rebuilt. One light theme. The faces are bundled by apps/web/src/index.css and listed
+ * in docs/product/ASSET-LICENSES.md.
  */
 @import "tailwindcss";
 @source "../../../../apps/**/*.{ts,tsx}";
@@ -18,7 +18,22 @@
   --font-sans: var(--font-family-sans);
   --font-mono: var(--font-family-mono);
   --font-serif: var(--font-family-serif);
-  --font-heading: var(--font-family-sans);
+  --font-display: var(--font-family-display);
+  --font-pen: var(--font-family-pen);
+  --font-heading: var(--font-family-display);
+  --color-desk: var(--desk);
+  --color-paper: var(--paper);
+  --color-paper-2: var(--paper-2);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-rule: var(--rule);
+  --color-ruled-line: var(--ruled-line);
+  --color-margin-red: var(--margin-red);
+  --color-highlighter: var(--highlighter);
+  --color-pen: var(--pen);
+  --color-pen-blue: var(--pen-blue);
+  --color-pen-green: var(--pen-green);
   --color-violet: var(--violet);
   --color-linen: var(--linen);
   --color-stone: var(--stone);
@@ -42,11 +57,11 @@
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
-  /* Shapes: pill (buttons, tabs, badges, chips), card (cards, sheets, panels, dialogs) and
-     field (inputs, textareas, selects); the stock scale maps onto them. */
+  /* Shapes: pill (tags), card (pages, sheets, dialogs) and field (inputs, buttons, selects);
+     the stock scale maps onto them. */
   --radius-pill: 9999px;
-  --radius-card: 16px;
-  --radius-field: 12px;
+  --radius-card: 10px;
+  --radius-field: 4px;
   --radius-sm: var(--radius-field);
   --radius-md: var(--radius-field);
   --radius-lg: var(--radius-card);
@@ -60,32 +75,49 @@
   --font-family-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
   --font-family-serif: "Source Serif 4", ui-serif, Georgia, serif;
   --font-family-mono: "JetBrains Mono", ui-monospace, monospace;
-  --background: #faf9f6; /* canvas cream */
-  --foreground: #111111; /* ink */
-  --card: #ffffff;
-  --card-foreground: #111111;
-  --popover: #ffffff;
-  --popover-foreground: #111111;
-  --primary: #000000;
-  --primary-foreground: #ffffff;
-  --secondary: #f1eee9; /* linen */
-  --secondary-foreground: #111111;
-  --muted: #f1eee9;
-  --muted-foreground: #585858; /* graphite */
-  --accent: #f1eee9;
-  --accent-foreground: #111111;
-  --linen: #f1eee9;
-  --stone: #d3cec6;
-  --iron: #414141;
-  --smoke: #767676; /* darkened for 4.5:1 placeholders */
-  --destructive: #b3261e;
-  --success: #3f6a35;
-  --success-foreground: #ffffff;
-  --border: #dedbd6; /* hairline */
-  --input: #dedbd6;
-  --ring: #0007cb;
-  --violet: #0007cb;
-  --radius: 12px;
+  --font-family-display: "Fraunces", Georgia, serif;
+  --font-family-pen: "Caveat", cursive;
+  /* Caderno grifado's colors (docs/adr/0054, decision 5). */
+  --desk: #efe8da;
+  --paper: #fdfbf6;
+  --paper-2: #f5efe3;
+  --ink: #1e1b16;
+  --ink-2: #4f483e;
+  --ink-3: #675f53;
+  --rule: #e2d8c4;
+  --ruled-line: #c9d8ea;
+  --margin-red: rgba(200, 60, 50, 0.42);
+  --highlighter: rgb(255, 222, 74);
+  --pen: #b8370a;
+  --pen-blue: #1f4e8c;
+  --pen-green: #2f6b3f;
+  /* The components' tokens, drawn from them. */
+  --background: var(--desk);
+  --foreground: var(--ink);
+  --card: var(--paper);
+  --card-foreground: var(--ink);
+  --popover: var(--paper);
+  --popover-foreground: var(--ink);
+  --primary: var(--ink);
+  --primary-foreground: var(--paper);
+  --secondary: var(--paper-2);
+  --secondary-foreground: var(--ink);
+  --muted: var(--paper-2);
+  --muted-foreground: var(--ink-3);
+  --accent: var(--paper-2);
+  --accent-foreground: var(--ink);
+  --linen: var(--paper-2);
+  --stone: #d6cab3;
+  --iron: var(--ink-2);
+  --smoke: var(--ink-3);
+  --destructive: #a12a12;
+  --success: var(--pen-green);
+  --success-foreground: var(--paper);
+  --border: var(--rule);
+  --input: var(--rule);
+  --ring: var(--pen-blue);
+  --violet: var(--pen);
+  --radius: 4px;
 }
 
 @layer base {
@@ -98,19 +130,25 @@
     -webkit-font-smoothing: antialiased;
     scrollbar-color: var(--stone) transparent;
   }
+  /* The desk, lit from the top left. */
   body {
     @apply bg-background text-foreground;
-    font-size: 16px;
-    line-height: 1.5;
-    letter-spacing: -0.01em;
+    background-image: radial-gradient(
+      circle at 15% -10%,
+      rgb(255 255 255 / 0.75),
+      transparent 45%
+    );
+    font-size: 15px;
+    line-height: 1.55;
   }
   ::selection {
-    background: var(--stone);
-    color: var(--foreground);
+    background: color-mix(in srgb, var(--highlighter) 60%, transparent);
+    color: var(--ink);
   }
   :focus-visible {
-    outline: 2px solid var(--violet);
-    outline-offset: 2px;
+    outline: 2.5px solid var(--pen-blue);
+    outline-offset: 3px;
+    border-radius: 3px;
   }
   a {
     text-underline-offset: 3px;
@@ -118,25 +156,28 @@
   }
 }
 
-/* Type scale: light display weights with tight tracking. */
+/* Type scale: the headings in Fraunces. */
 @utility text-display {
-  font-size: clamp(2.5rem, 5vw, 3.375rem);
+  font-family: var(--font-family-display);
+  font-size: clamp(2.5rem, 4vw, 2.875rem);
   line-height: 1;
-  letter-spacing: -0.03em;
-  font-weight: 300;
+  letter-spacing: -0.01em;
+  font-weight: 600;
   text-wrap: balance;
 }
 @utility text-heading {
+  font-family: var(--font-family-display);
   font-size: 2rem;
-  line-height: 1.2;
-  letter-spacing: -0.02em;
-  font-weight: 300;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  font-weight: 600;
 }
 @utility text-heading-sm {
-  font-size: 1.5rem;
-  line-height: 1.3;
-  letter-spacing: -0.02em;
-  font-weight: 300;
+  font-family: var(--font-family-display);
+  font-size: 1.4375rem;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  font-weight: 600;
 }
 /* Monospace labels: tags, counts, metadata. */
 @utility label-mono {
@@ -150,15 +191,78 @@
 /* The Learner's own prose and editorial standfirsts. */
 @utility prose-serif {
   font-family: var(--font-family-serif);
-  font-weight: 300;
+  font-weight: 400;
   letter-spacing: -0.01em;
   line-height: 1.55;
 }
 
-/* Hand-drawn note beside the hero call to action: slanted serif italic (Grifando, 74dbb9f). */
+/* A note in the teacher's red pen, slanted as a hand writes it. */
 .hand-note {
-  font-family: var(--font-serif);
-  font-style: italic;
-  font-weight: 400;
-  transform: rotate(-4deg);
+  font-family: var(--font-pen);
+  font-weight: 700;
+  color: var(--pen);
+  transform: rotate(-3deg);
+}
+
+/* ---- Caderno grifado's paper parts (docs/adr/0054) ---- */
+
+/* The small uppercase label above a heading. */
+@utility eyebrow {
+  font-family: var(--font-family-sans);
+  font-size: 11px;
+  line-height: 1.3;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+/* A sheet of paper lying on the desk. */
+@utility paper {
+  background-color: var(--paper);
+  box-shadow:
+    0 1px 0 rgb(0 0 0 / 0.04),
+    0 26px 50px -34px rgb(60 40 10 / 0.5);
+}
+/* The Learner's English on ruled lines, opened up so the pen can write a Correction between
+   them; the type sits on its line as handwriting does. */
+@utility ruled-text {
+  font-family: var(--font-family-serif);
+  line-height: 2.6em;
+  background: repeating-linear-gradient(
+    to bottom,
+    transparent 0 calc(1.68em - 1px),
+    var(--ruled-line) calc(1.68em - 1px) 1.68em,
+    transparent 1.68em 2.6em
+  );
+}
+/* A Finding under the highlighter: a stroke heavier at its ends, as a real one leaves. */
+@utility highlighter {
+  border-radius: 0.8em 0.3em;
+  background-image: linear-gradient(
+    100deg,
+    transparent 0.9%,
+    color-mix(in srgb, var(--highlighter) 95%, transparent) 2.4%,
+    color-mix(in srgb, var(--highlighter) 68%, transparent) 5.8%,
+    color-mix(in srgb, var(--highlighter) 48%, transparent) 93%,
+    color-mix(in srgb, var(--highlighter) 85%, transparent) 96%,
+    transparent 98%
+  );
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+/* A straight highlighter stroke across the lower half of a word: the wordmark, a chosen period. */
+@utility highlighter-stroke {
+  background-image: linear-gradient(
+    transparent 56%,
+    color-mix(in srgb, var(--highlighter) 95%, transparent) 56%,
+    color-mix(in srgb, var(--highlighter) 95%, transparent) 90%,
+    transparent 90%
+  );
+}
+/* The teacher's red pen. */
+@utility pen {
+  font-family: var(--font-family-pen);
+  font-weight: 700;
+  line-height: 1;
+  color: var(--pen);
 }

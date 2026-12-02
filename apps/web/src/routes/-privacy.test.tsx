@@ -75,7 +75,7 @@ const confirmDeletion = async () => {
 
 // The primary navigation's links, as label and destination.
 const primaryLinks = async () =>
-  within(await screen.findByRole("navigation", { name: "Primary navigation" }))
+  within(await screen.findByRole("navigation", { name: "Navegação principal" }))
     .getAllByRole("link")
     .map((link) => [link.textContent, link.getAttribute("href")]);
 
@@ -316,16 +316,18 @@ describe("Setup & privacy in the hosted profile", () => {
 });
 
 describe("Primary navigation per Deploy Profile", () => {
-  it("links the hosted profile's key settings and privacy pages in place of Setup & privacy", async () => {
+  // In Portuguese (docs/adr/0048), Configurações opens the profile's settings page until one
+  // settings area replaces them (docs/adr/0046, #407).
+  it("links the hosted profile's key settings as Configurações, beside its privacy page", async () => {
     renderAt("/privacy");
 
     expect(await primaryLinks()).toStrictEqual([
-      ["Writing Desk", "/"],
-      ["History", "/evaluations"],
-      ["Progress", "/progress"],
-      ["Academy", "/academy"],
-      ["Key settings", "/settings"],
-      ["Privacy", "/privacy"],
+      ["Escrever", "/"],
+      ["Histórico", "/evaluations"],
+      ["Progresso", "/progress"],
+      ["Treino", "/academy"],
+      ["Configurações", "/settings"],
+      ["Privacidade", "/privacy"],
     ]);
   });
 
@@ -335,22 +337,22 @@ describe("Primary navigation per Deploy Profile", () => {
     renderAt("/privacy");
 
     const navigation = await screen.findByRole("navigation", {
-      name: "Primary navigation",
+      name: "Navegação principal",
     });
     expect(
       navigation.closest("header")?.querySelectorAll("button")
     ).toHaveLength(0);
   });
 
-  it("keeps Setup & privacy in the local profile", async () => {
+  it("links the local profile's Setup & privacy as Configurações", async () => {
     renderAt("/setup", { deployProfile: "local" });
 
     expect(await primaryLinks()).toStrictEqual([
-      ["Writing Desk", "/"],
-      ["History", "/evaluations"],
-      ["Progress", "/progress"],
-      ["Academy", "/academy"],
-      ["Setup & privacy", "/setup"],
+      ["Escrever", "/"],
+      ["Histórico", "/evaluations"],
+      ["Progresso", "/progress"],
+      ["Treino", "/academy"],
+      ["Configurações", "/setup"],
     ]);
   });
 });

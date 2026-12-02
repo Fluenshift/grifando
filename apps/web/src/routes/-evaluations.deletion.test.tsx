@@ -75,7 +75,7 @@ describe("Evaluation deletion", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(deleteTrigger).toHaveFocus();
 
-    await user.click(screen.getByRole("link", { name: "History" }));
+    await user.click(screen.getByRole("link", { name: "Histórico" }));
     expect(
       await screen.findByRole("heading", {
         level: 3,

@@ -97,7 +97,7 @@ describe("History", () => {
     expect(lens.compareDocumentPosition(context)).toBe(
       Node.DOCUMENT_POSITION_FOLLOWING
     );
-    expect(screen.getByRole("link", { name: "History" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Histórico" })).toHaveAttribute(
       "href",
       "/evaluations"
     );

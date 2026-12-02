@@ -217,7 +217,7 @@ describe("Writing Desk", () => {
     expect(within(recent).getByText("Finding rate")).toBeInTheDocument();
     expect(within(recent).getByText("9.1 / 100 words")).toBeInTheDocument();
 
-    await user.click(screen.getByRole("link", { name: "Progress" }));
+    await user.click(screen.getByRole("link", { name: "Progresso" }));
     expect(
       await screen.findByRole("region", { name: "Period summary" })
     ).toHaveTextContent("1 evaluation");
