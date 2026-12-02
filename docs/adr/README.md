@@ -21,7 +21,7 @@ ADR 0019 deleted; commit `39fbb46` holds them.
 | [0006](./0006-input-caps-per-profile.md) | PE's caps locally, Grifando's caps when hosted | Accepted |
 | [0007](./0007-effect-schema-in-the-web-app.md) | Effect Schema shared with the web through `packages/contract` | Accepted |
 | [0008](./0008-progress-selection-out-of-urls.md) | Progress evidence selection in a POST body, never in a URL | Accepted |
-| [0009](./0009-design-language-and-fonts.md) | Grifando's visual system with PE's Evidence Lens layout | Accepted |
+| [0009](./0009-design-language-and-fonts.md) | Grifando's visual system with PE's Evidence Lens layout | Superseded by 0054 |
 | [0010](./0010-interview-scoring.md) | Interview answers are practice Writing Samples; no fifth score | Accepted |
 | [0011](./0011-cleanup-scheduling.md) | Hosted cleanup runs in process on a daily schedule | Accepted |
 | [0012](./0012-judge-and-trainer-providers.md) | Judge pinned on OpenRouter; Trainer on any provider; keys per profile | Accepted |
@@ -66,3 +66,4 @@ ADR 0019 deleted; commit `39fbb46` holds them.
 | [0051](./0051-time-zone-in-query-strings.md) | A time zone may travel in a query string: G7 admits `timeZone`, the SPA sends the zone the browser reports, and `GET /api/progress` reads it through the runtime's time zone database, refuses an unknown name with 400 and buckets by UTC without one | Accepted |
 | [0052](./0052-rubric-version-2-provisional.md) | Rubric Version 2-provisional keeps Version 1's rules and changes the Judge's prompt: the request carries the Text Kind as data and the instructions say what each kind means; explanations and the summary are in Brazilian Portuguese, Corrections stay in English; 1-provisional Evaluations stay as they were | Accepted |
 | [0053](./0053-bucket-instants-in-query-strings.md) | The two instants of a Progress bucket may travel in a query string: G7 admits `from` and `to`, and the evidence route reads them as ISO instants, refusing anything else with 400 `invalid-selection` | Accepted |
+| [0054](./0054-the-visual-language-is-caderno-grifado.md) | The visual language is Caderno grifado, proposal H of #333: a notebook a teacher corrects, an open spread for the Writing Desk, the Academy home and the Exercise, one wide sheet for Progress, each Finding highlighted with its Correction in pen above it, Fraunces, Source Serif 4, Inter, Caveat and JetBrains Mono, the wide layout from 1100 px, and no Mastery Level or Recall on screen | Accepted |

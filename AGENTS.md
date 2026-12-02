@@ -4,21 +4,17 @@ This repository is Grifando: one product, on one stack, from two. Prompt Evoluti
 evaluated the English of real text, and old Grifando, whose name the product took (ADR 0045),
 turned a learner's mistakes into practice. Text older than ADR 0045 says Fluenshift for the
 product and Grifando for old Grifando. The merge is done (ADR 0044), and ADR 0046 settled which
-features stay, change or go (#320). Next comes the redesign (#333): Jhefferson picks one of the
-visual proposals, an ADR of the visual language replaces ADR 0009, and units build it. No human
-reads the code: the gates are the reviewer, so weigh every choice by how much it turns a mistake
-into a failing check.
+features stay, change or go (#320). The redesign (#333) chose Caderno grifado (ADR 0054), and
+units build it screen by screen, in Portuguese (ADR 0048). No human reads the code: the gates
+are the reviewer, so weigh every choice by how much it turns a mistake into a failing check.
 
 Precedence: an ADR, then this file, then every other document. A document that disagrees with
 the repository or with GitHub is stale: trust what you can check, and fix the document.
 
 Jhefferson leads Grifando's product decisions; Levy is the product owner of `Fluenshift/gargalo`
-(ADR 0046). In the redesign, #320 and #333, a session lays out options with a recommendation and
-Jhefferson chooses. Proposals only grow: Levy and his agent, like every session, add visual
-proposals beside the others on `prototype/333-visual-directions` and never delete or rewrite one;
-its `apps/web/prototype/visual-directions/PROPOSTAS.md` says how (#379). Every other decision is
-the sessions' (ADR 0020): they decide, record, merge, and keep going, and the owners review
-nothing.
+(ADR 0046). A product choice of the redesign is his: a session lays out options with a
+recommendation, and Jhefferson chooses. Every other decision is the sessions' (ADR 0020): they
+decide, record, merge, and keep going, and the owners review nothing.
 
 ## Start of a session
 
@@ -41,6 +37,7 @@ Read the other documents when their subject comes up:
 | `docs/adr/README.md`, then the ADR | When an issue or a rule cites an ADR, and before a change at a seam between the two products. |
 | `docs/engineering-notes.md` | Before a change to a seam, the hosted profile, the Academy, Protected Technical Content, the Docker smoke or CI. |
 | `docs/product/` | When a unit touches a requirement, the rubric or the data policy. |
+| ADR 0054, then `apps/web/prototype/visual-directions/` on `prototype/333-visual-directions` | Before building or changing a screen. |
 | `apps/server/node_modules/effect/AGENTS.md`, and `ai-docs/` beside it | Before writing Effect code. They match the installed version. |
 
 Claude Code sessions with the `mattpocock-skills` plugin use `tdd` for a unit, `code-review` once
@@ -210,9 +207,10 @@ The standing instructions of the owners, Jhefferson and Levy (`levyrodrigues23`)
 - Open issues for the problems you find, and solve the ones you can.
 - Speed over ceremony (2026-11-20): CI is the full gate, `code-review` runs once per milestone,
   and mutations run where tests look thin.
-- The interface will be redesigned (#333), and browser journeys wait until it settles
-  (ADR 0049): screen tests cover the pages, and checks of the server, its container and its data
-  go on as usual.
+- The interface is rebuilt in Caderno grifado (ADR 0054), and browser journeys wait until it
+  settles (ADR 0049): screen tests cover the pages, and checks of the server, its container and
+  its data go on as usual. Jhefferson checks each screen as it lands, and fine adjustments
+  follow.
 - At the end of a session, leave the state of every unit in motion on its issue: a comment with
   what is done and what is next. A session that resumes from a compacted conversation finishes
   the pull request already in motion, comments on its issue, and stops, so the next session
