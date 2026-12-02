@@ -200,6 +200,52 @@ practice-origin Writing Sample that the Judge evaluates like any other; there is
 interview score (ADR 0010).
 _Not: mock interview score, fifth score._
 
+## Words the interface shows
+
+The interface speaks Brazilian Portuguese (ADR 0048). It shows each term a Learner sees by the
+word below, and only that word; code, tests and documents keep the English term. English stays
+where English is the subject: the Learner's text, each Correction, the corrected version, English
+examples and the practice itself.
+
+| Term | In the interface | Not |
+| --- | --- | --- |
+| Writing Desk | **Escrever** in the menu; **Novo texto** where a text is written | Mesa de escrita |
+| Writing Sample | **texto** | amostra |
+| Evaluation | **Avaliação** | análise |
+| Finding | **Erro** | achado, apontamento |
+| Suggestion | **Sugestão**, always with "não é erro" | |
+| Correction | **Correção** | |
+| corrected version | **Versão corrigida** | |
+| Error Category | **Categoria de erro**: Ortografia, Artigo, Forma/tempo verbal, Preposição, Escolha de palavra, Gramática/sintaxe, Pontuação/maiúsculas, Clareza, Outro | tipo de erro |
+| Finding Severity | **Gravidade**: Leve, Moderada, Grave | severidade |
+| Overall Score | **Nota** | pontuação, which is an Error Category |
+| Proficiency Band | **Faixa**: Precisa de revisão, Compreensível, Claro, Natural | nível |
+| Text Kind | **Tipo de texto**: Prompt, Issue, Pull request, Outro | |
+| Finding Rate | **Taxa de erros**, in **erros por 100 palavras** | |
+| Progress | **Progresso** | |
+| Progress Insight | **Observação** | |
+| History | **Histórico** | |
+| Rubric Version | **Rubrica**, its version in Portuguese: "1 (provisória)" | |
+| Protected Technical Content | **trecho de código fora da avaliação** | |
+| practice origin | **treino**: "É treino: não entra no Progresso" | |
+| L1 Transfer | **Vem do português** | tradução literal, as a flag |
+| Academy | **Treino** | academia, curso |
+| Mistake Pattern | **Padrão de erro**, short **padrão** | |
+| Mistake Notebook | **Caderno de erros** | |
+| Mistake Category | Artigos, Colocação, Contável/incontável, Tradução literal, Preposições, Pronomes, Pontuação, Ortografia, Concordância verbal, Naturalidade, Tempo verbal, Vocabulário, Ordem das palavras | |
+| Occurrence | **vez** in counts ("6 vezes"), **ocorrência** in lists | |
+| Naturalness Note | **Dica de naturalidade** | nota, observação, sugestão |
+| Exercise | **Exercício**: Múltipla escolha, Complete a lacuna, Reescrita, Tradução | quiz |
+| Attempt | **Resposta**: "Sua resposta", "Resposta certa" | tentativa |
+| Practice Prompt | **Proposta**; the daily one is **Desafio de hoje** | prompt, which is a Text Kind |
+| Today | **Hoje** | |
+| Explain code | **Explicar código** | |
+| technical topics | **Temas técnicos** | |
+| Interview | **Entrevista** | |
+| settings | **Configurações** | |
+| Mastery Level | **Domínio**: Ativo, Melhorando, Dominado, and "Dominado, enfraquecendo" when fading; off the screens for now (ADR 0054) | nível |
+| Recall | **Fixação**; off the screens for now (ADR 0054) | memória, retenção |
+
 ## Collisions resolved
 
 | Source term | Grifando term |
