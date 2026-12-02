@@ -22,13 +22,13 @@ import { MissingAIKeyError } from "../settings/ai-key-store";
 import { EvaluationRequestError } from "./evaluation-client";
 import type { EvaluationClient } from "./evaluation-client";
 import { SpellChecker } from "./spell-checker";
-import type { TextMark } from "./spell-checker";
 import {
   TEXT_KIND_LABELS,
   getLastTextKind,
   isTextKind,
   saveLastTextKind,
 } from "./text-kinds";
+import type { TextMark } from "./text-marks";
 
 interface WritingDeskProps {
   evaluationClient: EvaluationClient;

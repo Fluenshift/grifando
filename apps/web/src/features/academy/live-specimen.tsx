@@ -5,7 +5,7 @@
 import { cn } from "@grifando/ui/utils";
 import { useState } from "react";
 
-import { buildTextSpans } from "../evaluations/spell-checker";
+import { buildTextSpans } from "../evaluations/text-marks";
 import { SPECIMEN_SCENARIOS, specimenFindings } from "./specimen-data";
 import type { SpecimenScenario } from "./specimen-data";
 

@@ -4,7 +4,7 @@ import type {
 } from "@grifando/contract";
 import { describe, expect, test } from "vitest";
 
-import { buildTextSpans } from "./spell-checker";
+import { buildTextSpans } from "./text-marks";
 
 const finding = (
   originalText: string,

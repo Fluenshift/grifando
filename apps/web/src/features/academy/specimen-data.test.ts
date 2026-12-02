@@ -4,7 +4,7 @@
 // highlighter searched for the text (#78).
 import { describe, expect, it } from "vitest";
 
-import { buildTextSpans } from "../evaluations/spell-checker";
+import { buildTextSpans } from "../evaluations/text-marks";
 import { SPECIMEN_SCENARIOS, specimenFindings } from "./specimen-data";
 
 const encoder = new TextEncoder();
