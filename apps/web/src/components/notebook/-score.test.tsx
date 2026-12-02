@@ -4,12 +4,18 @@ import { describe, expect, it } from "vitest";
 import { BandList, ScoreLoop } from "./score";
 
 describe("ScoreLoop", () => {
-  it("writes the Overall Score and its band, read as one image", () => {
+  it("writes the Overall Score and its band, read as one sentence", () => {
     render(<ScoreLoop band="Clear" score={71} />);
 
     expect(
-      screen.getByRole("img", { name: "Nota 71 de 100, faixa Claro" })
-    ).toBeInTheDocument();
+      screen.getByText("Nota 71 de 100, faixa Claro").closest("p")?.textContent
+    ).toBe("Nota 71 de 100, faixa Claro71Claro");
+  });
+
+  it("keeps the pen's number and band from screen readers, which read the sentence", () => {
+    render(<ScoreLoop band="Clear" score={71} />);
+
+    expect(screen.getByText("71")).toHaveAttribute("aria-hidden", "true");
   });
 });
 
