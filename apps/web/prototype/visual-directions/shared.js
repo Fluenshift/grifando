@@ -1,8 +1,8 @@
 // PROTOTYPE (#333), throwaway: the variant router, the floating switcher and small helpers.
-// Four visual directions of the same four screens, chosen by
-// ?variant=A|C|D|E&screen=desk|progress|academy|practice. The interface speaks pt-BR (ADR 0048).
-// A, C and E also have a wide layout for desktop screens (&layout=wide, key L); below 1100 px it
-// falls back to the direction's own layout, so phones keep the round 2 design.
+// The visual directions of the same four screens, chosen by
+// ?variant=<letter>&screen=desk|progress|academy|practice. The interface speaks pt-BR (ADR 0048).
+// Since 2026-12-02 only H, the chosen direction, is left. Its wide layout (&layout=wide, key L)
+// shows on desktop screens; below 1100 px it falls back to its own default layout.
 (function () {
   const VARIANTS = (window.VARIANTS = window.VARIANTS || {});
   const SCREENS = [

@@ -1,14 +1,12 @@
 <!doctype html>
 <!--
   PROTOTYPE (#333), throwaway, never merged to main.
-  Question: which visual direction should Grifando's redesign take?
-  Round 2: four directions (A Caderno, C Coach, D Console, E Contraste) of the same four screens
-  (the Writing Desk with an Evaluation, Progress, the Academy home, an Exercise after an Attempt),
-  in pt-BR (ADR 0048), switchable with ?variant=A|C|D|E&screen=desk|progress|academy|practice,
-  the bottom bar, the arrow keys and 1 to 4. GLOSSARIO.md lists the pt-BR word for each term.
-  Round 3 adds F (Caderno revisto, a copy of A with Levy's changes) and G (Grifo, A's marks on a clean
-  page): see PROPOSTAS.md.
-  Round 4 adds H (Caderno grifado, a copy of F with what Levy's vote for G asked for).
+  Jhefferson chose H, Caderno grifado, in its wide layout (2026-12-02): this page now shows H
+  only, as the reference for the units that build it. Its four screens (the Writing Desk with an
+  Evaluation, Progress, the Academy home, an Exercise after an Attempt) switch with
+  ?screen=desk|progress|academy|practice, the bottom bar and the keys 1 to 4; &layout=wide, or
+  the key L, shows the wide layout. GLOSSARIO.md lists the pt-BR word for each term.
+  The other proposals live in this branch's history: PROPOSTAS.md names the commit.
   Fonts come from Google Fonts for the prototype only; the product self-hosts its fonts (QR-08).
 -->
 <html lang="pt-BR">
@@ -23,12 +21,6 @@
       href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:ital,wght@0,400;0,500;0,700;1,400;1,500&family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Caveat:wght@500;600;700&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;0,9..144,700;1,9..144,600;1,9..144,700&family=Geist+Mono:wght@400;500;600&family=Geist:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Nunito:ital,wght@0,400;0,600;0,700;0,800;0,900;1,700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400;1,8..60,600&family=Space+Mono:wght@400;700&display=swap"
     />
     <link rel="stylesheet" href="./proto.css" />
-    <link rel="stylesheet" href="./a-caderno.css" />
-    <link rel="stylesheet" href="./c-coach.css" />
-    <link rel="stylesheet" href="./d-console.css" />
-    <link rel="stylesheet" href="./e-contraste.css" />
-    <link rel="stylesheet" href="./f-caderno-revisto.css" />
-    <link rel="stylesheet" href="./g-grifo.css" />
     <link rel="stylesheet" href="./h-caderno-grifado.css" />
   </head>
   <body>
@@ -36,12 +28,6 @@
     <div id="proto"></div>
     <script src="./data.js"></script>
     <script src="./shared.js"></script>
-    <script src="./a-caderno.js"></script>
-    <script src="./c-coach.js"></script>
-    <script src="./d-console.js"></script>
-    <script src="./e-contraste.js"></script>
-    <script src="./f-caderno-revisto.js"></script>
-    <script src="./g-grifo.js"></script>
     <script src="./h-caderno-grifado.js"></script>
     <script>
       window.PROTO.render();
