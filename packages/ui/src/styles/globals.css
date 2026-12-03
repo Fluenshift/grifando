@@ -266,3 +266,153 @@
   line-height: 1;
   color: var(--pen);
 }
+
+/* ---- The notebook's parts (docs/adr/0054, decisions 2 and 3), used by
+   apps/web/src/components/notebook ---- */
+@layer components {
+  /* Two pages and the binding between them; below 1100 px the pages stack. */
+  .notebook-spread {
+    display: grid;
+    gap: 16px;
+  }
+  .notebook-page {
+    position: relative;
+    padding: 22px 16px 26px 34px;
+    border-radius: 10px;
+    background-color: var(--paper);
+    box-shadow:
+      0 1px 0 rgb(0 0 0 / 0.04),
+      0 26px 50px -34px rgb(60 40 10 / 0.5);
+  }
+  .notebook-page-left::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 20px;
+    width: 2px;
+    background: var(--margin-red);
+  }
+  .notebook-binding {
+    display: none;
+  }
+  @media (min-width: 1100px) {
+    .notebook-spread {
+      grid-template-columns: minmax(0, 1fr) 16px minmax(0, 1fr);
+      gap: 0;
+    }
+    .notebook-page-left {
+      padding: 30px 46px 30px 72px;
+      border-radius: 10px 0 0 10px;
+      background:
+        linear-gradient(270deg, rgb(60 40 10 / 0.09), transparent 36px),
+        var(--paper);
+    }
+    .notebook-page-left::before {
+      left: 46px;
+    }
+    .notebook-page-right {
+      padding: 30px 46px;
+      border-radius: 0 10px 10px 0;
+      background:
+        linear-gradient(90deg, rgb(60 40 10 / 0.09), transparent 36px),
+        var(--paper);
+    }
+    /* The fold, sewn with a red thread. */
+    .notebook-binding {
+      display: block;
+      position: relative;
+      background:
+        linear-gradient(
+          90deg,
+          rgb(60 40 10 / 0.16),
+          rgb(60 40 10 / 0.03) 50%,
+          rgb(60 40 10 / 0.16)
+        ),
+        var(--paper);
+      box-shadow: 0 26px 50px -34px rgb(60 40 10 / 0.5);
+    }
+    .notebook-binding::before {
+      content: "";
+      position: absolute;
+      top: 22px;
+      bottom: 22px;
+      left: 50%;
+      width: 2px;
+      margin-left: -1px;
+      background: repeating-linear-gradient(
+        to bottom,
+        rgb(184 55 10 / 0.55) 0 10px,
+        transparent 10px 22px
+      );
+    }
+  }
+
+  /* A Finding: the highlighter, its number, and its Correction in pen above it. */
+  .marked-text mark {
+    @apply highlighter;
+    position: relative;
+    margin: 0 -0.12em;
+    padding: 0.04em 0.24em;
+    color: inherit;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .marked-text mark:hover,
+  .marked-text mark[data-active="true"] {
+    background-image: linear-gradient(var(--highlighter), var(--highlighter));
+    box-shadow: 0 2px 0 var(--pen);
+  }
+  .marked-text .mark-correction {
+    position: absolute;
+    bottom: calc(100% + 0.02em);
+    left: 50%;
+    font:
+      700 1.12em/1 var(--font-family-pen),
+      cursive;
+    color: var(--pen);
+    white-space: nowrap;
+    transform: translateX(-50%) rotate(-3deg);
+    pointer-events: none;
+  }
+  .marked-text sup {
+    margin-left: 2px;
+    font:
+      700 11px/1 var(--font-family-sans),
+      sans-serif;
+    color: var(--pen);
+  }
+  /* A Suggestion: a dotted blue underline. */
+  .marked-text .mark-suggestion {
+    text-decoration: underline dotted var(--pen-blue);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 6px;
+    cursor: pointer;
+  }
+  .marked-text .mark-suggestion sup {
+    color: var(--pen-blue);
+  }
+  .marked-text .mark-suggestion:hover,
+  .marked-text .mark-suggestion[data-active="true"] {
+    background: #eef3fa;
+  }
+
+  /* The chosen option circled in pen, as a student marks an answer. */
+  .pen-choice label {
+    position: relative;
+  }
+  .pen-choice label:has(input:checked)::after {
+    content: "";
+    position: absolute;
+    inset: -2px -4px;
+    border: 2px solid var(--pen);
+    border-radius: 48% 52% 44% 56% / 60% 46% 54% 40%;
+    transform: rotate(-3deg);
+    pointer-events: none;
+  }
+  .pen-choice label:has(input:focus-visible) {
+    outline: 2.5px solid var(--pen-blue);
+    outline-offset: 3px;
+    border-radius: 3px;
+  }
+}
