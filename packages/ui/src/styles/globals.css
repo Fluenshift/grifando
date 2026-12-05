@@ -416,3 +416,177 @@
     border-radius: 3px;
   }
 }
+
+/* ---- Progress on one wide sheet (docs/adr/0054, decision 2.2), used by
+   apps/web/src/routes/progress.tsx and apps/web/src/features/progress ---- */
+@layer components {
+  /* One sheet with the red margin line; from 1100 px it fills the screen up to 1760 px. */
+  .progress-sheet {
+    position: relative;
+    width: calc(100% - 24px);
+    max-width: 1704px;
+    margin: 0 auto 32px;
+    padding: 22px 16px 26px 34px;
+    border-radius: 10px;
+    background-color: var(--paper);
+    box-shadow:
+      0 1px 0 rgb(0 0 0 / 0.04),
+      0 26px 50px -34px rgb(60 40 10 / 0.5);
+  }
+  .progress-sheet::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 20px;
+    width: 2px;
+    background: var(--margin-red);
+  }
+  .progress-sheet .figure {
+    padding: 20px 0;
+  }
+  .progress-sheet .figure + .figure {
+    border-top: 1px solid var(--rule);
+  }
+  @media (min-width: 1100px) {
+    .progress-sheet {
+      width: calc(100% - 56px);
+      padding: 30px 46px 34px 72px;
+    }
+    .progress-sheet::before {
+      left: 46px;
+    }
+    .progress-sheet .figure {
+      padding: 24px 20px 22px 0;
+    }
+    .progress-sheet .figure + .figure {
+      padding-left: 22px;
+      border-top: 0;
+      border-left: 1px solid var(--rule);
+    }
+  }
+
+  /* Graph paper behind the charts and the table. */
+  .graph-paper {
+    border: 1px solid var(--rule);
+    border-radius: 3px;
+    background-color: var(--paper);
+    background-image:
+      linear-gradient(rgb(47 93 138 / 0.08) 1px, transparent 1px),
+      linear-gradient(90deg, rgb(47 93 138 / 0.08) 1px, transparent 1px);
+    background-size: 16px 16px;
+  }
+
+  /* A Text Kind's bar, drawn with the highlighter. */
+  .kind-bar {
+    border-radius: 8px 3px 8px 3px;
+    background: linear-gradient(
+      100deg,
+      var(--highlighter),
+      color-mix(in srgb, var(--highlighter) 65%, transparent)
+    );
+    box-shadow: inset 0 -1px 0 rgb(0 0 0 / 0.12);
+  }
+
+  /* "Ver os dados em tabela": the numbers behind a chart. */
+  .data-details {
+    margin-top: 10px;
+    font-size: 13px;
+    color: var(--ink-2);
+  }
+  .data-details summary {
+    width: fit-content;
+    cursor: pointer;
+    font-weight: 600;
+    color: var(--pen-blue);
+  }
+  .data-details table {
+    width: 100%;
+    max-width: 760px;
+    margin-top: 8px;
+    text-align: left;
+    font-variant-numeric: tabular-nums;
+  }
+  .data-details th,
+  .data-details td {
+    padding: 3px 8px 3px 0;
+    border-bottom: 1px solid var(--rule);
+    font-weight: 400;
+  }
+  .data-details thead th {
+    font-weight: 600;
+    color: var(--ink-3);
+  }
+
+  /* The category-by-day table: one square per day, the highlighter's strength by count, the
+     days without an Evaluation hatched in pencil. */
+  .category-days {
+    width: 100%;
+    min-width: 560px;
+    border-collapse: collapse;
+    table-layout: fixed;
+    font: 500 12.5px/1 var(--font-family-sans);
+    font-variant-numeric: tabular-nums;
+  }
+  .category-days th:first-child {
+    width: 158px;
+  }
+  .category-days th:last-child,
+  .category-days td:last-child {
+    width: 46px;
+    border: 0;
+    background: none;
+    text-align: right;
+    font-weight: 700;
+    padding-left: 6px;
+  }
+  .category-days thead th {
+    padding: 0 0 6px;
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--ink-3);
+    text-align: center;
+  }
+  .category-days thead th:first-child {
+    text-align: left;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+  .category-days thead th[data-today] {
+    color: var(--pen);
+    font-weight: 700;
+  }
+  .category-days tbody th {
+    position: relative;
+    padding: 0 10px 0 0;
+    text-align: left;
+    font: 500 13px/1.2 var(--font-family-sans);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .category-days td {
+    height: 30px;
+    padding: 0;
+    text-align: center;
+    color: var(--ink);
+    border: 1px solid rgb(47 93 138 / 0.2);
+    background: color-mix(
+      in srgb,
+      var(--highlighter) calc(var(--strength, 0) * 95%),
+      transparent
+    );
+  }
+  .category-days td[data-zero] {
+    color: var(--ink-3);
+    background: transparent;
+  }
+  .category-days td[data-gap] {
+    background: repeating-linear-gradient(
+      45deg,
+      rgb(79 72 62 / 0.32) 0 1px,
+      transparent 1px 5px
+    );
+  }
+}
