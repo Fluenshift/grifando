@@ -486,7 +486,7 @@ describe("Progress", () => {
     await user.click(
       await screen.findByRole("button", { name: "Delete permanently" })
     );
-    await screen.findByRole("heading", { level: 1, name: "History" });
+    await screen.findByRole("heading", { level: 1, name: "Histórico" });
 
     await user.click(screen.getByRole("link", { name: "Progresso" }));
 

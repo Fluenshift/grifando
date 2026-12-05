@@ -61,12 +61,13 @@ export type EvaluationSummary = Pick<
   Evaluation,
   | "band"
   | "evaluatedAt"
+  | "evaluatedEnglishWordCount"
   | "id"
   | "rubricVersion"
   | "score"
   | "summary"
   | "textKind"
->;
+> & { readonly findingCount: number };
 
 export interface PersistEvaluationInput {
   readonly contentHash: string;
@@ -225,6 +226,7 @@ export const listEvaluations = Effect.fn("LearningHistory.listEvaluations")(
         .select({
           band: evaluations.band,
           evaluatedAt: evaluations.evaluatedAt,
+          evaluatedEnglishWordCount: evaluations.evaluatedEnglishWordCount,
           id: evaluations.id,
           rubricVersion: evaluations.rubricVersion,
           score: evaluations.score,
@@ -249,6 +251,7 @@ export const listEvaluations = Effect.fn("LearningHistory.listEvaluations")(
       ...row,
       band: row.band as ProficiencyBand,
       evaluatedAt: row.evaluatedAt.toISOString(),
+      findingCount: 0,
       textKind: row.textKind as TextKind,
     }));
   }

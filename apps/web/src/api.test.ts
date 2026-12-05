@@ -136,6 +136,8 @@ describe("HTTP Evaluation client", () => {
             {
               band: "Clear",
               evaluatedAt: "2026-09-07T12:00:00.000Z",
+              evaluatedEnglishWordCount: 20,
+              findingCount: 1,
               id: "retained-evaluation",
               rubricVersion: "1",
               score: 80,
@@ -151,6 +153,8 @@ describe("HTTP Evaluation client", () => {
       {
         band: "Clear",
         evaluatedAt: "2026-09-07T12:00:00.000Z",
+        evaluatedEnglishWordCount: 20,
+        findingCount: 1,
         id: "retained-evaluation",
         rubricVersion: "1",
         score: 80,

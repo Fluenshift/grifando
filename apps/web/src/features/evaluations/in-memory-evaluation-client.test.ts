@@ -69,7 +69,7 @@ describe("in-memory evaluation client", () => {
       kind: "created",
     });
     expect(await client.listEvaluations()).toMatchObject([
-      { textKind: "pull-request" },
+      { findingCount: 0, textKind: "pull-request" },
     ]);
   });
 

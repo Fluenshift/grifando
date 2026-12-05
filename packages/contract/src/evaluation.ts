@@ -109,6 +109,8 @@ export type EvaluationSubmissionResult = typeof EvaluationSubmissionResult.Type;
 export const EvaluationSummary = Schema.Struct({
   band: ProficiencyBand,
   evaluatedAt: Schema.String,
+  evaluatedEnglishWordCount: Schema.Natural,
+  findingCount: Schema.Natural,
   id: Schema.String,
   rubricVersion: Schema.String,
   score: Score,
