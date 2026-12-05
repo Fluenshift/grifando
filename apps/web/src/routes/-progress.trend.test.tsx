@@ -55,9 +55,9 @@ const renderProgress = (
 };
 
 const trend = () =>
-  screen.findByRole("figure", { name: "Finding rate over time" });
+  screen.findByRole("figure", { name: "Taxa de erros, dia a dia" });
 
-describe("Finding Rate trend (PC-05, PC-06, PC-07)", () => {
+describe("The Finding Rate trend (PC-05, PC-06, PC-07, #403)", () => {
   test("draws a point per day with Evaluations and breaks the line at days without", async () => {
     renderProgress("/progress?period=30-days", tenDays);
     const chart = await trend();
@@ -67,15 +67,15 @@ describe("Finding Rate trend (PC-05, PC-06, PC-07)", () => {
         .getAllByRole("link")
         .map((point) => point.getAttribute("aria-label"))
     ).toStrictEqual([
-      "Aug 25, 2026: 2 findings per 100 words, 1 evaluation",
-      "Aug 26, 2026: 1 finding per 100 words, 1 evaluation",
-      "Aug 28, 2026: 1 finding per 100 words, 1 evaluation",
-      "Sep 1, 2026: 0.5 findings per 100 words, 1 evaluation",
-      "Sep 2, 2026: 1 finding per 100 words, 1 evaluation",
+      "25 de ago. de 2026: 2 erros por 100 palavras, 1 avaliação",
+      "26 de ago. de 2026: 1 erro por 100 palavras, 1 avaliação",
+      "28 de ago. de 2026: 1 erro por 100 palavras, 1 avaliação",
+      "1 de set. de 2026: 0,5 erro por 100 palavras, 1 avaliação",
+      "2 de set. de 2026: 1 erro por 100 palavras, 1 avaliação",
     ]);
     // 25–26 August and 1–2 September join; 28 August stands alone between empty days.
     expect(chart.querySelectorAll("[data-trend-line]")).toHaveLength(2);
-    expect(within(chart).queryByText(/too few days/iu)).not.toBeInTheDocument();
+    expect(within(chart).queryByText(/poucos dias/iu)).not.toBeInTheDocument();
   });
 
   test("gives the chart a text equivalent: a summary sentence and a table of every day", async () => {
@@ -83,18 +83,18 @@ describe("Finding Rate trend (PC-05, PC-06, PC-07)", () => {
     const chart = await trend();
 
     expect(chart).toHaveAccessibleDescription(
-      "5 of 31 days have evaluations. The finding rate was 2 per 100 words on Aug 25, 2026 and 1 per 100 words on Sep 2, 2026."
+      "5 de 31 dias com avaliações. A taxa foi de 2 erros por 100 palavras em 25 de ago. de 2026 e de 1 em 2 de set. de 2026."
     );
     const table = within(chart).getByRole("table", {
-      name: "Finding rate by day",
+      name: "Taxa de erros por dia",
     });
     const rows = within(table).getAllByRole("row");
     // A header row, then one row per day of the period, oldest first.
     expect(rows).toHaveLength(32);
-    expect(rows[1]).toHaveTextContent("Aug 4, 2026No evaluations");
+    expect(rows[1]).toHaveTextContent("4 de ago. de 2026Sem avaliações");
     expect(
-      within(table).getByRole("row", { name: /Aug 25, 2026/u })
-    ).toHaveTextContent("Aug 25, 202621");
+      within(table).getByRole("row", { name: /25 de ago\. de 2026/u })
+    ).toHaveTextContent("25 de ago. de 202621");
   });
 
   test("says the sample is too small with fewer than 3 days with Evaluations, and still shows them", async () => {
@@ -107,7 +107,7 @@ describe("Finding Rate trend (PC-05, PC-06, PC-07)", () => {
     expect(within(chart).getAllByRole("link")).toHaveLength(2);
     expect(
       within(chart).getByText(
-        "Too few days with evaluations to read a trend yet."
+        "Poucos dias com avaliações para ler uma tendência."
       )
     ).toBeInTheDocument();
     expect(chart).not.toHaveAccessibleDescription(/improv/iu);
@@ -119,17 +119,17 @@ describe("Finding Rate trend (PC-05, PC-06, PC-07)", () => {
     const chart = await trend();
 
     await user.click(
-      within(chart).getByRole("link", { name: /^Sep 1, 2026:/u })
+      within(chart).getByRole("link", { name: /^1 de set\. de 2026:/u })
     );
 
-    const evidence = await screen.findByRole("region", { name: "Evidence" });
+    const evidence = await screen.findByRole("region", { name: "Evidência" });
     await waitFor(() => {
       expect(
         within(evidence).getByRole("heading", { level: 2 })
-      ).toHaveTextContent("Sep 1, 2026");
+      ).toHaveTextContent("1 de set. de 2026");
     });
     expect(
-      within(within(evidence).getByRole("list", { name: "Evaluations" }))
+      within(within(evidence).getByRole("list", { name: "Avaliações" }))
         .getAllByRole("listitem")
         .map((item) => within(item).getByText(/^Evaluation of/u).textContent)
     ).toStrictEqual(["Evaluation of 2026-09-01"]);
@@ -148,13 +148,13 @@ describe("Finding Rate trend (PC-05, PC-06, PC-07)", () => {
     ).toStrictEqual([]);
 
     await user.click(
-      within(await trend()).getByRole("link", { name: /^Sep 1, 2026:/u })
+      within(await trend()).getByRole("link", { name: /^1 de set\. de 2026:/u })
     );
-    const evidence = await screen.findByRole("region", { name: "Evidence" });
+    const evidence = await screen.findByRole("region", { name: "Evidência" });
     await waitFor(() => {
       expect(
         within(evidence).getByRole("heading", { level: 2 })
-      ).toHaveTextContent("Sep 1, 2026");
+      ).toHaveTextContent("1 de set. de 2026");
     });
 
     const chart = await trend();
@@ -162,19 +162,23 @@ describe("Finding Rate trend (PC-05, PC-06, PC-07)", () => {
       within(chart)
         .queryAllByRole("link", { current: "page" })
         .map((point) => point.getAttribute("aria-label"))
-    ).toStrictEqual(["Sep 1, 2026: 0.5 findings per 100 words, 1 evaluation"]);
+    ).toStrictEqual([
+      "1 de set. de 2026: 0,5 erro por 100 palavras, 1 avaliação",
+    ]);
     expect(
       within(chart)
         .getAllByRole("link")
         .filter((point) => point.querySelector("[data-selection-mark]"))
         .map((point) => point.getAttribute("aria-label"))
-    ).toStrictEqual(["Sep 1, 2026: 0.5 findings per 100 words, 1 evaluation"]);
+    ).toStrictEqual([
+      "1 de set. de 2026: 0,5 erro por 100 palavras, 1 avaliação",
+    ]);
   });
 
   test("marks the point the address selects, even an address without the period", async () => {
     const router = renderProgress("/progress?period=30-days", tenDays);
     const href = within(await trend())
-      .getByRole("link", { name: /^Sep 1, 2026:/u })
+      .getByRole("link", { name: /^1 de set\. de 2026:/u })
       .getAttribute("href");
     const selected = new URL(href ?? "", "http://localhost").searchParams;
 
@@ -186,18 +190,20 @@ describe("Finding Rate trend (PC-05, PC-06, PC-07)", () => {
       },
       to: "/progress",
     });
-    const evidence = await screen.findByRole("region", { name: "Evidence" });
+    const evidence = await screen.findByRole("region", { name: "Evidência" });
     await waitFor(() => {
       expect(
         within(evidence).getByRole("heading", { level: 2 })
-      ).toHaveTextContent("Sep 1, 2026");
+      ).toHaveTextContent("1 de set. de 2026");
     });
 
     expect(
       within(await trend())
         .queryAllByRole("link", { current: "page" })
         .map((point) => point.getAttribute("aria-label"))
-    ).toStrictEqual(["Sep 1, 2026: 0.5 findings per 100 words, 1 evaluation"]);
+    ).toStrictEqual([
+      "1 de set. de 2026: 0,5 erro por 100 palavras, 1 avaliação",
+    ]);
   });
 
   test("reads all history by week", async () => {
@@ -205,17 +211,19 @@ describe("Finding Rate trend (PC-05, PC-06, PC-07)", () => {
       olderHistoryEvaluation,
       ...tenDays,
     ]);
-    const chart = await trend();
+    const chart = await screen.findByRole("figure", {
+      name: "Taxa de erros, semana a semana",
+    });
 
     expect(
-      within(chart).getByRole("table", { name: "Finding rate by week" })
+      within(chart).getByRole("table", { name: "Taxa de erros por semana" })
     ).toBeInTheDocument();
     expect(
       within(chart)
         .getAllByRole("link")
         .map((point) => point.getAttribute("aria-label"))
     ).toContain(
-      "Week of Aug 24, 2026: 1.2 findings per 100 words, 3 evaluations"
+      "Semana de 24 de ago. de 2026: 1,2 erro por 100 palavras, 3 avaliações"
     );
   });
 
@@ -237,10 +245,10 @@ describe("Finding Rate trend (PC-05, PC-06, PC-07)", () => {
 
   test("draws no trend for a period without Evaluations", async () => {
     renderProgress("/progress?period=7-days", [olderHistoryEvaluation]);
-    await screen.findByRole("heading", { level: 1, name: "Progress" });
+    await screen.findByRole("heading", { level: 1, name: "Progresso" });
 
     expect(
-      screen.queryByRole("figure", { name: "Finding rate over time" })
+      screen.queryByRole("figure", { name: "Taxa de erros, dia a dia" })
     ).not.toBeInTheDocument();
   });
 });

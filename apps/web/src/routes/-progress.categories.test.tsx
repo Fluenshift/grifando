@@ -58,63 +58,91 @@ const renderProgress = (
   return router;
 };
 
-const chart = () =>
-  screen.findByRole("figure", { name: "Error categories over time" });
+const section = () =>
+  screen.findByRole("region", { name: "Categorias de erro por dia" });
 
-const rowOf = (figure: HTMLElement, category: string) => {
-  const row = within(
-    within(figure).getByRole("list", { name: "Error categories" })
-  )
-    .getAllByRole("listitem")
-    .find((item) => item.dataset.category === category);
-  if (row === undefined) {
-    throw new Error(`No row for ${category}`);
-  }
-  return row;
+const tableOf = (region: HTMLElement) =>
+  within(region).getByRole("table", { name: /^Erros por categoria/u });
+
+const rowOf = (table: HTMLElement, category: string) =>
+  within(table).getByRole("row", { name: new RegExp(`^${category}:`, "u") });
+
+// The text of a category's square on the day a column header names.
+const squareOf = (table: HTMLElement, category: string, day: string) => {
+  const headers = within(table).getAllByRole("columnheader");
+  const column = headers.findIndex(
+    (header) => header.getAttribute("aria-label") === day
+  );
+  const cells = within(rowOf(table, category)).getAllByRole("cell");
+  // The row's header takes the first column, so a day's cell sits one to the left.
+  return cells[column - 1]?.textContent;
 };
 
-describe("Error Categories over time (PC-03, PC-06, PC-07)", () => {
-  test("gives each Error Category with Findings its own labeled row, most Findings first", async () => {
+describe("The category-by-day table (#403)", () => {
+  test("has one column per day of the period, from the first to today, and a total", async () => {
     renderProgress("/progress?period=30-days", fiveDays);
-    const figure = await chart();
+    const table = tableOf(await section());
+    const headers = within(table)
+      .getAllByRole("columnheader")
+      .map((header) => header.getAttribute("aria-label") ?? header.textContent);
+
+    // Categoria, the 31 days from 4 August to 3 September, then Total.
+    expect(headers).toHaveLength(33);
+    expect(headers[0]).toBe("Categoria");
+    expect(headers[1]).toBe("4 de ago. de 2026");
+    expect(headers[31]).toBe("3 de set. de 2026");
+    expect(headers[32]).toBe("Total");
+    expect(
+      within(table).getByRole("columnheader", { name: "25 de ago. de 2026" })
+    ).toHaveTextContent(/^25$/u);
+  });
+
+  test("gives each Error Category with Findings a row, in Portuguese, most Findings first", async () => {
+    renderProgress("/progress?period=30-days", fiveDays);
+    const table = tableOf(await section());
 
     expect(
-      within(within(figure).getByRole("list", { name: "Error categories" }))
-        .getAllByRole("listitem")
-        .map((item) => item.dataset.category)
-    ).toStrictEqual(["Spelling", "Article"]);
-    expect(rowOf(figure, "Article")).toHaveTextContent("Article3 findings");
+      within(table)
+        .getAllByRole("rowheader")
+        .map((header) => header.textContent)
+    ).toStrictEqual(["Ortografia", "Artigo"]);
     expect(
-      within(rowOf(figure, "Article")).getByRole("link", {
-        name: "Article: 3 findings",
+      within(rowOf(table, "Artigo")).getByRole("link", {
+        name: "Artigo: 3 erros",
       })
     ).toBeInTheDocument();
   });
 
-  test("draws a bar on each day with Findings of the category, a baseline mark on a day without, and nothing on an empty day", async () => {
+  test("counts each day's Findings, writes 0 on a day with Evaluations but none, and hatches a day without Evaluations", async () => {
     renderProgress("/progress?period=30-days", fiveDays);
-    const figure = await chart();
-    const article = rowOf(figure, "Article");
-    const spelling = rowOf(figure, "Spelling");
+    const table = tableOf(await section());
 
-    expect(article.querySelectorAll("[data-category-bar]")).toHaveLength(2);
-    expect(article.querySelectorAll("[data-category-zero]")).toHaveLength(3);
-    expect(spelling.querySelectorAll("[data-category-bar]")).toHaveLength(3);
-    expect(spelling.querySelectorAll("[data-category-zero]")).toHaveLength(2);
+    expect(squareOf(table, "Artigo", "25 de ago. de 2026")).toBe("2");
+    expect(squareOf(table, "Ortografia", "25 de ago. de 2026")).toBe("1");
+    expect(squareOf(table, "Artigo", "26 de ago. de 2026")).toBe("0");
+    expect(squareOf(table, "Artigo", "28 de ago. de 2026")).toBe("0");
+    expect(squareOf(table, "Artigo", "1 de set. de 2026")).toBe("1");
+    expect(squareOf(table, "Artigo", "27 de ago. de 2026")).toBe(
+      "sem avaliação"
+    );
+    expect(squareOf(table, "Artigo", "3 de set. de 2026")).toBe(
+      "sem avaliação"
+    );
+    expect(
+      within(rowOf(table, "Artigo")).getAllByRole("cell").at(-1)
+    ).toHaveTextContent(/^3$/u);
+    expect(
+      within(rowOf(table, "Ortografia")).getAllByRole("cell").at(-1)
+    ).toHaveTextContent(/^3$/u);
+    // 26 of the 31 days have no Evaluation, in each of the two rows.
+    expect(table.querySelectorAll("td[data-gap]")).toHaveLength(52);
   });
 
-  test("gives the chart a text equivalent: a table of each category's Findings by day", async () => {
+  test("describes the table in a sentence", async () => {
     renderProgress("/progress?period=30-days", fiveDays);
-    const figure = await chart();
-    const table = within(figure).getByRole("table", {
-      name: "Findings by Error Category",
-    });
 
-    expect(
-      within(table).getByRole("row", { name: /^Article/u })
-    ).toHaveTextContent("Article3Aug 25, 2026: 2 · Sep 1, 2026: 1");
-    expect(figure).toHaveAccessibleDescription(
-      "2 Error Categories have findings. 5 of 31 days have evaluations."
+    expect(await section()).toHaveAccessibleDescription(
+      "Erros em 2 categorias. 5 de 31 dias com avaliações."
     );
   });
 
@@ -123,94 +151,98 @@ describe("Error Categories over time (PC-03, PC-06, PC-07)", () => {
       withinThirtyDaysEvaluation,
       withinSevenDaysEvaluation,
     ]);
-    const figure = await chart();
 
     expect(
-      within(figure).getByText(
-        "Too few days with evaluations to read a trend yet."
+      within(await section()).getByText(
+        "Poucos dias com avaliações para ler uma tendência."
       )
+    ).toBeInTheDocument();
+  });
+
+  test("reads all history by week", async () => {
+    renderProgress("/progress?period=all", fiveDays);
+
+    const region = await screen.findByRole("region", {
+      name: "Categorias de erro por semana",
+    });
+    expect(
+      within(tableOf(region)).getByRole("columnheader", {
+        name: "Semana de 24 de ago. de 2026",
+      })
     ).toBeInTheDocument();
   });
 
   test("opens a category's evidence from its row", async () => {
     const user = userEvent.setup();
     renderProgress("/progress?period=30-days", fiveDays);
-    const figure = await chart();
 
     await user.click(
-      within(rowOf(figure, "Article")).getByRole("link", {
-        name: "Article: 3 findings",
+      within(rowOf(tableOf(await section()), "Artigo")).getByRole("link", {
+        name: "Artigo: 3 erros",
       })
     );
 
-    const evidence = await screen.findByRole("region", { name: "Evidence" });
+    const evidence = await screen.findByRole("region", { name: "Evidência" });
     await waitFor(() => {
       expect(
         within(evidence).getByRole("heading", { level: 2 })
-      ).toHaveTextContent("Article");
+      ).toHaveTextContent("Artigo");
     });
   });
 
-  test("marks the selected category's row, and no other, with more than color (PC-06)", async () => {
+  test("marks the selected category's row, and no other, with more than color", async () => {
     const user = userEvent.setup();
     renderProgress("/progress?period=30-days", fiveDays);
 
     expect(
-      within(await chart()).queryAllByRole("link", { current: "page" })
+      within(await section()).queryAllByRole("link", { current: "page" })
     ).toStrictEqual([]);
 
     await user.click(
-      within(rowOf(await chart(), "Article")).getByRole("link", {
-        name: "Article: 3 findings",
+      within(rowOf(tableOf(await section()), "Artigo")).getByRole("link", {
+        name: "Artigo: 3 erros",
       })
     );
-    const evidence = await screen.findByRole("region", { name: "Evidence" });
+    await screen.findByRole("region", { name: "Evidência" });
+
+    const table = tableOf(await section());
     await waitFor(() => {
       expect(
-        within(evidence).getByRole("heading", { level: 2 })
-      ).toHaveTextContent("Article");
+        within(table)
+          .queryAllByRole("link", { current: "page" })
+          .map((link) => link.getAttribute("aria-label"))
+      ).toStrictEqual(["Artigo: 3 erros"]);
     });
-
-    const figure = await chart();
     expect(
-      within(figure)
-        .queryAllByRole("link", { current: "page" })
-        .map((link) => link.getAttribute("aria-label"))
-    ).toStrictEqual(["Article: 3 findings"]);
-    expect(
-      rowOf(figure, "Article").querySelector("[data-selection-mark]")
+      rowOf(table, "Artigo").querySelector("[data-selection-mark]")
     ).toBeInTheDocument();
     expect(
-      rowOf(figure, "Spelling").querySelector("[data-selection-mark]")
+      rowOf(table, "Ortografia").querySelector("[data-selection-mark]")
     ).not.toBeInTheDocument();
   });
 
   test("marks the row the address selects, even an address without the period", async () => {
     renderProgress("/progress?insight=category&category=Article", fiveDays);
-    const evidence = await screen.findByRole("region", { name: "Evidence" });
+    const evidence = await screen.findByRole("region", { name: "Evidência" });
     await waitFor(() => {
       expect(
         within(evidence).getByRole("heading", { level: 2 })
-      ).toHaveTextContent("Article");
+      ).toHaveTextContent("Artigo");
     });
 
-    const figure = await chart();
     expect(
-      within(figure)
+      within(tableOf(await section()))
         .queryAllByRole("link", { current: "page" })
         .map((link) => link.getAttribute("aria-label"))
-    ).toStrictEqual(["Article: 3 findings"]);
-    expect(
-      rowOf(figure, "Article").querySelector("[data-selection-mark]")
-    ).toBeInTheDocument();
+    ).toStrictEqual(["Artigo: 3 erros"]);
   });
 
-  test("draws no chart when the period's Evaluations have no Findings", async () => {
+  test("draws no table when the period's Evaluations have no Findings", async () => {
     renderProgress("/progress?period=30-days", [onDay("2026-09-01", [])]);
-    await screen.findByRole("figure", { name: "Finding rate over time" });
+    await screen.findByRole("figure", { name: "Taxa de erros, dia a dia" });
 
     expect(
-      screen.queryByRole("figure", { name: "Error categories over time" })
+      screen.queryByRole("region", { name: "Categorias de erro por dia" })
     ).not.toBeInTheDocument();
   });
 });
