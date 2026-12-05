@@ -1,9 +1,10 @@
 // A choice the Learner makes, its chosen option circled in pen (docs/adr/0054, decision 3.4):
 // native radios inside a fieldset, so the keyboard and screen readers work as they expect.
 import { cn } from "@grifando/ui/utils";
+import type { ReactNode } from "react";
 
 export interface PenChoiceOption<Value extends string> {
-  readonly label: string;
+  readonly label: ReactNode;
   readonly value: Value;
 }
 

@@ -1,187 +1,195 @@
-// Ported from PE apps/web/src/routes/evaluations.index.tsx (5e831bb).
+// History as an index page of the notebook (docs/adr/0054, decision 2.3): one ruled line per
+// Evaluation, in Portuguese (docs/adr/0048). Ported from PE apps/web/src/routes/evaluations.index.tsx.
+import { TEXT_KINDS } from "@grifando/contract";
+import type { EvaluationSummary, TextKind } from "@grifando/contract";
 import { buttonVariants } from "@grifando/ui/components/button";
-import {
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyTitle,
-} from "@grifando/ui/components/empty";
 import { Link, createFileRoute, getRouteApi } from "@tanstack/react-router";
-import { ChevronRight } from "lucide-react";
+import { useState } from "react";
 
-import { TEXT_KIND_LABELS } from "../features/evaluations/text-kinds";
+import { PenChoice } from "../components/notebook/pen-choice";
+import { Page } from "../components/notebook/spread";
+import { PROFICIENCY_BAND_WORDS, TEXT_KIND_WORDS } from "../words";
 
 const routeApi = getRouteApi("/evaluations/");
 
+type KindFilter = TextKind | "all";
+
 const formatEvaluationDate = (value: string) =>
-  new Intl.DateTimeFormat("en", {
+  new Intl.DateTimeFormat("pt-BR", {
     day: "numeric",
     month: "short",
     timeZone: "UTC",
     year: "numeric",
   }).format(new Date(value));
 
+const rateFormatter = new Intl.NumberFormat("pt-BR", {
+  maximumFractionDigits: 1,
+});
+
+/** Findings per 100 evaluated English words, as Progress writes it. */
+const formatRate = ({
+  evaluatedEnglishWordCount,
+  findingCount,
+}: EvaluationSummary) => {
+  const rate = (findingCount / evaluatedEnglishWordCount) * 100;
+  return rate > 0 && rate < 0.1 ? "<0,1" : rateFormatter.format(rate);
+};
+
+/** A Text Kind's word; English ones (Prompt, Issue, Pull request) say so. */
+const KindWord = ({ kind }: { readonly kind: TextKind }) =>
+  kind === "other" ? (
+    TEXT_KIND_WORDS[kind]
+  ) : (
+    <span lang="en">{TEXT_KIND_WORDS[kind]}</span>
+  );
+
+const KIND_OPTIONS = [
+  { label: "Todos", value: "all" as const },
+  ...TEXT_KINDS.map((kind) => ({
+    label: <KindWord kind={kind} />,
+    value: kind,
+  })),
+];
+
+const countWords = (count: number) =>
+  `${count} ${count === 1 ? "avaliação" : "avaliações"}`;
+
+// The wide row is one ruled line; narrower, its parts stack and each detail keeps its label.
+const ROW_GRID =
+  "min-[1100px]:grid-cols-[9rem_minmax(0,1fr)_10rem_7rem_13rem] min-[1100px]:items-baseline min-[1100px]:gap-x-6";
+const DETAIL = "flex items-baseline justify-between gap-4 min-[1100px]:block";
+const DETAIL_LABEL = "text-ink-3 text-xs min-[1100px]:sr-only";
+
+const EvaluationLine = ({ evaluation }: { evaluation: EvaluationSummary }) => (
+  <li className="border-ruled-line border-b">
+    <Link
+      className={`focus-visible:ring-ring hover:bg-highlighter/15 grid gap-1 px-2 py-3.5 outline-none focus-visible:ring-2 ${ROW_GRID}`}
+      params={{ evaluationId: evaluation.id }}
+      to="/evaluations/$evaluationId"
+    >
+      <h3 className="text-ink text-[15px] leading-6 font-medium break-words min-[1100px]:col-start-2 min-[1100px]:row-start-1">
+        {evaluation.summary}
+      </h3>
+      <time
+        className="text-ink-3 text-xs min-[1100px]:col-start-3 min-[1100px]:row-start-1"
+        dateTime={evaluation.evaluatedAt}
+      >
+        {formatEvaluationDate(evaluation.evaluatedAt)}
+      </time>
+      <dl className="contents">
+        <div
+          className={`${DETAIL} min-[1100px]:col-start-1 min-[1100px]:row-start-1`}
+        >
+          <dt className={DETAIL_LABEL}>Tipo de texto</dt>
+          <dd className="text-ink-2 text-sm">
+            <KindWord kind={evaluation.textKind} />
+          </dd>
+        </div>
+        <div
+          className={`${DETAIL} min-[1100px]:col-start-4 min-[1100px]:row-start-1`}
+        >
+          <dt className={DETAIL_LABEL}>Nota</dt>
+          <dd className="m-0">
+            <span className="sr-only">{`Nota ${evaluation.score} de 100, faixa ${PROFICIENCY_BAND_WORDS[evaluation.band]}`}</span>
+            <span
+              aria-hidden="true"
+              className="font-pen text-pen text-[26px] leading-none font-bold"
+            >
+              {evaluation.score}
+            </span>
+          </dd>
+        </div>
+        <div
+          className={`${DETAIL} min-[1100px]:col-start-5 min-[1100px]:row-start-1`}
+        >
+          <dt className={DETAIL_LABEL}>Taxa de erros</dt>
+          <dd className="text-ink-2 text-sm">
+            {evaluation.evaluatedEnglishWordCount === 0 ? (
+              "–"
+            ) : (
+              <>
+                <span className="font-semibold tabular-nums">
+                  {formatRate(evaluation)}
+                </span>{" "}
+                <span className="text-ink-3 text-xs">
+                  erros por 100 palavras
+                </span>
+              </>
+            )}
+          </dd>
+        </div>
+      </dl>
+    </Link>
+  </li>
+);
+
 const HistoryPage = () => {
   const evaluations = routeApi.useLoaderData();
-  const evaluationCount = evaluations.length;
+  const [kind, setKind] = useState<KindFilter>("all");
+  const shown =
+    kind === "all"
+      ? evaluations
+      : evaluations.filter((evaluation) => evaluation.textKind === kind);
 
   return (
-    <main className="mx-auto w-full max-w-[88rem] px-4 py-6 sm:px-6">
-      <header className="mb-5 flex flex-col gap-4 border-b pb-5 sm:flex-row sm:items-end sm:justify-between">
-        <div className="space-y-2">
-          <h1 className="text-2xl font-semibold tracking-tight">History</h1>
-          <p className="text-muted-foreground text-sm">
-            Your evaluations, newest first.
-          </p>
-        </div>
-        <Link className={buttonVariants({ className: "rounded-lg" })} to="/">
-          Write another sample
-        </Link>
-      </header>
-
-      <div className="grid overflow-hidden rounded-2xl border xl:grid-cols-[13rem_minmax(0,1fr)_20rem]">
-        <section
-          aria-labelledby="retained-evaluations-heading"
-          className="min-w-0 xl:col-start-2 xl:row-start-1"
-        >
-          <div className="bg-muted/30 border-b px-4 py-3 sm:px-5">
-            <h2
-              className="text-sm font-semibold"
-              id="retained-evaluations-heading"
-            >
-              Evaluations
-            </h2>
+    <main className="mx-auto w-full max-w-[1760px] px-4 py-6 min-[1100px]:px-8">
+      <Page side="left">
+        <header className="mb-4 flex flex-col gap-4 min-[1100px]:flex-row min-[1100px]:items-end min-[1100px]:justify-between">
+          <div className="space-y-1">
+            <h1 className="text-heading text-ink">Histórico</h1>
+            <p className="text-ink-3 text-sm">
+              Suas avaliações, da mais recente para a mais antiga.
+            </p>
           </div>
-          {evaluationCount === 0 ? (
-            <Empty className="min-h-72 border-0">
-              <EmptyHeader>
-                <EmptyTitle>No evaluations yet.</EmptyTitle>
-                <EmptyDescription>
-                  Evaluate a writing sample to start your history.
-                </EmptyDescription>
-              </EmptyHeader>
-              <EmptyContent>
-                <Link
-                  className={buttonVariants({ className: "rounded-lg" })}
-                  to="/"
-                >
-                  Evaluate a writing sample
-                </Link>
-              </EmptyContent>
-            </Empty>
-          ) : (
-            <>
-              <div
-                aria-hidden="true"
-                className="text-muted-foreground hidden grid-cols-[8rem_minmax(0,1fr)_4rem_8rem_6rem_1.25rem] gap-3 border-b px-5 py-2 text-xs font-medium tracking-wider uppercase md:grid"
-              >
-                <span>Date</span>
-                <span>Summary</span>
-                <span>Score</span>
-                <span>Band</span>
-                <span>Rubric</span>
-                <span />
-              </div>
-              <ol aria-label="Evaluations" className="divide-y">
-                {evaluations.map((evaluation) => (
-                  <li key={evaluation.id}>
-                    <Link
-                      className="focus-visible:ring-ring hover:bg-muted/40 grid gap-3 px-4 py-4 transition-colors outline-none focus-visible:ring-2 focus-visible:ring-inset sm:px-5 md:grid-cols-[8rem_minmax(0,1fr)_4rem_8rem_6rem_1.25rem] md:items-center md:gap-3"
-                      params={{ evaluationId: evaluation.id }}
-                      to="/evaluations/$evaluationId"
-                    >
-                      <time
-                        className="text-muted-foreground text-xs"
-                        dateTime={evaluation.evaluatedAt}
-                      >
-                        {formatEvaluationDate(evaluation.evaluatedAt)}
-                      </time>
-                      <h3 className="text-sm leading-6 font-medium break-words">
-                        {evaluation.summary}
-                      </h3>
-                      <dl className="contents">
-                        {/* Under the summary from md up, as a labeled line below it. */}
-                        <div className="flex items-baseline justify-between gap-4 md:col-start-2 md:row-start-2 md:-mt-2 md:block">
-                          <dt className="text-muted-foreground text-xs md:sr-only">
-                            Text Kind
-                          </dt>
-                          <dd className="text-muted-foreground text-xs">
-                            {TEXT_KIND_LABELS[evaluation.textKind]}
-                          </dd>
-                        </div>
-                        <div className="flex items-baseline justify-between gap-4 md:block">
-                          <dt className="text-muted-foreground text-xs md:sr-only">
-                            Score
-                          </dt>
-                          <dd className="text-sm font-semibold tabular-nums">
-                            {evaluation.score}
-                          </dd>
-                        </div>
-                        <div className="flex items-baseline justify-between gap-4 md:block">
-                          <dt className="text-muted-foreground text-xs md:sr-only">
-                            Band
-                          </dt>
-                          <dd className="text-sm font-medium">
-                            {evaluation.band}
-                          </dd>
-                        </div>
-                        <div className="flex items-baseline justify-between gap-4 md:block">
-                          <dt className="text-muted-foreground text-xs md:sr-only">
-                            Rubric
-                          </dt>
-                          <dd className="text-muted-foreground text-xs">
-                            v{evaluation.rubricVersion}
-                          </dd>
-                        </div>
-                      </dl>
-                      <ChevronRight
-                        aria-hidden="true"
-                        className="text-muted-foreground hidden size-4 md:block"
-                      />
-                    </Link>
-                  </li>
+          <Link className={buttonVariants({ className: "rounded-lg" })} to="/">
+            Novo texto
+          </Link>
+        </header>
+
+        {evaluations.length === 0 ? (
+          <section aria-labelledby="history-empty-heading" className="py-10">
+            <h2 className="text-heading-sm text-ink" id="history-empty-heading">
+              Nenhuma avaliação ainda.
+            </h2>
+            <p className="text-ink-3 mt-2 mb-5 text-sm">
+              Avalie um texto para começar o seu histórico.
+            </p>
+            <Link
+              className={buttonVariants({ className: "rounded-lg" })}
+              to="/"
+            >
+              Escrever um texto
+            </Link>
+          </section>
+        ) : (
+          <section aria-labelledby="history-list-heading">
+            <div className="border-ruled-line flex flex-wrap items-center justify-between gap-3 border-b pb-2">
+              <h2 className="eyebrow" id="history-list-heading">
+                Avaliações
+              </h2>
+              <PenChoice<KindFilter>
+                label="Tipo de texto"
+                name="history-text-kind"
+                onChange={setKind}
+                options={KIND_OPTIONS}
+                value={kind}
+              />
+              <p className="text-ink-3 text-sm">{countWords(shown.length)}</p>
+            </div>
+            {shown.length === 0 ? (
+              <p className="text-ink-3 py-8 text-sm">
+                Nenhuma avaliação deste tipo de texto.
+              </p>
+            ) : (
+              <ol aria-label="Avaliações">
+                {shown.map((evaluation) => (
+                  <EvaluationLine evaluation={evaluation} key={evaluation.id} />
                 ))}
               </ol>
-            </>
-          )}
-        </section>
-
-        <aside
-          aria-labelledby="history-evidence-lens-heading"
-          className="border-t p-4 xl:col-start-3 xl:row-start-1 xl:border-t-0 xl:border-l"
-        >
-          <h2
-            className="mt-3 text-sm font-semibold"
-            id="history-evidence-lens-heading"
-          >
-            About history
-          </h2>
-          <p className="text-muted-foreground mt-2 text-xs leading-5">
-            Each evaluation keeps submitted writing and feedback together.
-          </p>
-        </aside>
-
-        <aside
-          aria-labelledby="history-context-heading"
-          className="bg-muted/30 border-t p-4 xl:col-start-1 xl:row-start-1 xl:border-t-0 xl:border-r"
-        >
-          <p className="text-muted-foreground text-xs font-medium tracking-wider uppercase">
-            History
-          </p>
-          <h2
-            className="mt-3 text-sm font-semibold"
-            id="history-context-heading"
-          >
-            All evaluations
-          </h2>
-          <p className="text-muted-foreground mt-4 border-t pt-4 text-xs font-medium">
-            {evaluationCount === 0
-              ? "No evaluations"
-              : `${evaluationCount} ${evaluationCount === 1 ? "evaluation" : "evaluations"}`}
-          </p>
-        </aside>
-      </div>
+            )}
+          </section>
+        )}
+      </Page>
     </main>
   );
 };

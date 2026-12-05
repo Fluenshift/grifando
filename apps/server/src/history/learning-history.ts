@@ -16,7 +16,7 @@ import {
   learners,
   suggestions,
 } from "@grifando/db";
-import { and, asc, desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq, sql } from "drizzle-orm";
 import { Effect } from "effect";
 
 import { unfoldEvaluation } from "../academy/pattern-unfolding";
@@ -227,6 +227,12 @@ export const listEvaluations = Effect.fn("LearningHistory.listEvaluations")(
           band: evaluations.band,
           evaluatedAt: evaluations.evaluatedAt,
           evaluatedEnglishWordCount: evaluations.evaluatedEnglishWordCount,
+          // Written out: Drizzle drops the table of a column inside a one-table select.
+          findingCount: sql<number>`(
+            select count(*) from findings
+            where findings.learner_id = evaluations.learner_id
+              and findings.evaluation_id = evaluations.id
+          )`.mapWith(Number),
           id: evaluations.id,
           rubricVersion: evaluations.rubricVersion,
           score: evaluations.score,
@@ -251,7 +257,6 @@ export const listEvaluations = Effect.fn("LearningHistory.listEvaluations")(
       ...row,
       band: row.band as ProficiencyBand,
       evaluatedAt: row.evaluatedAt.toISOString(),
-      findingCount: 0,
       textKind: row.textKind as TextKind,
     }));
   }
