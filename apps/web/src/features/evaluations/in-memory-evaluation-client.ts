@@ -468,6 +468,8 @@ export const createInMemoryEvaluationClient = ({
         ({
           band,
           evaluatedAt,
+          evaluatedEnglishWordCount,
+          findings,
           id,
           rubricVersion,
           score,
@@ -476,6 +478,8 @@ export const createInMemoryEvaluationClient = ({
         }) => ({
           band,
           evaluatedAt,
+          evaluatedEnglishWordCount,
+          findingCount: findings.length,
           id,
           rubricVersion,
           score,

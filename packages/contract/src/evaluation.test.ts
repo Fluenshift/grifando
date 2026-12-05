@@ -195,6 +195,8 @@ describe("Evaluation contract", () => {
     const summary = {
       band: "Natural",
       evaluatedAt: "2026-09-07T12:00:00.000Z",
+      evaluatedEnglishWordCount: 20,
+      findingCount: 1,
       id: "evaluation-1",
       rubricVersion: "1",
       score: 85,

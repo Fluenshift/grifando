@@ -87,6 +87,23 @@ describe("Learning History", () => {
     expect(result.detail).toEqual(sample("first").evaluation);
   });
 
+  it("lists each Evaluation with its Finding count and evaluated word count", async () => {
+    const database = await makeTemporaryDatabase();
+    directories.push(database.directory);
+
+    const [summary] = await Effect.runPromise(
+      Effect.gen(function* () {
+        yield* persistEvaluation(sample("counted"));
+        return yield* listEvaluations();
+      }).pipe(Effect.provide(database.layer))
+    );
+
+    expect(summary).toMatchObject({
+      evaluatedEnglishWordCount: 2,
+      findingCount: 1,
+    });
+  });
+
   it("deletes one whole Evaluation while preserving other evidence", async () => {
     const database = await makeTemporaryDatabase();
     directories.push(database.directory);

@@ -116,7 +116,7 @@ describe("Evaluation deletion", () => {
     );
 
     expect(
-      await screen.findByRole("heading", { level: 1, name: "History" })
+      await screen.findByRole("heading", { level: 1, name: "Histórico" })
     ).toBeInTheDocument();
     expect(await screen.findByText("Evaluation deleted.")).toBeInTheDocument();
     expect(
@@ -185,8 +185,8 @@ describe("Evaluation deletion", () => {
       within(confirmation).getByRole("button", { name: "Retry deletion" })
     );
     expect(
-      await screen.findByRole("heading", { level: 1, name: "History" })
+      await screen.findByRole("heading", { level: 1, name: "Histórico" })
     ).toBeInTheDocument();
-    expect(screen.getByText("No evaluations yet.")).toBeInTheDocument();
+    expect(screen.getByText("Nenhuma avaliação ainda.")).toBeInTheDocument();
   });
 });

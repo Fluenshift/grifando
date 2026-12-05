@@ -8,24 +8,36 @@ import { createInMemoryEvaluationClient } from "../features/evaluations/in-memor
 import type { InMemoryEvaluationScenario } from "../features/evaluations/in-memory-evaluation-client";
 import { createAppRouter } from "../router";
 
+const FINDING = {
+  category: "Spelling",
+  correction: "test",
+  explanation: "As letras estão trocadas.",
+  originalText: "tset",
+  severity: "Minor",
+} as const;
+
 const evaluationFixture = ({
   band,
   evaluatedAt,
+  findingCount = 0,
   id,
   score,
   summary,
+  words = 2,
 }: {
   band: ProficiencyBand;
   evaluatedAt: string;
+  findingCount?: number;
   id: string;
   score: number;
   summary: string;
+  words?: number;
 }): Evaluation => ({
   band,
   correctedText: "Corrected writing.",
   evaluatedAt,
-  evaluatedEnglishWordCount: 2,
-  findings: [],
+  evaluatedEnglishWordCount: words,
+  findings: Array.from({ length: findingCount }, () => FINDING),
   id,
   model: "fixture-model",
   originalText: "Original writing.",
@@ -44,6 +56,14 @@ const detailsOf = (row: HTMLElement) =>
       .getAllByRole("term")
       .map((term) => [term.textContent, term.nextElementSibling?.textContent])
   );
+
+const renderHistory = (seededEvaluations: Evaluation[] = []) => {
+  const router = createAppRouter({
+    evaluationClient: createInMemoryEvaluationClient({ seededEvaluations }),
+    history: createMemoryHistory({ initialEntries: ["/evaluations"] }),
+  });
+  render(<RouterProvider router={router} />);
+};
 
 const createdScenario = (summary: string): InMemoryEvaluationScenario => ({
   correctedText: { kind: "submitted-writing" },
@@ -64,70 +84,48 @@ const createdScenario = (summary: string): InMemoryEvaluationScenario => ({
 
 describe("History", () => {
   test("empty history points the Learner to their first Evaluation", async () => {
-    const router = createAppRouter({
-      evaluationClient: createInMemoryEvaluationClient(),
-      history: createMemoryHistory({ initialEntries: ["/evaluations"] }),
-    });
-
-    render(<RouterProvider router={router} />);
+    renderHistory();
 
     expect(
-      await screen.findByRole("heading", { name: "History" })
+      await screen.findByRole("heading", { level: 1, name: "Histórico" })
     ).toBeInTheDocument();
-    expect(screen.getByText("No evaluations yet.")).toBeInTheDocument();
+    expect(screen.getByText("Nenhuma avaliação ainda.")).toBeInTheDocument();
     expect(
-      screen.getByRole("link", { name: "Evaluate a writing sample" })
+      screen.getByText("Avalie um texto para começar o seu histórico.")
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Escrever um texto" })
     ).toHaveAttribute("href", "/");
-    const work = screen.getByRole("region", {
-      name: "Evaluations",
-    });
-    const lens = screen.getByRole("complementary", {
-      name: "About history",
-    });
-    const context = screen.getByRole("complementary", {
-      name: "All evaluations",
-    });
-    expect(lens).toHaveTextContent(
-      "Each evaluation keeps submitted writing and feedback together."
-    );
-    expect(context).toHaveTextContent("No evaluations");
-    expect(work.compareDocumentPosition(lens)).toBe(
-      Node.DOCUMENT_POSITION_FOLLOWING
-    );
-    expect(lens.compareDocumentPosition(context)).toBe(
-      Node.DOCUMENT_POSITION_FOLLOWING
-    );
+    expect(
+      screen.queryByRole("group", { name: "Tipo de texto" })
+    ).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Histórico" })).toHaveAttribute(
       "href",
       "/evaluations"
     );
   });
 
-  test("populated history shows every Evaluation newest first", async () => {
-    const older = evaluationFixture({
-      band: "Clear",
-      evaluatedAt: "2026-08-30T12:00:00.000Z",
-      id: "older-evaluation",
-      score: 80,
-      summary: "Older summary",
-    });
-    const newest = evaluationFixture({
-      band: "Natural",
-      evaluatedAt: "2026-09-02T12:00:00.000Z",
-      id: "newest-evaluation",
-      score: 91,
-      summary: "Newest summary",
-    });
-    const router = createAppRouter({
-      evaluationClient: createInMemoryEvaluationClient({
-        seededEvaluations: [older, newest],
+  test("lists every Evaluation newest first, one line each, in Portuguese", async () => {
+    renderHistory([
+      evaluationFixture({
+        band: "Clear",
+        evaluatedAt: "2026-08-30T12:00:00.000Z",
+        id: "older-evaluation",
+        score: 80,
+        summary: "Older summary",
       }),
-      history: createMemoryHistory({ initialEntries: ["/evaluations"] }),
-    });
+      evaluationFixture({
+        band: "Natural",
+        evaluatedAt: "2026-09-02T12:00:00.000Z",
+        findingCount: 1,
+        id: "newest-evaluation",
+        score: 91,
+        summary: "Newest summary",
+        words: 40,
+      }),
+    ]);
 
-    render(<RouterProvider router={router} />);
-
-    const history = await screen.findByRole("list", { name: "Evaluations" });
+    const history = await screen.findByRole("list", { name: "Avaliações" });
     const rows = within(history).getAllByRole("listitem");
     const [newestRow] = rows;
     if (newestRow === undefined) {
@@ -137,19 +135,23 @@ describe("History", () => {
     expect(
       rows.map((row) => within(row).getByRole("heading").textContent)
     ).toEqual(["Newest summary", "Older summary"]);
-    expect(rows[0]).toHaveTextContent("Sep 2, 2026");
-    expect(within(newestRow).getByText("Score")).toBeInTheDocument();
-    expect(within(newestRow).getByText("91")).toBeInTheDocument();
-    expect(within(newestRow).getByText("Band")).toBeInTheDocument();
-    expect(within(newestRow).getByText("Natural")).toBeInTheDocument();
-    expect(rows[0]).toHaveTextContent("v1");
+    expect(newestRow).toHaveTextContent("2 de set. de 2026");
+    expect(detailsOf(newestRow)).toMatchObject({
+      "Taxa de erros": "2,5 erros por 100 palavras",
+      "Tipo de texto": "Outro",
+    });
     expect(
-      screen.getByRole("complementary", { name: "All evaluations" })
-    ).toHaveTextContent("2 evaluations");
-    expect(screen.queryByText("No evaluations yet.")).not.toBeInTheDocument();
+      within(newestRow).getByText("Nota 91 de 100, faixa Natural")
+    ).toBeInTheDocument();
+    expect(rows[1]).toHaveTextContent("0 erros por 100 palavras");
+    expect(screen.getByText("2 avaliações")).toBeInTheDocument();
+    expect(
+      screen.queryByText("Nenhuma avaliação ainda.")
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText(/Domínio|Fixação/u)).not.toBeInTheDocument();
   });
 
-  test("names each row's Text Kind, Other for an Evaluation stored before Text Kinds (TK-06)", async () => {
+  test("names each row's Text Kind, Outro for an Evaluation stored before Text Kinds (TK-06), English words in lang en", async () => {
     const pullRequest: Evaluation = {
       ...evaluationFixture({
         band: "Clear",
@@ -168,22 +170,67 @@ describe("History", () => {
       score: 91,
       summary: "Stored before summary",
     });
-    const router = createAppRouter({
-      evaluationClient: createInMemoryEvaluationClient({
-        seededEvaluations: [storedBefore, pullRequest],
-      }),
-      history: createMemoryHistory({ initialEntries: ["/evaluations"] }),
-    });
-
-    render(<RouterProvider router={router} />);
-    const history = await screen.findByRole("list", { name: "Evaluations" });
+    renderHistory([storedBefore, pullRequest]);
+    const history = await screen.findByRole("list", { name: "Avaliações" });
 
     expect(
       within(history).getAllByRole("listitem").map(detailsOf)
     ).toMatchObject([
-      { "Text Kind": "Pull request description" },
-      { "Text Kind": "Other" },
+      { "Tipo de texto": "Pull request" },
+      { "Tipo de texto": "Outro" },
     ]);
+    expect(within(history).getByText("Pull request")).toHaveAttribute(
+      "lang",
+      "en"
+    );
+  });
+
+  test("the Text Kind filter keeps only that kind, and Todos brings the rest back", async () => {
+    const user = userEvent.setup();
+    const issue: Evaluation = {
+      ...evaluationFixture({
+        band: "Clear",
+        evaluatedAt: "2026-09-02T12:00:00.000Z",
+        id: "issue-evaluation",
+        score: 80,
+        summary: "Issue summary",
+      }),
+      textKind: "issue",
+    };
+    renderHistory([
+      evaluationFixture({
+        band: "Natural",
+        evaluatedAt: "2026-08-30T12:00:00.000Z",
+        id: "other-evaluation",
+        score: 91,
+        summary: "Other summary",
+      }),
+      issue,
+    ]);
+
+    const filter = await screen.findByRole("group", { name: "Tipo de texto" });
+    expect(within(filter).getByRole("radio", { name: "Todos" })).toBeChecked();
+
+    await user.click(within(filter).getByRole("radio", { name: "Issue" }));
+    const filtered = screen.getByRole("list", { name: "Avaliações" });
+    expect(
+      within(filtered)
+        .getAllByRole("listitem")
+        .map((row) => within(row).getByRole("heading").textContent)
+    ).toEqual(["Issue summary"]);
+    expect(screen.getByText("1 avaliação")).toBeInTheDocument();
+
+    await user.click(within(filter).getByRole("radio", { name: "Prompt" }));
+    expect(
+      screen.getByText("Nenhuma avaliação deste tipo de texto.")
+    ).toBeInTheDocument();
+
+    await user.click(within(filter).getByRole("radio", { name: "Todos" }));
+    expect(
+      within(screen.getByRole("list", { name: "Avaliações" })).getAllByRole(
+        "listitem"
+      )
+    ).toHaveLength(2);
   });
 
   test("selecting a History row reopens its complete Evaluation", async () => {
@@ -199,14 +246,7 @@ describe("History", () => {
       originalText: "This writing need correction.",
     };
     const user = userEvent.setup();
-    const router = createAppRouter({
-      evaluationClient: createInMemoryEvaluationClient({
-        seededEvaluations: [evaluation],
-      }),
-      history: createMemoryHistory({ initialEntries: ["/evaluations"] }),
-    });
-
-    render(<RouterProvider router={router} />);
+    renderHistory([evaluation]);
 
     await user.click(
       await screen.findByRole("link", { name: /Reopen this Evaluation/u })
@@ -243,7 +283,7 @@ describe("History", () => {
 
     render(<RouterProvider router={router} />);
 
-    const history = await screen.findByRole("list", { name: "Evaluations" });
+    const history = await screen.findByRole("list", { name: "Avaliações" });
     const recordLinks = within(history).getAllByRole("link");
 
     expect(
