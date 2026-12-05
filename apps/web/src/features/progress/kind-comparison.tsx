@@ -1,9 +1,10 @@
-// Finding Rate by Text Kind (PC-06, PC-08): one horizontal bar per kind for the period, labeled
+// Finding Rate by Text Kind (PC-06, PC-08): one highlighter bar per kind for the period, labeled
 // with its rate and evaluation count. `byKind` ignores the Text Kind filter, so this chart does
-// not change with it. Self-contained, so the redesign (#333) can move it.
+// not change with it.
 import type { ProgressSummary } from "@grifando/contract";
+import { useId } from "react";
 
-import { TEXT_KIND_LABELS } from "../evaluations/text-kinds";
+import { TEXT_KIND_WORDS } from "../../words";
 import { countLabel, formatRate } from "./series-parts";
 
 // A kind with fewer Evaluations than this is marked, so its rate reads as tentative.
@@ -14,6 +15,7 @@ export const KindComparison = ({
 }: {
   readonly byKind: ProgressSummary["byKind"];
 }) => {
+  const headingId = useId();
   const highest = Math.max(
     0,
     ...byKind.map(({ findingRate }) => findingRate ?? 0)
@@ -23,83 +25,70 @@ export const KindComparison = ({
   }
 
   return (
-    <figure
-      aria-label="Finding rate by Text Kind"
-      className="border-b p-4 sm:p-6"
-    >
+    <figure aria-labelledby={headingId}>
       <figcaption>
-        <h2 className="text-base font-semibold">Finding rate by Text Kind</h2>
-        <p className="text-muted-foreground mt-1 text-sm">
-          Findings per 100 English words in this period, for every Text Kind
-          whatever the filter.
+        <h2 className="text-heading-sm" id={headingId}>
+          Por tipo de texto
+        </h2>
+        <p className="text-ink-3 mt-1 mb-3 text-sm">
+          Erros por 100 palavras no período, em todos os tipos de texto,
+          qualquer que seja o filtro.
         </p>
       </figcaption>
 
-      <ul aria-label="Text Kinds" className="mt-4 space-y-3">
+      <ul aria-label="Tipos de texto" className="grid gap-3">
         {byKind.map(({ evaluationCount, findingRate, textKind }) => (
           <li
-            className="grid items-center gap-x-3 gap-y-1 sm:grid-cols-[minmax(0,10rem)_minmax(0,1fr)]"
+            className="grid grid-cols-[6.5rem_minmax(0,1fr)_2.5rem] items-center gap-x-3 text-sm"
             key={textKind}
           >
-            <span className="truncate text-sm font-medium">
-              {TEXT_KIND_LABELS[textKind]}
-            </span>
+            <span className="font-semibold">{TEXT_KIND_WORDS[textKind]}</span>
             {findingRate === null ? (
-              <span className="text-muted-foreground border-foreground/20 justify-self-start rounded-sm border border-dashed px-2 text-xs leading-5">
-                No evaluations
-              </span>
+              <em className="text-ink-3 col-span-2 text-xs not-italic">
+                sem avaliações
+              </em>
             ) : (
-              <span className="grid min-w-0 items-center gap-x-3 gap-y-1 lg:grid-cols-[minmax(0,1fr)_16rem]">
-                <span
-                  aria-hidden="true"
-                  className="bg-muted block h-3 overflow-hidden rounded-sm"
-                >
+              <>
+                <span aria-hidden="true" className="block h-4">
                   <span
-                    className="bg-foreground/70 block h-full rounded-sm"
+                    className="kind-bar block h-full"
                     data-kind-bar=""
                     style={{
                       width: `${highest === 0 ? 0 : (findingRate / highest) * 100}%`,
                     }}
                   />
                 </span>
-                <span className="text-xs tabular-nums">
-                  {formatRate(findingRate)} per 100 words ·{" "}
-                  {countLabel(evaluationCount, "evaluation", "evaluations")}
-                  {evaluationCount < FEW_EVALUATIONS ? (
-                    <span className="text-muted-foreground">
-                      {" "}
-                      · few evaluations
-                    </span>
-                  ) : null}
-                </span>
-              </span>
+                <b className="text-right font-semibold tabular-nums">
+                  {formatRate(findingRate)}
+                </b>
+                <em className="text-ink-3 col-start-2 col-end-4 text-xs not-italic">
+                  {countLabel(evaluationCount, "avaliação", "avaliações")}
+                  {evaluationCount < FEW_EVALUATIONS ? " · poucos dados" : null}
+                </em>
+              </>
             )}
           </li>
         ))}
       </ul>
 
-      <details className="mt-4 text-sm">
-        <summary className="text-muted-foreground cursor-pointer">
-          Show the numbers
-        </summary>
-        <table className="mt-2 w-full text-left tabular-nums">
-          <caption className="sr-only">Finding rate by Text Kind</caption>
-          <thead className="text-muted-foreground text-xs">
+      <details className="data-details">
+        <summary>Ver os dados em tabela</summary>
+        <table>
+          <caption className="sr-only">Taxa de erros por tipo de texto</caption>
+          <thead>
             <tr>
-              <th scope="col">Text Kind</th>
-              <th scope="col">Findings per 100 words</th>
-              <th scope="col">Evaluations</th>
+              <th scope="col">Tipo de texto</th>
+              <th scope="col">Erros por 100 palavras</th>
+              <th scope="col">Avaliações</th>
             </tr>
           </thead>
           <tbody>
             {byKind.map(({ evaluationCount, findingRate, textKind }) => (
-              <tr className="border-t" key={textKind}>
-                <th className="py-1 font-normal" scope="row">
-                  {TEXT_KIND_LABELS[textKind]}
-                </th>
+              <tr key={textKind}>
+                <th scope="row">{TEXT_KIND_WORDS[textKind]}</th>
                 {findingRate === null ? (
-                  <td className="text-muted-foreground" colSpan={2}>
-                    No evaluations
+                  <td className="text-ink-3" colSpan={2}>
+                    Sem avaliações
                   </td>
                 ) : (
                   <>

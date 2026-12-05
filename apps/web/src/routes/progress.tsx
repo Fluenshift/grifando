@@ -1,5 +1,6 @@
 // The Progress page: what the retained Evaluations of a period show, and the evidence behind
-// each insight. Ported from PE apps/web/src/routes/progress.tsx (5e831bb).
+// each insight, on one wide sheet with the red margin line (docs/adr/0054, decision 2.2; #403).
+// Ported from PE apps/web/src/routes/progress.tsx (5e831bb).
 import {
   ERROR_CATEGORIES,
   ProgressEvidenceSelection as ProgressEvidenceSelectionSchema,
@@ -11,26 +12,29 @@ import type {
   ProgressEvidenceSelection,
   ProgressPeriod,
   ProgressSegment,
+  ProgressSummary,
   TextKind,
 } from "@grifando/contract";
-import { buttonVariants } from "@grifando/ui/components/button";
-import {
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyTitle,
-} from "@grifando/ui/components/empty";
 import { Link, createFileRoute, getRouteApi } from "@tanstack/react-router";
 import { Option, Schema } from "effect";
+import type { ReactNode } from "react";
 
-import {
-  TEXT_KIND_LABELS,
-  isTextKind,
-} from "../features/evaluations/text-kinds";
-import { CategoryTrend } from "../features/progress/category-trend";
+import { isTextKind } from "../features/evaluations/text-kinds";
+import { CategoryByDay } from "../features/progress/category-by-day";
 import { FindingRateTrend } from "../features/progress/finding-rate-trend";
 import { KindComparison } from "../features/progress/kind-comparison";
+import {
+  countLabel,
+  formatNumber,
+  formatRate,
+  shortDay,
+} from "../features/progress/series-parts";
+import {
+  ERROR_CATEGORY_WORDS,
+  FINDING_SEVERITY_WORDS,
+  PROFICIENCY_BAND_WORDS,
+  TEXT_KIND_WORDS,
+} from "../words";
 
 /** A Correction selected on Progress. Its text stays out of the URL (docs/adr/0008). */
 interface ProgressCorrection {
@@ -46,13 +50,19 @@ declare module "@tanstack/react-router" {
 
 const routeApi = getRouteApi("/progress");
 
+const PERIODS = ["7-days", "30-days", "all"] as const;
+
 const PERIOD_LABELS: Record<ProgressPeriod, string> = {
-  "7-days": "Last 7 days",
-  "30-days": "Last 30 days",
-  all: "All history",
+  "7-days": "7 dias",
+  "30-days": "30 dias",
+  all: "Tudo",
 };
 
-const PERIODS = ["7-days", "30-days", "all"] as const;
+const PERIOD_DATELINES: Record<ProgressPeriod, string> = {
+  "7-days": "Últimos 7 dias",
+  "30-days": "Últimos 30 dias",
+  all: "Todo o histórico",
+};
 
 const INSIGHTS = [
   "average-score",
@@ -66,23 +76,13 @@ type ProgressInsight = (typeof INSIGHTS)[number];
 
 const DEFAULT_PERIOD: ProgressPeriod = "30-days";
 
-const numberFormatter = new Intl.NumberFormat("en", {
-  maximumFractionDigits: 1,
-});
-
-const formatRate = (value: number) =>
-  value > 0 && value < 0.1 ? "<0.1" : numberFormatter.format(value);
-
 const formatEvaluationDate = (value: string) =>
-  new Intl.DateTimeFormat("en", {
+  new Intl.DateTimeFormat("pt-BR", {
     day: "numeric",
     month: "short",
     timeZone: "UTC",
     year: "numeric",
   }).format(new Date(value));
-
-const countLabel = (count: number, singular: string, plural: string) =>
-  `${count} ${count === 1 ? singular : plural}`;
 
 const isProgressPeriod = (value: unknown): value is ProgressPeriod =>
   PERIODS.some((period) => period === value);
@@ -109,7 +109,7 @@ const decodeSelection = Schema.decodeUnknownOption(
   ProgressEvidenceSelectionSchema
 );
 
-const BUCKET_DATE = new Intl.DateTimeFormat("en", {
+const BUCKET_DATE = new Intl.DateTimeFormat("pt-BR", {
   day: "numeric",
   month: "short",
   year: "numeric",
@@ -119,15 +119,13 @@ const BUCKET_DATE = new Intl.DateTimeFormat("en", {
 const bucketLabel = (from: string, to: string) => {
   const day = BUCKET_DATE.format(new Date(from));
   return Date.parse(to) - Date.parse(from) > 2 * 24 * 60 * 60 * 1000
-    ? `Week of ${day}`
+    ? `Semana de ${day}`
     : day;
 };
 
-// The Text Kind filter's choices: every kind first, then each kind (TK-07).
-const TEXT_KIND_FILTERS = [undefined, ...TEXT_KINDS] as const;
-
-const textKindFilterLabel = (textKind: TextKind | undefined) =>
-  textKind === undefined ? "All Text Kinds" : TEXT_KIND_LABELS[textKind];
+/** The Rubric Version as the interface writes it: "2-provisional" reads "2 (provisória)". */
+const rubricLabel = (version: string) =>
+  `Rubrica ${version.replace(/-provisional$/u, " (provisória)")}`;
 
 const selectionFor = (
   search: ProgressSearch,
@@ -162,248 +160,424 @@ const selectionFor = (
   return { kind: search.insight };
 };
 
-const selectionLabel = (selection: ProgressEvidenceSelection) => {
+/** A Correction beside its original, both in English (docs/adr/0048). */
+const CorrectionPair = ({
+  correction,
+  originalText,
+}: {
+  readonly correction: string;
+  readonly originalText: string;
+}) => (
+  <>
+    <span lang="en">{originalText}</span> → <span lang="en">{correction}</span>
+  </>
+);
+
+const selectionLabel = (selection: ProgressEvidenceSelection): ReactNode => {
   switch (selection.kind) {
     case "average-score": {
-      return "Average score";
+      return "Nota média";
     }
     case "bucket": {
       return bucketLabel(selection.from, selection.to);
     }
     case "category": {
-      return selection.category;
+      return ERROR_CATEGORY_WORDS[selection.category];
     }
     case "correction": {
-      return `${selection.originalText} → ${selection.correction}`;
+      return <CorrectionPair {...selection} />;
     }
     default: {
-      return "Finding rate";
+      return "Taxa de erros";
     }
   }
 };
 
-const evaluationCountLabel = (segment: ProgressSegment) =>
-  countLabel(segment.evaluationCount, "evaluation", "evaluations");
+const evaluationsLabel = (count: number) =>
+  countLabel(count, "avaliação", "avaliações");
 
-const SegmentCounts = ({ segment }: { segment: ProgressSegment }) => (
-  <ul className="text-muted-foreground space-y-1 text-sm">
-    <li>{evaluationCountLabel(segment)}</li>
-    <li>
-      {countLabel(
-        segment.evaluatedEnglishWordCount,
-        "English word",
-        "English words"
-      )}
-    </li>
-    <li>{countLabel(segment.findingCount, "finding", "findings")}</li>
-  </ul>
-);
+const findingsLabel = (count: number) => countLabel(count, "erro", "erros");
 
-const PeriodRail = ({
+const wordsLabel = (count: number) =>
+  countLabel(count, "palavra em inglês", "palavras em inglês");
+
+const evidenceLinkClassName =
+  "text-pen font-sans text-[13px] font-semibold whitespace-nowrap underline underline-offset-3";
+
+/** "Últimos 30 dias · 4 de ago. a 3 de set. · Rubrica 1". */
+const dateline = (summary: ProgressSummary) => {
+  const [first] = summary.series;
+  const last = summary.series.at(-1);
+  const span =
+    first === undefined || last === undefined
+      ? []
+      : [
+          summary.period === "all"
+            ? `desde ${shortDay(first)}`
+            : `${shortDay(first)} a ${shortDay(last)}`,
+        ];
+  return [
+    PERIOD_DATELINES[summary.period],
+    ...span,
+    rubricLabel(summary.rubricVersion),
+  ].join(" · ");
+};
+
+const ReportHead = ({
   period,
   progressSummary,
   textKind,
 }: {
-  period: ProgressPeriod;
-  progressSummary: ProgressSegment;
-  textKind: TextKind | undefined;
-}) => (
-  <aside
-    aria-labelledby="progress-period-heading"
-    className="bg-muted/30 border-t p-4 lg:col-start-1 lg:row-start-1 lg:border-t-0 lg:border-r"
-  >
-    <h2
-      className="text-xs font-semibold tracking-wider uppercase"
-      id="progress-period-heading"
-    >
-      Period
-    </h2>
-    <nav
-      aria-label="Progress period"
-      className="mt-3 grid gap-2 sm:grid-cols-3 lg:grid-cols-1"
-    >
-      {PERIODS.map((candidate) => (
-        <Link
-          aria-current={candidate === period ? "page" : undefined}
-          className={buttonVariants({
-            className: "min-h-11 w-full justify-start rounded-lg",
-            size: "sm",
-            variant: candidate === period ? "default" : "outline",
-          })}
-          key={candidate}
-          search={{ period: candidate, textKind }}
-          to="/progress"
-        >
-          {PERIOD_LABELS[candidate]}
-        </Link>
-      ))}
-    </nav>
-    <h2
-      className="mt-5 text-xs font-semibold tracking-wider uppercase"
-      id="progress-text-kind-heading"
-    >
-      Text Kind
-    </h2>
-    <nav
-      aria-label="Text Kind"
-      className="mt-3 grid gap-2 sm:grid-cols-3 lg:grid-cols-1"
-    >
-      {TEXT_KIND_FILTERS.map((candidate) => (
-        <Link
-          aria-current={candidate === textKind ? "page" : undefined}
-          className={buttonVariants({
-            className: "min-h-11 w-full justify-start rounded-lg",
-            size: "sm",
-            variant: candidate === textKind ? "default" : "outline",
-          })}
-          key={candidate ?? "all"}
-          search={{ period, textKind: candidate }}
-          to="/progress"
-        >
-          {textKindFilterLabel(candidate)}
-        </Link>
-      ))}
-    </nav>
-    <section
-      aria-label="Period summary"
-      className="text-muted-foreground mt-5 border-t pt-4 text-xs leading-5"
-    >
-      <p>Rubric v{progressSummary.rubricVersion}</p>
-      <p>{PERIOD_LABELS[period]}</p>
-      <p>{textKindFilterLabel(textKind)}</p>
-      <p>{evaluationCountLabel(progressSummary)}</p>
-      {/* Progress reads the Learner's work (docs/adr/0030). */}
-      <p>Academy practice is not counted.</p>
-    </section>
-  </aside>
-);
-
-const insightLinkClassName =
-  "focus-visible:ring-ring hover:bg-muted/60 flex min-h-11 items-center justify-between gap-4 rounded-lg px-3 py-2 outline-none focus-visible:ring-2";
-
-const LabeledBar = ({
-  label,
-  maximum,
-  value,
-}: {
-  label: string;
-  maximum: number;
-  value: number;
+  readonly period: ProgressPeriod;
+  readonly progressSummary: ProgressSummary;
+  readonly textKind: TextKind | undefined;
 }) => {
-  const width = maximum === 0 ? 0 : Math.min(100, (value / maximum) * 100);
+  const navigate = routeApi.useNavigate();
 
   return (
-    <figure
-      aria-label={label}
-      className="bg-muted h-2 overflow-hidden rounded-full"
-    >
-      <div
-        aria-hidden="true"
-        className="bg-foreground/70 h-full rounded-full"
-        style={{ width: `${width}%` }}
-      />
-    </figure>
+    <header className="border-ink flex flex-col gap-4 border-b-2 pb-4 min-[1100px]:flex-row min-[1100px]:items-end min-[1100px]:justify-between">
+      <div>
+        <p className="eyebrow">{dateline(progressSummary)}</p>
+        <h1 className="text-display mt-2 mb-2" id="progress-title">
+          Progresso
+        </h1>
+        {/* Progress reads the Learner's work (docs/adr/0030). */}
+        <p className="text-ink-3 text-sm">
+          Só textos de trabalho entram aqui. O treino fica de fora.
+        </p>
+      </div>
+      <div className="flex flex-wrap items-center gap-5">
+        <nav aria-label="Período" className="flex gap-1">
+          {PERIODS.map((candidate) => (
+            <Link
+              aria-current={candidate === period ? "page" : undefined}
+              className="text-ink-2 aria-[current=page]:text-ink aria-[current=page]:highlighter-stroke px-2 py-1 text-sm aria-[current=page]:font-semibold"
+              key={candidate}
+              search={{ period: candidate, textKind }}
+              to="/progress"
+            >
+              {PERIOD_LABELS[candidate]}
+            </Link>
+          ))}
+        </nav>
+        <label className="text-ink-3 flex items-center gap-2 text-[13px]">
+          Tipo de texto
+          <select
+            className="border-rule bg-paper text-ink rounded-sm border px-2 py-1 text-sm"
+            onChange={(event) => {
+              const { value } = event.target;
+              void navigate({
+                search: {
+                  period,
+                  textKind: isTextKind(value) ? value : undefined,
+                },
+                to: "/progress",
+              });
+            }}
+            value={textKind ?? ""}
+          >
+            <option value="">Todos</option>
+            {TEXT_KINDS.map((kind) => (
+              <option key={kind} value={kind}>
+                {TEXT_KIND_WORDS[kind]}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+    </header>
   );
 };
 
-const EvidencePanel = ({ evidence }: { evidence: ProgressEvidence | null }) => (
+const Figures = ({
+  period,
+  progressSummary,
+  textKind,
+}: {
+  readonly period: ProgressPeriod;
+  readonly progressSummary: ProgressSummary;
+  readonly textKind: TextKind | undefined;
+}) => (
   <section
-    aria-label={evidence === null ? "Progress evidence" : "Evidence"}
-    className="lg:sticky lg:top-6"
+    aria-label="Resumo do período"
+    className="border-rule grid border-b min-[1100px]:grid-cols-[1.5fr_1fr_1fr_1fr]"
   >
-    <p className="text-muted-foreground text-xs font-medium tracking-wider uppercase">
-      Progress evidence
+    <section aria-label="Taxa de erros" className="figure flex flex-col gap-1">
+      <p>
+        <b className="pen text-[76px] leading-[0.8]">
+          {progressSummary.findingRate === null
+            ? "sem taxa"
+            : formatRate(progressSummary.findingRate)}
+        </b>{" "}
+        <span className="text-ink-2 block text-sm">
+          erros por 100 palavras em inglês
+        </span>
+      </p>
+      <p className="eyebrow font-normal">
+        Medida principal · {findingsLabel(progressSummary.findingCount)} em{" "}
+        {countLabel(
+          progressSummary.evaluatedEnglishWordCount,
+          "palavra",
+          "palavras"
+        )}
+      </p>
+      <Link
+        className={evidenceLinkClassName}
+        search={{ insight: "finding-rate", period, textKind }}
+        to="/progress"
+      >
+        Ver os erros
+      </Link>
+    </section>
+    <section aria-label="Avaliações" className="figure">
+      <p>
+        <b className="text-heading block text-[46px] leading-none">
+          {formatNumber(progressSummary.evaluationCount)}
+        </b>{" "}
+        <span className="text-ink-2 text-sm">
+          {progressSummary.evaluationCount === 1 ? "avaliação" : "avaliações"}
+        </span>
+      </p>
+    </section>
+    <section aria-label="Palavras em inglês" className="figure">
+      <p>
+        <b className="text-heading block text-[46px] leading-none">
+          {formatNumber(progressSummary.evaluatedEnglishWordCount)}
+        </b>{" "}
+        <span className="text-ink-2 text-sm">
+          {progressSummary.evaluatedEnglishWordCount === 1
+            ? "palavra em inglês"
+            : "palavras em inglês"}
+        </span>
+      </p>
+    </section>
+    <section aria-label="Nota média" className="figure flex flex-col gap-1">
+      <p>
+        <b className="text-heading block text-[46px] leading-none">
+          {progressSummary.averageScore === null
+            ? "sem nota"
+            : formatNumber(progressSummary.averageScore)}
+        </b>{" "}
+        <span className="text-ink-2 text-sm">
+          nota média
+          {progressSummary.averageBand === null
+            ? null
+            : ` · ${PROFICIENCY_BAND_WORDS[progressSummary.averageBand]}`}
+        </span>
+      </p>
+      <p className="eyebrow font-normal">Secundária</p>
+      <Link
+        className={evidenceLinkClassName}
+        search={{ insight: "average-score", period, textKind }}
+        to="/progress"
+      >
+        Ver as avaliações
+      </Link>
+    </section>
+  </section>
+);
+
+// The Progress Insights in sentences: each category's recurrence and Findings, then each
+// recurring Correction, each opening its evidence.
+const Observations = ({
+  period,
+  progressSummary,
+  textKind,
+}: {
+  readonly period: ProgressPeriod;
+  readonly progressSummary: ProgressSummary;
+  readonly textKind: TextKind | undefined;
+}) => (
+  <section
+    aria-labelledby="progress-observations"
+    className="border-rule mt-7 border-t pt-6"
+  >
+    <h2 className="text-heading-sm" id="progress-observations">
+      Observações
+    </h2>
+    <ol className="prose-serif mt-2 grid list-decimal gap-3 pl-5 text-[17px]">
+      {progressSummary.categoryRecurrences.map(
+        ({ category, evaluationCount, recurrencePercentage }) => {
+          const word = ERROR_CATEGORY_WORDS[category];
+          const findings =
+            progressSummary.categoryDistributions.find(
+              (entry) => entry.category === category
+            )?.findingCount ?? 0;
+          return (
+            <li key={category}>
+              {word}: {findingsLabel(findings)}, em {evaluationCount} de{" "}
+              {evaluationsLabel(progressSummary.evaluationCount)} (
+              {formatRate(recurrencePercentage)}%).{" "}
+              <Link
+                aria-label={`Ver os erros: ${word}`}
+                className={evidenceLinkClassName}
+                search={{ category, insight: "category", period, textKind }}
+                to="/progress"
+              >
+                Ver os erros
+              </Link>
+            </li>
+          );
+        }
+      )}
+      {progressSummary.recurringCorrections.map(
+        ({ correction, occurrenceCount, originalText }) => (
+          <li key={`${originalText}-${correction}`}>
+            Correção recorrente: <span lang="en">{originalText}</span> virou{" "}
+            <span lang="en">{correction}</span>{" "}
+            {countLabel(occurrenceCount, "vez", "vezes")}.{" "}
+            <Link
+              aria-label={`Ver os erros: ${originalText} virou ${correction}`}
+              className={evidenceLinkClassName}
+              search={{ insight: "correction", period, textKind }}
+              state={{ progressCorrection: { correction, originalText } }}
+              to="/progress"
+            >
+              Ver os erros
+            </Link>
+          </li>
+        )
+      )}
+    </ol>
+  </section>
+);
+
+const SegmentCounts = ({ segment }: { readonly segment: ProgressSegment }) => (
+  <ul className="text-ink-2 space-y-1 text-sm">
+    <li>{evaluationsLabel(segment.evaluationCount)}</li>
+    <li>{wordsLabel(segment.evaluatedEnglishWordCount)}</li>
+    <li>{findingsLabel(segment.findingCount)}</li>
+  </ul>
+);
+
+const OtherRubrics = ({
+  segments,
+}: {
+  readonly segments: readonly ProgressSegment[];
+}) => (
+  <section
+    aria-labelledby="progress-other-rubrics"
+    className="border-rule mt-7 border-t pt-6"
+  >
+    <h2 className="text-heading-sm" id="progress-other-rubrics">
+      Outras rubricas
+    </h2>
+    <p className="text-ink-3 mt-1 text-sm">
+      Estas avaliações usam outra rubrica, por isso ficam à parte.
     </p>
-    {evidence === null ? (
-      <div className="mt-3 space-y-3">
-        <h2 className="text-base font-semibold">Select evidence</h2>
-        <p className="text-muted-foreground text-sm leading-6">
-          Select a metric, a category or a point on the chart to see its
-          evaluations.
-        </p>
-      </div>
-    ) : (
-      <div className="mt-3">
-        <h2 aria-live="polite" className="text-base font-semibold break-words">
+    <div className="mt-4 grid gap-3 sm:grid-cols-2">
+      {segments.map((segment) => (
+        <div
+          className="border-rule bg-paper-2 space-y-2 rounded-sm border p-4"
+          key={segment.rubricVersion}
+        >
+          <h3 className="font-semibold">
+            {rubricLabel(segment.rubricVersion)}
+          </h3>
+          <SegmentCounts segment={segment} />
+        </div>
+      ))}
+    </div>
+  </section>
+);
+
+// The evidence of a selection, near the top of the sheet: the router scrolls to the top on each
+// navigation, so the evidence a link opens is what the Learner sees next.
+const EvidencePanel = ({
+  evidence,
+  period,
+  textKind,
+}: {
+  readonly evidence: ProgressEvidence;
+  readonly period: ProgressPeriod;
+  readonly textKind: TextKind | undefined;
+}) => (
+  <section
+    aria-label="Evidência"
+    className="border-rule bg-paper-2 mt-6 rounded-sm border p-5"
+  >
+    <div className="flex items-start justify-between gap-4">
+      <div>
+        <p className="eyebrow">Evidência</p>
+        <h2 aria-live="polite" className="text-heading-sm mt-1 break-words">
           {selectionLabel(evidence.selection)}
         </h2>
-        <p className="text-muted-foreground mt-2 text-xs leading-5">
-          From evaluations in the selected period.
+        <p className="text-ink-3 mt-1 text-xs">
+          Das avaliações do período escolhido.
         </p>
+      </div>
+      <Link
+        aria-label="Fechar a evidência"
+        className="text-ink-2 text-sm underline underline-offset-3"
+        search={{ period, textKind }}
+        to="/progress"
+      >
+        Fechar
+      </Link>
+    </div>
 
-        {evidence.selection.kind === "average-score" ? null : (
-          <div className="mt-6 space-y-3">
-            <h3 className="text-sm font-semibold">Findings</h3>
-            <ol aria-label="Findings" className="space-y-3">
-              {evidence.findings.map((finding) => (
-                <li
-                  className="bg-muted/30 border-foreground/60 space-y-2 rounded-xl border-l-4 p-3"
-                  key={`${finding.evaluationId}-${finding.findingIndex}`}
-                >
-                  <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
-                    {finding.category} · {finding.severity}
-                  </p>
-                  <p className="text-sm font-medium break-words">
-                    {finding.originalText} → {finding.correction}
-                  </p>
-                  <p className="text-muted-foreground text-xs leading-5 wrap-anywhere">
-                    {finding.explanation}
-                  </p>
-                  <p className="text-muted-foreground text-xs leading-5">
-                    {finding.evaluationSummary} ·{" "}
-                    <time dateTime={finding.evaluatedAt}>
-                      {formatEvaluationDate(finding.evaluatedAt)}
-                    </time>
-                  </p>
-                  <Link
-                    className={buttonVariants({
-                      className: "rounded-lg",
-                      size: "sm",
-                      variant: "outline",
-                    })}
-                    params={{ evaluationId: finding.evaluationId }}
-                    to="/evaluations/$evaluationId"
-                  >
-                    Open evaluation
-                  </Link>
-                </li>
-              ))}
-            </ol>
-          </div>
-        )}
-
-        <div className="mt-6 space-y-3 border-t pt-5">
-          <h3 className="text-sm font-semibold">Evaluations</h3>
-          <ol aria-label="Evaluations" className="divide-y">
-            {evidence.evaluations.map((evaluation) => (
+    <div className="mt-5 grid gap-6 min-[1100px]:grid-cols-2">
+      {evidence.selection.kind === "average-score" ? null : (
+        <div>
+          <h3 className="text-sm font-semibold">Erros</h3>
+          <ol aria-label="Erros" className="mt-2 space-y-3">
+            {evidence.findings.map((finding) => (
               <li
-                className="space-y-2 py-3 first:pt-0 last:pb-0"
-                key={evaluation.id}
+                className="border-pen bg-paper space-y-1.5 border-l-[3px] p-3"
+                key={`${finding.evaluationId}-${finding.findingIndex}`}
               >
-                <p className="text-sm font-medium break-words">
-                  {evaluation.summary}
+                <p className="eyebrow">
+                  {ERROR_CATEGORY_WORDS[finding.category]} ·{" "}
+                  {FINDING_SEVERITY_WORDS[finding.severity]}
                 </p>
-                <p className="text-muted-foreground text-xs leading-5">
-                  <time dateTime={evaluation.evaluatedAt}>
-                    {formatEvaluationDate(evaluation.evaluatedAt)}
-                  </time>{" "}
-                  ·{" "}
-                  {countLabel(
-                    evaluation.evaluatedEnglishWordCount,
-                    "English word",
-                    "English words"
-                  )}{" "}
-                  · {countLabel(evaluation.findingCount, "finding", "findings")}
+                <p className="prose-serif break-words">
+                  <CorrectionPair {...finding} />
                 </p>
-                <p className="text-sm font-semibold">
-                  {evaluation.score} · {evaluation.band}
+                <p className="text-ink-2 text-xs leading-5 wrap-anywhere">
+                  {finding.explanation}
                 </p>
+                <p className="text-ink-3 text-xs leading-5">
+                  {finding.evaluationSummary} ·{" "}
+                  <time dateTime={finding.evaluatedAt}>
+                    {formatEvaluationDate(finding.evaluatedAt)}
+                  </time>
+                </p>
+                <Link
+                  className={evidenceLinkClassName}
+                  params={{ evaluationId: finding.evaluationId }}
+                  to="/evaluations/$evaluationId"
+                >
+                  Abrir avaliação
+                </Link>
               </li>
             ))}
           </ol>
         </div>
+      )}
+
+      <div>
+        <h3 className="text-sm font-semibold">Avaliações</h3>
+        <ol aria-label="Avaliações" className="divide-rule mt-2 divide-y">
+          {evidence.evaluations.map((evaluation) => (
+            <li className="space-y-1 py-3 first:pt-0" key={evaluation.id}>
+              <p className="text-sm font-medium break-words">
+                {evaluation.summary}
+              </p>
+              <p className="text-ink-3 text-xs leading-5">
+                <time dateTime={evaluation.evaluatedAt}>
+                  {formatEvaluationDate(evaluation.evaluatedAt)}
+                </time>{" "}
+                · {wordsLabel(evaluation.evaluatedEnglishWordCount)} ·{" "}
+                {findingsLabel(evaluation.findingCount)}
+              </p>
+              <p className="text-sm font-semibold">
+                {evaluation.score} · {PROFICIENCY_BAND_WORDS[evaluation.band]}
+              </p>
+            </li>
+          ))}
+        </ol>
       </div>
-    )}
+    </div>
   </section>
 );
 
@@ -421,335 +595,70 @@ const ProgressPage = () => {
   const selectedCategory =
     search.insight === "category" ? search.category : undefined;
   const hasEvidence = progressSummary.evaluationCount > 0;
-  const hasIncompatibleEvidence =
-    progressSummary.incompatibleSegments.length > 0;
-  const largestDistributionCount = Math.max(
-    0,
-    ...progressSummary.categoryDistributions.map(
-      ({ findingCount }) => findingCount
-    )
-  );
 
   return (
-    <main className="mx-auto w-full max-w-[88rem] px-4 py-6 sm:px-6">
-      <header className="mb-5 flex flex-col gap-3 border-b pb-5 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h1 className="mt-1 text-2xl font-semibold tracking-tight">
-            Progress
-          </h1>
-        </div>
-        <p className="text-muted-foreground max-w-md text-sm sm:text-right">
-          See which writing errors recur.
-        </p>
-      </header>
-
-      <div className="grid overflow-hidden rounded-2xl border lg:grid-cols-[13rem_minmax(0,1fr)_22rem]">
-        <div className="min-w-0 lg:col-start-2 lg:row-start-1">
-          {hasEvidence ? (
-            <>
-              <FindingRateTrend
-                period={period}
-                selectedBucket={selectedBucket}
-                series={progressSummary.series}
-                textKind={textKind}
-              />
-              <CategoryTrend
-                period={period}
-                selectedCategory={selectedCategory}
-                series={progressSummary.series}
-                textKind={textKind}
-              />
-              <KindComparison byKind={progressSummary.byKind} />
-              <section
-                aria-labelledby="current-insights-heading"
-                className="p-4 sm:p-6"
-              >
-                <div className="mb-4">
-                  <h2
-                    className="text-base font-semibold"
-                    id="current-insights-heading"
-                  >
-                    Progress
-                  </h2>
-                </div>
-                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
-                  <section
-                    aria-labelledby="finding-rate-heading"
-                    className="bg-muted/20 rounded-xl border p-4"
-                  >
-                    <h3
-                      className="mt-2 text-sm font-semibold"
-                      id="finding-rate-heading"
-                    >
-                      Finding rate
-                    </h3>
-                    {progressSummary.findingRate === null ? null : (
-                      <p className="mt-3 text-2xl font-semibold tracking-tight">
-                        {formatRate(progressSummary.findingRate)} per 100 words
-                      </p>
-                    )}
-                    <div className="mt-4">
-                      <SegmentCounts segment={progressSummary} />
-                    </div>
-                    <Link
-                      className={buttonVariants({
-                        className: "mt-4 rounded-lg",
-                        size: "sm",
-                        variant: "outline",
-                      })}
-                      search={{ insight: "finding-rate", period, textKind }}
-                      to="/progress"
-                    >
-                      See findings
-                    </Link>
-                  </section>
-
-                  <section
-                    aria-labelledby="average-score-heading"
-                    className="bg-muted/20 rounded-xl border p-4"
-                  >
-                    <h3
-                      className="mt-2 text-sm font-semibold"
-                      id="average-score-heading"
-                    >
-                      Average score
-                    </h3>
-                    {progressSummary.averageScore === null ||
-                    progressSummary.averageBand === null ? null : (
-                      <p className="mt-3 text-2xl font-semibold tracking-tight">
-                        {numberFormatter.format(progressSummary.averageScore)} ·{" "}
-                        {progressSummary.averageBand}
-                      </p>
-                    )}
-                    <p className="text-muted-foreground mt-4 text-sm leading-6">
-                      Scores can change when the model or rubric changes.
-                    </p>
-                    <Link
-                      className={buttonVariants({
-                        className: "mt-4 rounded-lg",
-                        size: "sm",
-                        variant: "outline",
-                      })}
-                      search={{ insight: "average-score", period, textKind }}
-                      to="/progress"
-                    >
-                      See evaluations
-                    </Link>
-                  </section>
-                </div>
-              </section>
-
-              <div className="grid border-t xl:grid-cols-2 xl:divide-x">
-                <section
-                  aria-labelledby="category-recurrence-heading"
-                  className="p-4 sm:p-6"
-                >
-                  <h2
-                    className="text-sm font-semibold"
-                    id="category-recurrence-heading"
-                  >
-                    Recurring categories
-                  </h2>
-                  <p className="text-muted-foreground mt-1 text-xs leading-5">
-                    Share of evaluations with each category.
-                  </p>
-                  <ul
-                    aria-label="Recurring categories graph"
-                    className="mt-4 divide-y"
-                  >
-                    {progressSummary.categoryRecurrences.map(
-                      ({ category, evaluationCount, recurrencePercentage }) => (
-                        <li className="py-1" key={category}>
-                          <Link
-                            className={insightLinkClassName}
-                            search={{
-                              category,
-                              insight: "category",
-                              period,
-                              textKind,
-                            }}
-                            to="/progress"
-                          >
-                            <span className="font-medium">{category}</span>
-                            <span className="text-muted-foreground text-xs">
-                              {formatRate(recurrencePercentage)}% ·{" "}
-                              {countLabel(
-                                evaluationCount,
-                                "evaluation",
-                                "evaluations"
-                              )}
-                            </span>
-                          </Link>
-                          <div className="px-3 pb-3">
-                            <LabeledBar
-                              label={`${category}: ${formatRate(recurrencePercentage)}% recurrence`}
-                              maximum={100}
-                              value={recurrencePercentage}
-                            />
-                          </div>
-                        </li>
-                      )
-                    )}
-                  </ul>
-                </section>
-
-                <section
-                  aria-labelledby="category-distribution-heading"
-                  className="border-t p-4 sm:p-6 xl:border-t-0"
-                >
-                  <h2
-                    className="text-sm font-semibold"
-                    id="category-distribution-heading"
-                  >
-                    Findings by category
-                  </h2>
-                  <p className="text-muted-foreground mt-1 text-xs leading-5">
-                    Each finding counted once.
-                  </p>
-                  <ul
-                    aria-label="Finding distribution graph"
-                    className="mt-4 divide-y"
-                  >
-                    {progressSummary.categoryDistributions.map(
-                      ({ category, findingCount }) => (
-                        <li className="py-1" key={category}>
-                          <Link
-                            className={insightLinkClassName}
-                            search={{
-                              category,
-                              insight: "category",
-                              period,
-                              textKind,
-                            }}
-                            to="/progress"
-                          >
-                            <span className="font-medium">{category}</span>
-                            <span className="text-muted-foreground text-xs">
-                              {countLabel(findingCount, "finding", "findings")}
-                            </span>
-                          </Link>
-                          <div className="px-3 pb-3">
-                            <LabeledBar
-                              label={`${category}: ${countLabel(findingCount, "finding", "findings")}`}
-                              maximum={largestDistributionCount}
-                              value={findingCount}
-                            />
-                          </div>
-                        </li>
-                      )
-                    )}
-                  </ul>
-                </section>
-              </div>
-
-              {progressSummary.recurringCorrections.length > 0 ? (
-                <section
-                  aria-labelledby="recurring-corrections-heading"
-                  className="border-t p-4 sm:p-6"
-                >
-                  <h2
-                    className="text-sm font-semibold"
-                    id="recurring-corrections-heading"
-                  >
-                    Recurring corrections
-                  </h2>
-                  <p className="text-muted-foreground mt-1 text-xs leading-5">
-                    Corrections that appear more than once.
-                  </p>
-                  <ul className="mt-4 divide-y">
-                    {progressSummary.recurringCorrections.map(
-                      ({ correction, occurrenceCount, originalText }) => (
-                        <li key={`${originalText}-${correction}`}>
-                          <Link
-                            className={insightLinkClassName}
-                            search={{ insight: "correction", period, textKind }}
-                            state={{
-                              progressCorrection: { correction, originalText },
-                            }}
-                            to="/progress"
-                          >
-                            <span className="min-w-0 font-medium wrap-anywhere">
-                              {originalText} → {correction}
-                            </span>
-                            <span className="text-muted-foreground shrink-0 text-xs">
-                              {countLabel(
-                                occurrenceCount,
-                                "occurrence",
-                                "occurrences"
-                              )}
-                            </span>
-                          </Link>
-                        </li>
-                      )
-                    )}
-                  </ul>
-                </section>
-              ) : null}
-            </>
-          ) : (
-            <Empty className="min-h-[28rem] border-0">
-              <EmptyHeader>
-                <EmptyTitle>No evaluations in this period.</EmptyTitle>
-                <EmptyDescription>
-                  Evaluate a writing sample to start tracking progress.
-                </EmptyDescription>
-              </EmptyHeader>
-              <EmptyContent>
-                <Link
-                  className={buttonVariants({
-                    className: "rounded-lg",
-                    size: "lg",
-                  })}
-                  to="/"
-                >
-                  Evaluate a writing sample
-                </Link>
-              </EmptyContent>
-            </Empty>
-          )}
-
-          {hasIncompatibleEvidence ? (
-            <section
-              aria-labelledby="other-rubrics-heading"
-              className="border-t p-4 sm:p-6"
-            >
-              <h2 className="text-sm font-semibold" id="other-rubrics-heading">
-                Other rubric versions
-              </h2>
-              <p className="text-muted-foreground mt-1 text-xs leading-5">
-                These evaluations use another rubric, so they are shown
-                separately.
-              </p>
-              <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                {progressSummary.incompatibleSegments.map((segment) => (
-                  <div
-                    className="bg-muted/20 space-y-3 rounded-xl border p-4"
-                    key={segment.rubricVersion}
-                  >
-                    <h3 className="text-sm font-medium">
-                      Rubric v{segment.rubricVersion}
-                    </h3>
-                    <SegmentCounts segment={segment} />
-                  </div>
-                ))}
-              </div>
-            </section>
-          ) : null}
-        </div>
-
-        <aside
-          aria-label="Progress evidence"
-          className="border-t p-4 lg:col-start-3 lg:row-start-1 lg:border-t-0 lg:border-l"
-        >
-          <EvidencePanel evidence={evidence} />
-        </aside>
-
-        <PeriodRail
+    <main aria-labelledby="progress-title" className="progress-sheet">
+      <ReportHead
+        period={period}
+        progressSummary={progressSummary}
+        textKind={textKind}
+      />
+      {evidence === null ? null : (
+        <EvidencePanel
+          evidence={evidence}
           period={period}
-          progressSummary={progressSummary}
           textKind={textKind}
         />
-      </div>
+      )}
+
+      {hasEvidence ? (
+        <>
+          <Figures
+            period={period}
+            progressSummary={progressSummary}
+            textKind={textKind}
+          />
+          <div className="grid gap-12 pt-6 min-[1100px]:grid-cols-[minmax(0,1.75fr)_minmax(0,1fr)]">
+            <FindingRateTrend
+              period={period}
+              selectedBucket={selectedBucket}
+              series={progressSummary.series}
+              textKind={textKind}
+            />
+            <KindComparison byKind={progressSummary.byKind} />
+          </div>
+          <div className="border-rule mt-7 border-t pt-6">
+            <CategoryByDay
+              period={period}
+              selectedCategory={selectedCategory}
+              series={progressSummary.series}
+              textKind={textKind}
+            />
+          </div>
+          <Observations
+            period={period}
+            progressSummary={progressSummary}
+            textKind={textKind}
+          />
+        </>
+      ) : (
+        <div className="py-16 text-center">
+          <h2 className="text-heading-sm">Nenhuma avaliação neste período.</h2>
+          <p className="text-ink-3 mt-2 text-sm">
+            Avalie um texto para acompanhar seu progresso.
+          </p>
+          <Link
+            className="bg-ink text-paper mt-5 inline-block rounded-sm px-5 py-2.5 text-sm font-semibold"
+            to="/"
+          >
+            Escrever um texto
+          </Link>
+        </div>
+      )}
+
+      {progressSummary.incompatibleSegments.length > 0 ? (
+        <OtherRubrics segments={progressSummary.incompatibleSegments} />
+      ) : null}
     </main>
   );
 };

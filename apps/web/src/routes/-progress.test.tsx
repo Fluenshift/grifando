@@ -98,7 +98,7 @@ describe("Progress on one wide sheet (#403)", () => {
     await screen.findByRole("heading", { level: 1, name: "Progresso" });
 
     const parts = within(figures())
-      .getAllByRole("group")
+      .getAllByRole("region")
       .map((group) => group.getAttribute("aria-label"));
     expect(parts).toStrictEqual([
       "Taxa de erros",
@@ -107,7 +107,7 @@ describe("Progress on one wide sheet (#403)", () => {
       "Nota média",
     ]);
     expect(
-      within(figures()).getByRole("group", { name: "Taxa de erros" })
+      within(figures()).getByRole("region", { name: "Taxa de erros" })
     ).toHaveTextContent(
       "1,5 erros por 100 palavras em inglês" +
         "Medida principal · 3 erros em 200 palavras"
@@ -378,7 +378,7 @@ describe("Progress on one wide sheet (#403)", () => {
     await screen.findByRole("heading", { level: 1, name: "Progresso" });
 
     expect(
-      within(figures()).getByRole("group", { name: "Taxa de erros" })
+      within(figures()).getByRole("region", { name: "Taxa de erros" })
     ).toHaveTextContent("1 erros por 100 palavras em inglês");
     expect(figures()).toHaveTextContent("90 nota média · Natural");
     expect(observations()).toStrictEqual([

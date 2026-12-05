@@ -1,7 +1,7 @@
 // The Finding Rate over time (PC-05 to PC-07): one point per day of a 7- or 30-day period, or per
-// week of all history, drawn from the Progress Series the server returns (PC-01). The point whose
+// week of all history, drawn from the Progress Series the server returns (PC-01), on graph paper
+// with the highlighter under the line and each point in red pen (docs/adr/0054). The point whose
 // evidence is open is marked by a ring, a shape rather than a color, and by aria-current (#392).
-// Self-contained, so the redesign (#333) can move it.
 import type {
   ProgressBucket,
   ProgressPeriod,
@@ -16,7 +16,9 @@ import {
   bucketLabel,
   bucketUnit,
   countLabel,
+  coverageSentence,
   formatRate,
+  rateLabel,
 } from "./series-parts";
 
 type Point = ProgressBucket & { readonly findingRate: number };
@@ -37,9 +39,6 @@ const runsOf = (series: ProgressSeries) => {
   return runs.filter((run) => run.length > 0);
 };
 
-const rateLabel = (rate: number) =>
-  `${formatRate(rate)} ${rate === 1 ? "finding" : "findings"} per 100 words`;
-
 export const FindingRateTrend = ({
   period,
   selectedBucket,
@@ -52,6 +51,7 @@ export const FindingRateTrend = ({
   readonly series: ProgressSeries;
   readonly textKind: TextKind | undefined;
 }) => {
+  const headingId = useId();
   const descriptionId = useId();
   const unit = bucketUnit(period);
   const label = (bucket: ProgressBucket) => bucketLabel(unit, bucket);
@@ -69,67 +69,82 @@ export const FindingRateTrend = ({
   const y = (rate: number) =>
     highest === 0 ? 100 : 100 - (rate / highest) * 90;
   const description = [
-    `${points.length} of ${countLabel(series.length, unit, `${unit}s`)} ${points.length === 1 ? "has" : "have"} evaluations.`,
+    coverageSentence(points.length, series.length, unit),
     first === last
-      ? `The finding rate was ${formatRate(first.findingRate)} per 100 words on ${label(first)}.`
-      : `The finding rate was ${formatRate(first.findingRate)} per 100 words on ${label(first)} and ${formatRate(last.findingRate)} per 100 words on ${label(last)}.`,
+      ? `A taxa foi de ${rateLabel(first.findingRate)} em ${label(first)}.`
+      : `A taxa foi de ${rateLabel(first.findingRate)} em ${label(first)} e de ${formatRate(last.findingRate)} em ${label(last)}.`,
   ].join(" ");
+  const title =
+    unit === "week"
+      ? "Taxa de erros, semana a semana"
+      : "Taxa de erros, dia a dia";
 
   return (
-    <figure
-      aria-describedby={descriptionId}
-      aria-label="Finding rate over time"
-      className="border-b p-4 sm:p-6"
-    >
+    <figure aria-describedby={descriptionId} aria-labelledby={headingId}>
       <figcaption>
-        <h2 className="text-base font-semibold">Finding rate over time</h2>
-        <p className="text-muted-foreground mt-1 text-sm" id={descriptionId}>
-          {description}
+        <h2 className="text-heading-sm" id={headingId}>
+          {title}
+        </h2>
+        <p className="text-ink-3 mt-1 mb-3 text-sm">
+          Erros por 100 palavras em cada {unit === "week" ? "semana" : "dia"}{" "}
+          com avaliações. {unit === "week" ? "Semanas" : "Dias"} sem texto ficam
+          em branco, sem ponto.
         </p>
       </figcaption>
-      <SmallSampleNotice nonEmpty={points.length} unit={unit} />
 
-      <div className="mt-4 flex gap-3">
+      <div className="graph-paper flex gap-2 px-2 pt-3 pb-1">
         <div
           aria-hidden="true"
-          className="text-muted-foreground flex h-40 flex-col justify-between text-right text-xs tabular-nums"
+          className="text-ink-3 flex h-56 flex-col justify-between text-right text-xs tabular-nums"
         >
           <span>{formatRate(highest)}</span>
           <span>0</span>
         </div>
-        <div className="border-foreground/20 relative h-40 flex-1 border-b border-l">
+        <div className="relative h-56 flex-1">
           <svg
             aria-hidden="true"
-            className="text-foreground/60 absolute inset-0 h-full w-full overflow-visible"
+            className="absolute inset-0 h-full w-full overflow-visible"
             preserveAspectRatio="none"
             viewBox="0 0 100 100"
           >
-            {runsOf(series)
-              .filter((run) => run.length > 1)
-              .map((run) => (
-                <polyline
-                  data-trend-line=""
-                  fill="none"
-                  key={run[0]?.point.from}
-                  points={run
-                    .map(
-                      ({ index, point }) =>
-                        `${x(index)},${y(point.findingRate)}`
-                    )
-                    .join(" ")}
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  vectorEffect="non-scaling-stroke"
-                />
-              ))}
+            {runsOf(series).map((run) => {
+              const line = run
+                .map(
+                  ({ index, point }) => `${x(index)},${y(point.findingRate)}`
+                )
+                .join(" ");
+              const left = x(run[0]?.index ?? 0);
+              const right = x(run.at(-1)?.index ?? 0);
+              return (
+                <g key={run[0]?.point.from}>
+                  {run.length > 1 ? (
+                    <>
+                      <polygon
+                        className="fill-highlighter/30"
+                        points={`${left},100 ${line} ${right},100`}
+                      />
+                      <polyline
+                        className="stroke-ink"
+                        data-trend-line=""
+                        fill="none"
+                        points={line}
+                        strokeLinejoin="round"
+                        strokeWidth="1.8"
+                        vectorEffect="non-scaling-stroke"
+                      />
+                    </>
+                  ) : null}
+                </g>
+              );
+            })}
           </svg>
           {series.map((bucket, index) =>
             isPoint(bucket) ? (
               <Link
                 // The value the router itself writes on a link to the current address.
                 aria-current={isSelected(bucket) ? "page" : undefined}
-                aria-label={`${label(bucket)}: ${rateLabel(bucket.findingRate)}, ${countLabel(bucket.evaluationCount, "evaluation", "evaluations")}`}
-                className="group focus-visible:ring-ring absolute flex size-6 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full outline-none focus-visible:ring-2"
+                aria-label={`${label(bucket)}: ${rateLabel(bucket.findingRate)}, ${countLabel(bucket.evaluationCount, "avaliação", "avaliações")}`}
+                className="group absolute flex size-6 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full"
                 key={bucket.from}
                 search={{
                   from: bucket.from,
@@ -147,11 +162,11 @@ export const FindingRateTrend = ({
                 {/* A 24-pixel target around a smaller dot, so close days stay tappable. */}
                 {isSelected(bucket) ? (
                   <span
-                    className="border-foreground absolute inset-0 rounded-full border-2"
+                    className="border-pen absolute inset-0 rounded-full border-2"
                     data-selection-mark=""
                   />
                 ) : null}
-                <span className="bg-foreground size-2.5 rounded-full transition-transform group-hover:scale-125" />
+                <span className="border-pen bg-paper size-2.5 rounded-full border-2 transition-transform group-hover:scale-125" />
               </Link>
             ) : null
           )}
@@ -159,34 +174,36 @@ export const FindingRateTrend = ({
       </div>
       <div
         aria-hidden="true"
-        className="text-muted-foreground mt-1 flex justify-between pl-8 text-xs"
+        className="text-ink-3 mt-1 flex justify-between pl-8 text-xs"
       >
         <span>{label(series[0] ?? first)}</span>
         <span>{label(series.at(-1) ?? last)}</span>
       </div>
+      <p className="text-ink-2 mt-3 text-sm" id={descriptionId}>
+        {description}
+      </p>
+      <SmallSampleNotice nonEmpty={points.length} unit={unit} />
 
-      <details className="mt-4 text-sm">
-        <summary className="text-muted-foreground cursor-pointer">
-          Show the numbers
-        </summary>
-        <table className="mt-2 w-full text-left tabular-nums">
-          <caption className="sr-only">Finding rate by {unit}</caption>
-          <thead className="text-muted-foreground text-xs">
+      <details className="data-details">
+        <summary>Ver os dados em tabela</summary>
+        <table>
+          <caption className="sr-only">
+            Taxa de erros por {unit === "week" ? "semana" : "dia"}
+          </caption>
+          <thead>
             <tr>
-              <th scope="col">{unit === "week" ? "Week" : "Day"}</th>
-              <th scope="col">Findings per 100 words</th>
-              <th scope="col">Evaluations</th>
+              <th scope="col">{unit === "week" ? "Semana" : "Dia"}</th>
+              <th scope="col">Erros por 100 palavras</th>
+              <th scope="col">Avaliações</th>
             </tr>
           </thead>
           <tbody>
             {series.map((bucket) => (
-              <tr className="border-t" key={bucket.from}>
-                <th className="py-1 font-normal" scope="row">
-                  {label(bucket)}
-                </th>
+              <tr key={bucket.from}>
+                <th scope="row">{label(bucket)}</th>
                 {bucket.findingRate === null ? (
-                  <td className="text-muted-foreground" colSpan={2}>
-                    No evaluations
+                  <td className="text-ink-3" colSpan={2}>
+                    Sem avaliações
                   </td>
                 ) : (
                   <>
