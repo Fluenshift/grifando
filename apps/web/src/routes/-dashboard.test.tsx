@@ -219,8 +219,8 @@ describe("Writing Desk", () => {
 
     await user.click(screen.getByRole("link", { name: "Progresso" }));
     expect(
-      await screen.findByRole("region", { name: "Period summary" })
-    ).toHaveTextContent("1 evaluation");
+      await screen.findByRole("region", { name: "Resumo do período" })
+    ).toHaveTextContent("1 avaliação");
   });
 
   test("pending work preserves exact writing and prevents duplicate submission", async () => {

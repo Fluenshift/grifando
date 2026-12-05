@@ -41,60 +41,150 @@ const renderProgress = (
   return router;
 };
 
-// What the period summary says, read again after each navigation.
-const periodSummary = () =>
-  screen.getByRole("region", { name: "Period summary" }).textContent;
+// The figures in a row, read again after each navigation.
+const figures = () => screen.getByRole("region", { name: "Resumo do período" });
 
-describe("Progress by Text Kind (TK-07)", () => {
+const observations = () =>
+  within(screen.getByRole("region", { name: "Observações" }))
+    .getAllByRole("listitem")
+    .map((item) => item.textContent);
+
+const evidenceHeading = async (name: string) => {
+  const evidence = await screen.findByRole("region", { name: "Evidência" });
+  await waitFor(() => {
+    expect(
+      within(evidence).getByRole("heading", { level: 2 })
+    ).toHaveTextContent(name);
+  });
+  return evidence;
+};
+
+describe("Progress on one wide sheet (#403)", () => {
+  test("speaks Portuguese: the title, the periods, the Text Kind filter and the note on practice", async () => {
+    renderProgress();
+
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Progresso" })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Só textos de trabalho entram aqui. O treino fica de fora."
+      )
+    ).toBeInTheDocument();
+    expect(screen.getByText(/^Últimos 30 dias · /u)).toHaveTextContent(
+      "Últimos 30 dias · 4 de ago. a 3 de set. · Rubrica 1"
+    );
+    expect(
+      within(screen.getByRole("navigation", { name: "Período" }))
+        .getAllByRole("link")
+        .map((link) => link.textContent)
+    ).toStrictEqual(["7 dias", "30 dias", "Tudo"]);
+    expect(screen.getByRole("link", { name: "30 dias" })).toHaveAttribute(
+      "aria-current",
+      "page"
+    );
+    expect(
+      within(screen.getByRole("combobox", { name: "Tipo de texto" }))
+        .getAllByRole("option")
+        .map((option) => option.textContent)
+    ).toStrictEqual(["Todos", "Prompt", "Issue", "Pull request", "Outro"]);
+    expect(
+      screen.queryByText(/Domínio|Fixação|Mastery|Recall/u)
+    ).not.toBeInTheDocument();
+  });
+
+  test("puts the figures in a row, the Finding Rate first", async () => {
+    renderProgress();
+    await screen.findByRole("heading", { level: 1, name: "Progresso" });
+
+    const parts = within(figures())
+      .getAllByRole("group")
+      .map((group) => group.getAttribute("aria-label"));
+    expect(parts).toStrictEqual([
+      "Taxa de erros",
+      "Avaliações",
+      "Palavras em inglês",
+      "Nota média",
+    ]);
+    expect(
+      within(figures()).getByRole("group", { name: "Taxa de erros" })
+    ).toHaveTextContent(
+      "1,5 erros por 100 palavras em inglês" +
+        "Medida principal · 3 erros em 200 palavras"
+    );
+    expect(figures()).toHaveTextContent("2 avaliações");
+    expect(figures()).toHaveTextContent("200 palavras em inglês");
+    expect(figures()).toHaveTextContent("80 nota média · Claro");
+    expect(figures()).toHaveTextContent("Secundária");
+  });
+
+  test("each period holds exactly its Evaluations", async () => {
+    const user = userEvent.setup();
+    renderProgress();
+    await screen.findByRole("heading", { level: 1, name: "Progresso" });
+
+    expect(figures()).toHaveTextContent("2 avaliações");
+    expect(figures()).toHaveTextContent("3 erros em 200 palavras");
+
+    await user.click(screen.getByRole("link", { name: "7 dias" }));
+    await waitFor(() => {
+      expect(figures()).toHaveTextContent("1 avaliação");
+    });
+    expect(figures()).toHaveTextContent("1 erro em 100 palavras");
+    expect(screen.getByRole("link", { name: "7 dias" })).toHaveAttribute(
+      "aria-current",
+      "page"
+    );
+
+    await user.click(screen.getByRole("link", { name: "Tudo" }));
+    await waitFor(() => {
+      expect(figures()).toHaveTextContent("3 avaliações");
+    });
+    expect(figures()).toHaveTextContent("4 erros em 400 palavras");
+    expect(screen.getByText(/^Todo o histórico · /u)).toHaveTextContent(
+      "Todo o histórico · desde 27 de abr. · Rubrica 1"
+    );
+  });
+
   test("filters Progress and its evidence by Text Kind, and keeps the filter across periods", async () => {
     const user = userEvent.setup();
     const router = renderProgress("/progress", [
       { ...withinSevenDaysEvaluation, textKind: "pull-request" },
       withinThirtyDaysEvaluation,
     ]);
-    const kinds = await screen.findByRole("navigation", { name: "Text Kind" });
-
-    expect(
-      within(kinds)
-        .getAllByRole("link")
-        .map((link) => link.textContent)
-    ).toStrictEqual([
-      "All Text Kinds",
-      "Prompt to an AI",
-      "GitHub issue",
-      "Pull request description",
-      "Other",
-    ]);
-    expect(
-      within(kinds).getByRole("link", { name: "All Text Kinds" })
-    ).toHaveAttribute("aria-current", "page");
-    expect(periodSummary()).toContain("2 evaluations");
-
-    await user.click(
-      within(kinds).getByRole("link", { name: "Pull request description" })
-    );
-    await waitFor(() => {
-      expect(periodSummary()).toContain("1 evaluation");
+    const filter = await screen.findByRole("combobox", {
+      name: "Tipo de texto",
     });
-    expect(periodSummary()).toContain("Pull request description");
+
+    expect(filter).toHaveValue("");
+    expect(figures()).toHaveTextContent("2 avaliações");
+
+    await user.selectOptions(filter, "Pull request");
+    await waitFor(() => {
+      expect(figures()).toHaveTextContent("1 avaliação");
+    });
     expect(router.state.location.search).toMatchObject({
       textKind: "pull-request",
     });
+    expect(screen.getByRole("combobox", { name: "Tipo de texto" })).toHaveValue(
+      "pull-request"
+    );
 
-    await user.click(screen.getByRole("link", { name: "See findings" }));
-    const evidence = await screen.findByRole("region", { name: "Evidence" });
+    await user.click(
+      within(figures()).getByRole("link", { name: "Ver os erros" })
+    );
+    const evidence = await evidenceHeading("Taxa de erros");
     const findings = within(
-      within(evidence).getByRole("list", { name: "Findings" })
+      within(evidence).getByRole("list", { name: "Erros" })
     ).getAllByRole("listitem");
-
-    expect(findings.map((finding) => finding.textContent)).toHaveLength(1);
+    expect(findings).toHaveLength(1);
     expect(findings[0]).toHaveTextContent("One spelling correction");
     expect(router.state.location.search).toMatchObject({
       insight: "finding-rate",
       textKind: "pull-request",
     });
 
-    await user.click(screen.getByRole("link", { name: "Last 7 days" }));
+    await user.click(screen.getByRole("link", { name: "7 dias" }));
     await waitFor(() => {
       expect(router.state.location.search).toMatchObject({
         period: "7-days",
@@ -102,11 +192,9 @@ describe("Progress by Text Kind (TK-07)", () => {
       });
     });
 
-    await user.click(
-      within(screen.getByRole("navigation", { name: "Text Kind" })).getByRole(
-        "link",
-        { name: "All Text Kinds" }
-      )
+    await user.selectOptions(
+      screen.getByRole("combobox", { name: "Tipo de texto" }),
+      "Todos"
     );
     await waitFor(() => {
       expect(router.state.location.search).not.toHaveProperty("textKind");
@@ -118,236 +206,59 @@ describe("Progress by Text Kind (TK-07)", () => {
       { ...withinSevenDaysEvaluation, textKind: "pull-request" },
       withinThirtyDaysEvaluation,
     ]);
-    const kinds = await screen.findByRole("navigation", { name: "Text Kind" });
 
     expect(
-      within(kinds).getByRole("link", { name: "All Text Kinds" })
-    ).toHaveAttribute("aria-current", "page");
-    expect(periodSummary()).toContain("2 evaluations");
+      await screen.findByRole("combobox", { name: "Tipo de texto" })
+    ).toHaveValue("");
+    expect(figures()).toHaveTextContent("2 avaliações");
   });
-});
 
-describe("Progress", () => {
-  test("each period window contains exactly its retained Evaluations", async () => {
+  test("lists the Progress Insights, each opening its evidence", async () => {
+    renderProgress();
+    await screen.findByRole("heading", { level: 1, name: "Progresso" });
+
+    expect(observations()).toStrictEqual([
+      "Ortografia: 2 erros, em 2 de 2 avaliações (100%). Ver os erros",
+      "Artigo: 1 erro, em 1 de 2 avaliações (50%). Ver os erros",
+      "Correção recorrente: tset virou test 2 vezes. Ver os erros",
+    ]);
+    const region = screen.getByRole("region", { name: "Observações" });
+    expect(within(region).getByText("tset")).toHaveAttribute("lang", "en");
+    expect(within(region).getByText("test")).toHaveAttribute("lang", "en");
+    expect(screen.queryByText(/could|might/u)).not.toBeInTheDocument();
+  });
+
+  test("a category's Progress Insight reveals its exact source Findings", async () => {
     const user = userEvent.setup();
-
     renderProgress();
 
-    const summary = await screen.findByRole("region", {
-      name: "Period summary",
-    });
-    expect(summary).toHaveTextContent("Rubric v1");
-    expect(summary).toHaveTextContent("Last 30 days");
-    expect(summary).toHaveTextContent("2 evaluations");
-
-    const findingRate = screen.getByRole("region", { name: "Finding rate" });
-    expect(findingRate).toHaveTextContent("3 findings");
-    expect(screen.getByRole("link", { name: "Last 30 days" })).toHaveAttribute(
-      "aria-current",
-      "page"
-    );
-
-    await user.click(screen.getByRole("link", { name: "Last 7 days" }));
-
-    expect(
-      await screen.findByRole("region", { name: "Period summary" })
-    ).toHaveTextContent("1 evaluation");
-    expect(
-      screen.getByRole("region", { name: "Finding rate" })
-    ).toHaveTextContent("1 finding");
-    expect(screen.getByRole("link", { name: "Last 7 days" })).toHaveAttribute(
-      "aria-current",
-      "page"
-    );
-
-    await user.click(screen.getByRole("link", { name: "All history" }));
-
-    expect(
-      await screen.findByRole("region", { name: "Period summary" })
-    ).toHaveTextContent("3 evaluations");
-    expect(
-      screen.getByRole("region", { name: "Finding rate" })
-    ).toHaveTextContent("4 findings");
-  });
-
-  test("the period summary says Academy practice is not counted", async () => {
-    renderProgress();
-
-    expect(
-      await screen.findByRole("region", { name: "Period summary" })
-    ).toHaveTextContent("Academy practice is not counted.");
-  });
-
-  test("incompatible Rubric Versions stay separate and labeled", async () => {
-    renderProgress();
-
-    const findingRate = await screen.findByRole("region", {
-      name: "Finding rate",
-    });
-    expect(findingRate).toHaveTextContent("2 evaluations");
-    expect(findingRate).toHaveTextContent("200 English words");
-    expect(findingRate).toHaveTextContent("3 findings");
-
-    const incompatible = screen.getByRole("region", {
-      name: "Other rubric versions",
-    });
-    expect(incompatible).toHaveTextContent("Rubric v2");
-    expect(incompatible).toHaveTextContent("1 evaluation");
-    expect(incompatible).toHaveTextContent("50 English words");
-    expect(incompatible).toHaveTextContent("1 finding");
-    expect(incompatible).toHaveTextContent(
-      "These evaluations use another rubric, so they are shown separately."
-    );
-
-    expect(
-      screen.getByRole("region", { name: "Recurring categories" })
-    ).not.toHaveTextContent("Clarity");
-  });
-
-  test("primary rate, secondary score, and descriptive measures", async () => {
-    renderProgress();
-
-    const findingRate = await screen.findByRole("region", {
-      name: "Finding rate",
-    });
-    expect(findingRate).toHaveTextContent("1.5 per 100 words");
-    const averageScore = screen.getByRole("region", {
-      name: "Average score",
-    });
-    expect(averageScore).toHaveTextContent("80");
-    expect(averageScore).toHaveTextContent("Clear");
-
-    const recurrence = screen.getByRole("region", {
-      name: "Recurring categories",
-    });
-    expect(
-      within(recurrence)
-        .getAllByRole("listitem")
-        .map((item) => item.textContent)
-    ).toEqual(["Spelling100% · 2 evaluations", "Article50% · 1 evaluation"]);
-    expect(
-      within(recurrence).getByRole("figure", {
-        name: "Spelling: 100% recurrence",
-      })
-    ).toBeInTheDocument();
-
-    const distribution = screen.getByRole("region", {
-      name: "Findings by category",
-    });
-    expect(
-      within(distribution)
-        .getAllByRole("listitem")
-        .map((item) => item.textContent)
-    ).toEqual(["Spelling2 findings", "Article1 finding"]);
-    expect(
-      within(distribution).getByRole("figure", {
-        name: "Spelling: 2 findings",
-      })
-    ).toBeInTheDocument();
-
-    const corrections = screen.getByRole("region", {
-      name: "Recurring corrections",
-    });
-    expect(
-      within(corrections)
-        .getAllByRole("listitem")
-        .map((item) => item.textContent)
-    ).toEqual(["tset → test2 occurrences"]);
-
-    expect(screen.queryByText(/could/u)).not.toBeInTheDocument();
-    expect(screen.queryByText(/might/u)).not.toBeInTheDocument();
-    expect(screen.queryByText(/improved|declined/iu)).not.toBeInTheDocument();
-    expect(
-      screen.getByRole("heading", { level: 1, name: "Progress" })
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("complementary", { name: "Period" })
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("complementary", { name: "Progress evidence" })
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("region", { name: "Progress evidence" })
-    ).toHaveTextContent(
-      "Select a metric, a category or a point on the chart to see its evaluations."
-    );
-    const work = screen.getByRole("region", {
-      name: "Progress",
-    });
-    const lens = screen.getByRole("region", { name: "Progress evidence" });
-    const context = screen.getByRole("navigation", {
-      name: "Progress period",
-    });
-    expect(work.compareDocumentPosition(lens)).toBe(
-      Node.DOCUMENT_POSITION_FOLLOWING
-    );
-    expect(lens.compareDocumentPosition(context)).toBe(
-      Node.DOCUMENT_POSITION_FOLLOWING
-    );
-    expect(
-      screen.queryByText(/metrics|statistics|trends/iu)
-    ).not.toBeInTheDocument();
-  });
-
-  test("sparse evidence stays descriptive", async () => {
-    renderProgress("/progress?period=7-days");
-
-    expect(
-      await screen.findByRole("region", { name: "Period summary" })
-    ).toHaveTextContent("1 evaluation");
-
-    const findingRate = screen.getByRole("region", { name: "Finding rate" });
-    expect(findingRate).toHaveTextContent("1 per 100 words");
-    expect(findingRate).toHaveTextContent("100 English words");
-
-    expect(
-      screen.getByRole("region", { name: "Average score" })
-    ).toHaveTextContent("90");
-    expect(
-      screen.queryByRole("region", { name: "Recurring corrections" })
-    ).not.toBeInTheDocument();
-    expect(screen.queryByText(/improved|declined/iu)).not.toBeInTheDocument();
-  });
-
-  test("an Error Category selection reveals its exact source Findings", async () => {
-    const user = userEvent.setup();
-
-    renderProgress();
-
-    const recurrence = await screen.findByRole("region", {
-      name: "Recurring categories",
-    });
     await user.click(
-      within(recurrence).getByRole("link", { name: /Spelling/u })
+      await screen.findByRole("link", { name: "Ver os erros: Ortografia" })
     );
 
-    const evidence = await screen.findByRole("region", { name: "Evidence" });
-    expect(
-      within(evidence).getByRole("heading", { level: 2 })
-    ).toHaveTextContent("Spelling");
-
-    const sourceFindings = within(evidence).getByRole("list", {
-      name: "Findings",
-    });
-    const items = within(sourceFindings).getAllByRole("listitem");
+    const evidence = await evidenceHeading("Ortografia");
+    const items = within(
+      within(evidence).getByRole("list", { name: "Erros" })
+    ).getAllByRole("listitem");
     expect(items).toHaveLength(2);
+    expect(items[0]).toHaveTextContent("Ortografia · Leve");
     expect(items[0]).toHaveTextContent("tset → test");
-    expect(items[0]).toHaveTextContent("Minor");
     expect(items[0]).toHaveTextContent("One spelling correction");
     expect(items[1]).toHaveTextContent("Spelling and article corrections");
-    const explanations = within(sourceFindings).getAllByText(
-      "The letters were reversed."
+    expect(within(items[0] as HTMLElement).getByText("tset")).toHaveAttribute(
+      "lang",
+      "en"
     );
-    for (const explanation of explanations) {
+    for (const explanation of within(evidence).getAllByText(
+      "The letters were reversed."
+    )) {
       expect(explanation).toHaveClass("wrap-anywhere");
     }
     expect(evidence).not.toHaveTextContent("documentation");
-    expect(evidence).not.toHaveTextContent("could");
-    expect(evidence).not.toHaveTextContent("might");
 
     await user.click(
       within(items[0] as HTMLElement).getByRole("link", {
-        name: "Open evaluation",
+        name: "Abrir avaliação",
       })
     );
     expect(
@@ -360,38 +271,23 @@ describe("Progress", () => {
 
   test("one Evaluation counts once per category but reveals every Finding", async () => {
     const user = userEvent.setup();
-    const router = createAppRouter({
-      evaluationClient: createInMemoryEvaluationClient({
-        currentRubricVersion: "1",
-        now: () => new Date(PROGRESS_CLOCK),
-        seededEvaluations: [
-          duplicateCategoryEvaluation,
-          withinSevenDaysEvaluation,
-        ],
-      }),
-      history: createMemoryHistory({ initialEntries: ["/progress"] }),
-    });
+    const router = renderProgress("/progress", [
+      duplicateCategoryEvaluation,
+      withinSevenDaysEvaluation,
+    ]);
+    await screen.findByRole("heading", { level: 1, name: "Progresso" });
 
-    render(<RouterProvider router={router} />);
-
-    const recurrence = await screen.findByRole("region", {
-      name: "Recurring categories",
-    });
-    expect(recurrence).toHaveTextContent("Spelling100% · 2 evaluations");
-    expect(
-      screen.getByRole("region", {
-        name: "Findings by category",
-      })
-    ).toHaveTextContent("Spelling3 findings");
-
-    await user.click(
-      within(recurrence).getByRole("link", { name: /Spelling/u })
+    expect(observations()[0]).toBe(
+      "Ortografia: 3 erros, em 2 de 2 avaliações (100%). Ver os erros"
     );
 
-    const evidence = await screen.findByRole("region", { name: "Evidence" });
+    await user.click(
+      screen.getByRole("link", { name: "Ver os erros: Ortografia" })
+    );
+    const evidence = await evidenceHeading("Ortografia");
     expect(
       within(
-        within(evidence).getByRole("list", { name: "Findings" })
+        within(evidence).getByRole("list", { name: "Erros" })
       ).getAllByRole("listitem")
     ).toHaveLength(3);
     expect(router.state.location.search).toMatchObject({
@@ -401,88 +297,109 @@ describe("Progress", () => {
     });
   });
 
-  test("recurring Correction and summary selections reveal their evidence", async () => {
+  test("a recurring Correction and the figures reveal their evidence, and the evidence closes", async () => {
     const user = userEvent.setup();
+    const router = renderProgress();
 
-    renderProgress();
-
-    const corrections = await screen.findByRole("region", {
-      name: "Recurring corrections",
-    });
     await user.click(
-      within(corrections).getByRole("link", { name: /tset → test/u })
+      await screen.findByRole("link", {
+        name: "Ver os erros: tset virou test",
+      })
     );
-
-    let evidence = await screen.findByRole("region", { name: "Evidence" });
-    expect(
-      within(evidence).getByRole("heading", { level: 2 })
-    ).toHaveTextContent("tset → test");
+    let evidence = await evidenceHeading("tset → test");
     expect(
       within(
-        within(evidence).getByRole("list", { name: "Findings" })
+        within(evidence).getByRole("list", { name: "Erros" })
       ).getAllByRole("listitem")
     ).toHaveLength(2);
+    // The Correction travels in the history state, never in the address (ADR 0008).
+    expect(router.state.location.href).not.toContain("tset");
 
     await user.click(
-      within(screen.getByRole("region", { name: "Finding rate" })).getByRole(
-        "link",
-        { name: "See findings" }
-      )
+      within(figures()).getByRole("link", { name: "Ver os erros" })
     );
-
-    evidence = await screen.findByRole("region", { name: "Evidence" });
-    expect(
-      within(evidence).getByRole("heading", { level: 2 })
-    ).toHaveTextContent("Finding rate");
+    evidence = await evidenceHeading("Taxa de erros");
     expect(
       within(
-        within(evidence).getByRole("list", { name: "Findings" })
+        within(evidence).getByRole("list", { name: "Erros" })
       ).getAllByRole("listitem")
     ).toHaveLength(3);
     expect(
       within(
-        within(evidence).getByRole("list", { name: "Evaluations" })
+        within(evidence).getByRole("list", { name: "Avaliações" })
       ).getAllByRole("listitem")
     ).toHaveLength(2);
 
     await user.click(
-      within(screen.getByRole("region", { name: "Average score" })).getByRole(
-        "link",
-        { name: "See evaluations" }
-      )
+      within(figures()).getByRole("link", { name: "Ver as avaliações" })
     );
-
-    evidence = await screen.findByRole("region", { name: "Evidence" });
+    evidence = await evidenceHeading("Nota média");
     expect(
-      within(evidence).getByRole("heading", { level: 2 })
-    ).toHaveTextContent("Average score");
-    expect(
-      within(evidence).queryByRole("list", { name: "Findings" })
+      within(evidence).queryByRole("list", { name: "Erros" })
     ).not.toBeInTheDocument();
     const contributing = within(evidence).getByRole("list", {
-      name: "Evaluations",
+      name: "Avaliações",
     });
     expect(within(contributing).getAllByRole("listitem")).toHaveLength(2);
-    expect(contributing).toHaveTextContent("90");
-    expect(contributing).toHaveTextContent("70");
+    expect(contributing).toHaveTextContent("90 · Natural");
+    expect(contributing).toHaveTextContent("70 · Claro");
+    expect(contributing).toHaveTextContent("100 palavras em inglês · 1 erro");
+
+    await user.click(
+      within(evidence).getByRole("link", { name: "Fechar a evidência" })
+    );
+    await waitFor(() => {
+      expect(
+        screen.queryByRole("region", { name: "Evidência" })
+      ).not.toBeInTheDocument();
+    });
+  });
+
+  test("incompatible Rubric Versions stay separate and labeled", async () => {
+    renderProgress();
+    await screen.findByRole("heading", { level: 1, name: "Progresso" });
+
+    expect(figures()).toHaveTextContent("2 avaliações");
+    const other = screen.getByRole("region", { name: "Outras rubricas" });
+    expect(other).toHaveTextContent("Rubrica 2");
+    expect(other).toHaveTextContent("1 avaliação");
+    expect(other).toHaveTextContent("50 palavras em inglês");
+    expect(other).toHaveTextContent("1 erro");
+    expect(other).toHaveTextContent(
+      "Estas avaliações usam outra rubrica, por isso ficam à parte."
+    );
+    expect(
+      screen.getByRole("region", { name: "Observações" })
+    ).not.toHaveTextContent("Clareza");
+  });
+
+  test("sparse evidence stays descriptive", async () => {
+    renderProgress("/progress?period=7-days");
+    await screen.findByRole("heading", { level: 1, name: "Progresso" });
+
+    expect(
+      within(figures()).getByRole("group", { name: "Taxa de erros" })
+    ).toHaveTextContent("1 erros por 100 palavras em inglês");
+    expect(figures()).toHaveTextContent("90 nota média · Natural");
+    expect(observations()).toStrictEqual([
+      "Ortografia: 1 erro, em 1 de 1 avaliação (100%). Ver os erros",
+    ]);
+    expect(screen.queryByText(/melhorou|piorou/iu)).not.toBeInTheDocument();
   });
 
   test("deletion recomputes Progress even after an intent preload", async () => {
     const user = userEvent.setup();
     renderProgress();
-
-    expect(
-      await screen.findByRole("region", { name: "Period summary" })
-    ).toHaveTextContent("2 evaluations");
+    await screen.findByRole("heading", { level: 1, name: "Progresso" });
+    expect(figures()).toHaveTextContent("2 avaliações");
 
     await user.click(screen.getByRole("link", { name: "Histórico" }));
     await user.click(
       await screen.findByRole("link", { name: /One spelling correction/u })
     );
-    const deleteTrigger = await screen.findByRole("button", {
-      name: "Delete evaluation",
-    });
-    await user.click(deleteTrigger);
+    await user.click(
+      await screen.findByRole("button", { name: "Delete evaluation" })
+    );
     await user.click(
       await screen.findByRole("button", { name: "Delete permanently" })
     );
@@ -490,15 +407,14 @@ describe("Progress", () => {
 
     await user.click(screen.getByRole("link", { name: "Progresso" }));
 
-    expect(
-      await screen.findByRole("region", { name: "Period summary" })
-    ).toHaveTextContent("1 evaluation");
-    const findingRate = screen.getByRole("region", { name: "Finding rate" });
-    expect(findingRate).toHaveTextContent("2 per 100 words");
-    expect(findingRate).toHaveTextContent("2 findings");
-    expect(
-      screen.queryByRole("region", { name: "Recurring corrections" })
-    ).not.toBeInTheDocument();
+    await waitFor(() => {
+      expect(figures()).toHaveTextContent("1 avaliação");
+    });
+    expect(figures()).toHaveTextContent("2 erros por 100 palavras em inglês");
+    expect(figures()).toHaveTextContent("2 erros em 100 palavras");
+    expect(observations()).not.toContain(
+      "Correção recorrente: tset virou test 2 vezes. Ver os erros"
+    );
   });
 
   test("repeated Writing Samples remain separate observations", async () => {
@@ -515,37 +431,26 @@ describe("Progress", () => {
     await screen.findByRole("heading", { level: 1, name: "Writing Desk" });
     await router.preloadRoute({ to: "/progress" });
 
-    const submitWritingSample = async () => {
-      await user.type(
-        screen.getByRole("textbox", { name: "Writing Sample" }),
-        "This writing needs no correction."
-      );
-      await user.click(
-        screen.getByRole("button", { name: "Evaluate writing" })
-      );
-      await screen.findAllByText("No errors found.");
-    };
-
-    const submitAgain = async () => {
-      await user.click(screen.getByRole("button", { name: "Evaluate again" }));
-      await waitFor(() => {
-        expect(
-          screen.getByRole("button", { name: "Evaluate again" })
-        ).toBeEnabled();
-      });
-    };
-
-    await submitWritingSample();
-    await submitAgain();
+    await user.type(
+      screen.getByRole("textbox", { name: "Writing Sample" }),
+      "This writing needs no correction."
+    );
+    await user.click(screen.getByRole("button", { name: "Evaluate writing" }));
+    await screen.findAllByText("No errors found.");
+    await user.click(screen.getByRole("button", { name: "Evaluate again" }));
+    await waitFor(() => {
+      expect(
+        screen.getByRole("button", { name: "Evaluate again" })
+      ).toBeEnabled();
+    });
 
     await user.click(screen.getByRole("link", { name: "Progresso" }));
 
-    expect(
-      await screen.findByRole("region", { name: "Period summary" })
-    ).toHaveTextContent("2 evaluations");
-    expect(
-      screen.getByRole("region", { name: "Finding rate" })
-    ).toHaveTextContent("18 English words");
+    await screen.findByRole("heading", { level: 1, name: "Progresso" });
+    await waitFor(() => {
+      expect(figures()).toHaveTextContent("2 avaliações");
+    });
+    expect(figures()).toHaveTextContent("18 palavras em inglês");
   });
 
   test("no compatible evidence shows an honest empty state", async () => {
@@ -560,22 +465,21 @@ describe("Progress", () => {
     await user.click(await screen.findByRole("link", { name: "Progresso" }));
 
     expect(
-      await screen.findByRole("heading", { level: 1, name: "Progress" })
+      await screen.findByRole("heading", { level: 1, name: "Progresso" })
     ).toBeInTheDocument();
     expect(
-      screen.getByText("No evaluations in this period.")
+      screen.getByText("Nenhuma avaliação neste período.")
     ).toBeInTheDocument();
-    expect(screen.queryByText("Finding rate")).not.toBeInTheDocument();
-    expect(screen.queryByText("Average score")).not.toBeInTheDocument();
     expect(
-      screen.queryByRole("heading", { name: "Recurring categories" })
+      screen.queryByRole("region", { name: "Resumo do período" })
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("region", { name: "Observações" })
     ).not.toBeInTheDocument();
 
-    const evaluateLink = screen.getByRole("link", {
-      name: "Evaluate a writing sample",
-    });
-    expect(evaluateLink).toHaveAttribute("href", "/");
-    await user.click(evaluateLink);
+    const write = screen.getByRole("link", { name: "Escrever um texto" });
+    expect(write).toHaveAttribute("href", "/");
+    await user.click(write);
     expect(
       await screen.findByRole("heading", { level: 1, name: "Writing Desk" })
     ).toBeInTheDocument();
@@ -583,30 +487,21 @@ describe("Progress", () => {
 
   test("keeps long unbroken source explanations reachable", async () => {
     const longExplanation = "evidence".repeat(100);
-    const sourceEvaluation = {
-      ...withinSevenDaysEvaluation,
-      findings: [
+    renderProgress(
+      "/progress?period=30-days&insight=category&category=Spelling",
+      [
         {
-          ...firstOf(withinSevenDaysEvaluation.findings),
-          explanation: longExplanation,
+          ...withinSevenDaysEvaluation,
+          findings: [
+            {
+              ...firstOf(withinSevenDaysEvaluation.findings),
+              explanation: longExplanation,
+            },
+          ],
+          id: "long-source-evidence",
         },
-      ],
-      id: "long-source-evidence",
-    };
-    const router = createAppRouter({
-      evaluationClient: createInMemoryEvaluationClient({
-        currentRubricVersion: "1",
-        now: () => new Date(PROGRESS_CLOCK),
-        seededEvaluations: [sourceEvaluation],
-      }),
-      history: createMemoryHistory({
-        initialEntries: [
-          "/progress?period=30-days&insight=category&category=Spelling",
-        ],
-      }),
-    });
-
-    render(<RouterProvider router={router} />);
+      ]
+    );
 
     expect(await screen.findByText(longExplanation)).toHaveClass(
       "wrap-anywhere"

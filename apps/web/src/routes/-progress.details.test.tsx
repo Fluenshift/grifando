@@ -31,7 +31,7 @@ const longEvaluation: Evaluation = {
   textKind: "other",
 };
 
-test("Progress shows a finding rate below 0.1 as <0.1", async () => {
+test("Progress shows a Finding Rate below 0.1 as <0,1", async () => {
   render(
     <RouterProvider
       router={createAppRouter({
@@ -45,6 +45,6 @@ test("Progress shows a finding rate below 0.1 as <0.1", async () => {
   );
 
   expect(
-    await screen.findByRole("region", { name: "Finding rate" })
-  ).toHaveTextContent("<0.1 per 100 words");
+    await screen.findByRole("region", { name: "Resumo do período" })
+  ).toHaveTextContent("<0,1 erros por 100 palavras em inglês");
 });

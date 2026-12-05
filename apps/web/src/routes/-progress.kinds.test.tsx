@@ -45,24 +45,23 @@ const renderProgress = (initialEntry: string) => {
   render(<RouterProvider router={router} />);
 };
 
-const chart = () =>
-  screen.findByRole("figure", { name: "Finding rate by Text Kind" });
+const chart = () => screen.findByRole("figure", { name: "Por tipo de texto" });
 
 const rows = (figure: HTMLElement) =>
-  within(within(figure).getByRole("list", { name: "Text Kinds" }))
+  within(within(figure).getByRole("list", { name: "Tipos de texto" }))
     .getAllByRole("listitem")
     .map((item) => item.textContent);
 
-describe("Finding Rate by Text Kind (PC-06, PC-08)", () => {
+describe("Finding Rate by Text Kind (PC-06, PC-08, #403)", () => {
   test("draws one labeled bar per Text Kind with its rate and evaluation count, and an empty kind as empty", async () => {
     renderProgress("/progress?period=30-days");
     const figure = await chart();
 
     expect(rows(figure)).toStrictEqual([
-      "Prompt to an AI1 per 100 words · 3 evaluations",
-      "GitHub issue2 per 100 words · 1 evaluation · few evaluations",
-      "Pull request descriptionNo evaluations",
-      "Other0.5 per 100 words · 1 evaluation · few evaluations",
+      "Prompt13 avaliações",
+      "Issue21 avaliação · poucos dados",
+      "Pull requestsem avaliações",
+      "Outro0,51 avaliação · poucos dados",
     ]);
     expect(figure.querySelectorAll("[data-kind-bar]")).toHaveLength(3);
   });
@@ -71,7 +70,7 @@ describe("Finding Rate by Text Kind (PC-06, PC-08)", () => {
     renderProgress("/progress?period=30-days");
     const figure = await chart();
     const table = within(figure).getByRole("table", {
-      name: "Finding rate by Text Kind",
+      name: "Taxa de erros por tipo de texto",
     });
 
     expect(
@@ -79,11 +78,11 @@ describe("Finding Rate by Text Kind (PC-06, PC-08)", () => {
         .getAllByRole("row")
         .map((row) => row.textContent)
     ).toStrictEqual([
-      "Text KindFindings per 100 wordsEvaluations",
-      "Prompt to an AI13",
-      "GitHub issue21",
-      "Pull request descriptionNo evaluations",
-      "Other0.51",
+      "Tipo de textoErros por 100 palavrasAvaliações",
+      "Prompt13",
+      "Issue21",
+      "Pull requestSem avaliações",
+      "Outro0,51",
     ]);
   });
 
@@ -92,16 +91,15 @@ describe("Finding Rate by Text Kind (PC-06, PC-08)", () => {
     renderProgress("/progress?period=30-days");
     const before = rows(await chart());
 
-    await user.click(
-      within(
-        await screen.findByRole("navigation", { name: "Text Kind" })
-      ).getByRole("link", { name: "GitHub issue" })
+    await user.selectOptions(
+      await screen.findByRole("combobox", { name: "Tipo de texto" }),
+      "Issue"
     );
 
     await waitFor(() => {
       expect(
-        screen.getByRole("region", { name: "Period summary" })
-      ).toHaveTextContent("1 evaluation");
+        screen.getByRole("region", { name: "Resumo do período" })
+      ).toHaveTextContent("1 avaliação");
     });
     expect(rows(await chart())).toStrictEqual(before);
   });
