@@ -2,7 +2,7 @@
 // verdict, the right sentence and the explanation together, with the tags of the Mistake Pattern
 // it practices, and for a wrong answer "Explicar minha resposta". Ported from Grifando
 // src/components/exercises/ExerciseResult.tsx (74dbb9f). The explanation is the Trainer's text,
-// which moves to Portuguese with #372.
+// in Portuguese since #372; an Exercise generated before it keeps its English one.
 import type { ExercisePattern, GradedAttempt } from "@grifando/contract";
 import { useRouteContext } from "@tanstack/react-router";
 import { useEffect, useId, useRef, useState } from "react";

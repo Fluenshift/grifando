@@ -1,7 +1,8 @@
 // The Enrichment: the Trainer's pass over one Evaluation's Findings, which adds what practice
 // needs (docs/adr/0004). Derived from Grifando src/server/ai/prompts/writingAnalysis.ts
 // (74dbb9f), keeping only the Academy fields, the natural version and the "correct but unnatural"
-// tier: the Judge has already found the errors (docs/adr/0028).
+// tier: the Judge has already found the errors (docs/adr/0028). Its explanations are Brazilian
+// Portuguese, and English stays English (docs/adr/0048, decisions 2 and 3).
 import { ERROR_CATEGORIES, mistakeCategoriesOf } from "@grifando/contract";
 import type { ErrorCategory } from "@grifando/contract";
 
@@ -51,7 +52,7 @@ ${CATEGORY_LINES}
 
 4. "l1Transfer": true when the error comes from Portuguese interference — a false friend (e.g. "actually" used for "atualmente", "pretend" for "pretender"), a structure translated literally from Portuguese, or a preposition/article carried over from Portuguese; otherwise false.
 
-5. "example": an example sentence demonstrating the correct pattern.
+5. "example": an English example sentence demonstrating the correct pattern.
 
 Return exactly one entry per Finding.
 
@@ -60,9 +61,11 @@ Return exactly one entry per Finding.
 "naturalnessNotes" holds one entry per span of correct but unnatural English worth flagging. Never repeat a Finding as a note: a span the evaluator found is an error, not a note. Never invent notes to pad the response: if the writing already reads naturally, return an empty list. Each note gives:
    - "originalSpan": the exact span of the writing.
    - "naturalSpan": how a fluent speaker would phrase that span.
-   - "explanation": a plain-language explanation (a little Portuguese is fine if it clarifies a contrast with the literal Portuguese phrasing).
-   - "example": an example sentence demonstrating the natural phrasing.
+   - "explanation": a plain-language explanation in Brazilian Portuguese (pt-BR), quoting English words in English.
+   - "example": an English example sentence demonstrating the natural phrasing.
    - "patternKey" and "l1Transfer", as for a Finding.
+
+Language: write every explanation in Brazilian Portuguese (pt-BR), the learner's language. Everything else stays in English, since English is what the learner practices: the natural version, every example sentence and every span.
 
 When a code snippet is given as context, it is there only so you understand what the learner is describing: never comment on whether the code itself is correct, well-written, or could be improved.`;
 
