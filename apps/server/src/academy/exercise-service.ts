@@ -54,21 +54,36 @@ export interface ExerciseWithPattern extends Exercise {
 }
 
 // Each Exercise with the Mistake Pattern it practices, as the Exercise's notes show it
-// (docs/adr/0054).
+// (docs/adr/0054): its example, its Mistake Category, whether an Occurrence of it carries L1
+// Transfer, as the Mistake Notebook reads it, and how many times it came back.
 const withPatterns = Effect.fn("ExerciseService.withPatterns")(function* (
   exercises: readonly Exercise[]
 ) {
-  yield* listPatterns();
-  return exercises.map((exercise): ExerciseWithPattern => ({
-    ...exercise,
-    pattern: {
-      category: "ARTICLES",
-      exampleCorrection: "",
-      exampleOriginal: "",
-      l1Transfer: false,
-      occurrenceCount: 0,
-    },
-  }));
+  const patterns = new Map(
+    (yield* listPatterns()).map((pattern) => [pattern.id, pattern])
+  );
+  const l1TransferIds = new Set(
+    (yield* listPatterns({ l1TransferOnly: true })).map((pattern) => pattern.id)
+  );
+  return exercises.map((exercise): ExerciseWithPattern => {
+    const pattern =
+      exercise.sourcePatternId === null
+        ? undefined
+        : patterns.get(exercise.sourcePatternId);
+    return {
+      ...exercise,
+      pattern:
+        pattern === undefined
+          ? null
+          : {
+              category: pattern.category,
+              exampleCorrection: pattern.exampleCorrection,
+              exampleOriginal: pattern.exampleOriginal,
+              l1Transfer: l1TransferIds.has(pattern.id),
+              occurrenceCount: pattern.occurrenceCount,
+            },
+    };
+  });
 });
 
 // The Learner's Exercises without an Attempt, oldest first, each with its Mistake Pattern.
