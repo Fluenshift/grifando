@@ -45,6 +45,7 @@ const read = async (url: string) => {
     initialChallenge: router.state.matches.find(
       (match) => match.routeId === "/write"
     )?.loaderData,
+    path: router.state.location.pathname,
     title: within(page).queryByRole("heading", { level: 1 })?.textContent,
   };
   view.unmount();
@@ -52,17 +53,23 @@ const read = async (url: string) => {
 };
 
 describe("/write", () => {
-  it("takes its challenge and heading from the query", async () => {
+  // Free writing merged into the Writing Desk, which marks a text as practice (ADR 0046, #401).
+  it("leads free writing, with no Practice Prompt, to the Writing Desk", async () => {
     expect(await read("/write")).toEqual({
       challenge: undefined,
       initialChallenge: undefined,
-      title: "Write",
+      path: "/",
+      title: "Novo texto",
     });
     expect(await read("/write?promptId=missing")).toEqual({
       challenge: undefined,
       initialChallenge: undefined,
-      title: "Write",
+      path: "/",
+      title: "Novo texto",
     });
+  });
+
+  it("takes its challenge and heading from the query", async () => {
     expect(await read("/write?promptId=backend-1")).toEqual({
       challenge:
         "Explain the difference between synchronous and asynchronous request handling.",
@@ -72,6 +79,7 @@ describe("/write", () => {
         promptType: "TECHNICAL",
         technicalCategory: "BACKEND",
       },
+      path: "/write",
       title: "Technical English",
     });
     expect(await read("/write?mode=daily")).toEqual({
@@ -82,10 +90,14 @@ describe("/write", () => {
           "Explain what an API is to someone with no programming background.",
         promptType: "DAILY_CHALLENGE",
       },
+      path: "/write",
       title: "Today’s challenge",
     });
   });
 });
+
+// Practice writing at /write answers a Practice Prompt: free writing moved to the Writing Desk.
+const PROMPT_URL = "/write?promptId=backend-1";
 
 const evaluation: Evaluation = {
   band: "Clear",
@@ -144,13 +156,13 @@ const renderWrite = async (
         academyClient: client,
         deployProfile,
         evaluationClient: createInMemoryEvaluationClient(),
-        history: createMemoryHistory({ initialEntries: ["/write"] }),
+        history: createMemoryHistory({ initialEntries: [PROMPT_URL] }),
       })}
     />
   );
   const page = await screen.findByRole("main");
   await userEvent.type(
-    within(page).getByRole("textbox", { name: "Your text" }),
+    within(page).getByRole("textbox", { name: "Your answer" }),
     "I goed home."
   );
   return { client, page };
@@ -285,7 +297,7 @@ describe("/write practice writing", () => {
     );
 
     expect(
-      within(page).getByRole("textbox", { name: "Your text" })
+      within(page).getByRole("textbox", { name: "Your answer" })
     ).toHaveValue("");
   });
 
@@ -333,7 +345,7 @@ describe("/write practice writing", () => {
       "We couldn't analyze this writing right now. Your text has not been lost — you can try again."
     );
     expect(
-      within(page).getByRole("textbox", { name: "Your text" })
+      within(page).getByRole("textbox", { name: "Your answer" })
     ).toHaveValue("I goed home.");
   });
 
@@ -382,7 +394,7 @@ describe("/write practice writing", () => {
       "We couldn't analyze this writing right now. Your text has not been lost."
     );
     expect(
-      within(page).getByRole("textbox", { name: "Your text" })
+      within(page).getByRole("textbox", { name: "Your answer" })
     ).toHaveValue("I goed home.");
   });
 });
@@ -394,14 +406,14 @@ const sheetUnder = async (limits: SampleLimits) => {
       router={createAppRouter({
         academyClient: createInMemoryAcademyClient({ sampleLimits: limits }),
         evaluationClient: createInMemoryEvaluationClient(),
-        history: createMemoryHistory({ initialEntries: ["/write"] }),
+        history: createMemoryHistory({ initialEntries: [PROMPT_URL] }),
       })}
     />
   );
   const page = await screen.findByRole("main");
   return {
     page,
-    sheet: within(page).getByRole("textbox", { name: "Your text" }),
+    sheet: within(page).getByRole("textbox", { name: "Your answer" }),
   };
 };
 

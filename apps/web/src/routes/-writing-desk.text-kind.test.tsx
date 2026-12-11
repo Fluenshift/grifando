@@ -190,13 +190,18 @@ describe("practice writing", () => {
         router={createAppRouter({
           academyClient: createInMemoryAcademyClient(),
           evaluationClient: createInMemoryEvaluationClient(),
-          history: createMemoryHistory({ initialEntries: ["/write"] }),
+          history: createMemoryHistory({
+            initialEntries: ["/write?promptId=backend-1"],
+          }),
         })}
       />
     );
 
     expect(
-      await screen.findByRole("heading", { level: 1, name: "Write" })
+      await screen.findByRole("heading", {
+        level: 1,
+        name: "Technical English",
+      })
     ).toBeInTheDocument();
     expect(
       screen.queryByRole("group", { name: "Tipo de texto" })
