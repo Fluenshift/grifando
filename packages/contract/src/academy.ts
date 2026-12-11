@@ -249,9 +249,27 @@ export const PublicExercise = Schema.Union([
 ]);
 export type PublicExercise = typeof PublicExercise.Type;
 
-/** One of the Learner's Exercises without an Attempt (Grifando's GET /api/exercises). */
+/**
+ * The Mistake Pattern an Exercise practices, as the Exercise's notes show it (docs/adr/0054):
+ * its example, its Mistake Category, whether an Occurrence of it carries L1 Transfer, and how
+ * many times it came back. Neither its Mastery Level nor its Recall.
+ */
+export const ExercisePattern = Schema.Struct({
+  category: MistakeCategorySchema,
+  exampleCorrection: Schema.String,
+  exampleOriginal: Schema.String,
+  l1Transfer: Schema.Boolean,
+  occurrenceCount: Schema.Int,
+});
+export type ExercisePattern = typeof ExercisePattern.Type;
+
+/**
+ * One of the Learner's Exercises without an Attempt (Grifando's GET /api/exercises), with the
+ * Mistake Pattern it practices; null once that pattern is gone.
+ */
 export const PendingExercise = Schema.Struct({
   id: Schema.String,
+  pattern: Schema.NullOr(ExercisePattern),
   prompt: PublicExercise,
   type: ExerciseTypeSchema,
 });

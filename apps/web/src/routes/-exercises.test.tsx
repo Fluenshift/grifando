@@ -1,8 +1,12 @@
-// Grifando's /exercises page (74dbb9f): ExercisePractice, ExerciseQuestion and ExerciseResult,
-// ported from their source under docs/adr/0025, decision 5, since no Grifando test renders them.
-// These screen tests assert Grifando's copy, roles and calls on the in-memory Academy client.
+// The Exercise (`/exercises`) in Caderno grifado (docs/adr/0054, #405): the worksheet on the left
+// page, one Exercise of the round at a time, and the notes on the right page, the Mistake Pattern
+// it practices and the round. After an Attempt a wrong answer is struck through with the right one
+// in pen above it, and the feedback holds the verdict, the right sentence and the explanation. The
+// interface speaks Portuguese (docs/adr/0048); the Exercise itself stays in English. These screen
+// tests assert roles, labels and the Portuguese copy (docs/adr/0049).
 import type {
   DeployProfile,
+  ExercisePattern,
   GradedAttempt,
   PendingExercise,
 } from "@grifando/contract";
@@ -17,37 +21,90 @@ import { createInMemoryEvaluationClient } from "../features/evaluations/in-memor
 import { MissingAIKeyError } from "../features/settings/ai-key-store";
 import { createAppRouter } from "../router";
 
+const dependOn: ExercisePattern = {
+  category: "PREPOSITIONS",
+  exampleCorrection: "depend on",
+  exampleOriginal: "depend of",
+  l1Transfer: true,
+  occurrenceCount: 6,
+};
+
+const BLANK_INSTRUCTION = "Complete the sentence with the missing word.";
+const BLANK_TEMPLATE =
+  "The release depends ______ the database migration finishing first.";
+
+const fillBlank: PendingExercise = {
+  id: "blank",
+  pattern: dependOn,
+  prompt: {
+    instruction: BLANK_INSTRUCTION,
+    template: BLANK_TEMPLATE,
+    type: "FILL_BLANK",
+  },
+  type: "FILL_BLANK",
+};
+
+const gradedBlank: GradedAttempt = {
+  attemptId: "attempt-blank",
+  exercise: {
+    acceptableAnswers: ["on"],
+    explanation: "'Depend' takes 'on': depend on something.",
+    instruction: BLANK_INSTRUCTION,
+    template: BLANK_TEMPLATE,
+    type: "FILL_BLANK",
+  },
+  explanation: "'Depend' takes 'on': depend on something.",
+  isCorrect: false,
+};
+
+const CHOICE_INSTRUCTION = "Choose the correct sentence.";
+const CHOICE_OPTIONS = [
+  "I depend of this library.",
+  "I depend on this library.",
+];
+
 const multipleChoice: PendingExercise = {
   id: "choice",
+  pattern: {
+    category: "PREPOSITIONS",
+    exampleCorrection: "I depend on this library.",
+    exampleOriginal: "I depend of this library.",
+    l1Transfer: false,
+    occurrenceCount: 1,
+  },
   prompt: {
-    instruction: "Choose the correct sentence.",
-    options: ["I depend of this library.", "I depend on this library."],
+    instruction: CHOICE_INSTRUCTION,
+    options: CHOICE_OPTIONS,
     type: "MULTIPLE_CHOICE",
   },
   type: "MULTIPLE_CHOICE",
 };
 
-const rewrite: PendingExercise = {
-  id: "rewrite",
-  prompt: {
-    instruction: "Rewrite the sentence correctly.",
-    original: "I depend of this library.",
-    type: "REWRITE",
-  },
-  type: "REWRITE",
-};
-
-const gradedChoice: GradedAttempt = {
+const gradedChoice = (isCorrect: boolean): GradedAttempt => ({
   attemptId: "attempt-choice",
   exercise: {
     correctOptionIndex: 1,
     explanation: "Use 'depend on', not 'depend of'.",
-    instruction: "Choose the correct sentence.",
-    options: ["I depend of this library.", "I depend on this library."],
+    instruction: CHOICE_INSTRUCTION,
+    options: CHOICE_OPTIONS,
     type: "MULTIPLE_CHOICE",
   },
   explanation: "Use 'depend on', not 'depend of'.",
-  isCorrect: false,
+  isCorrect,
+});
+
+const REWRITE_INSTRUCTION = "Rewrite the sentence correctly.";
+
+// Its Mistake Pattern is gone: the notes leave the pattern out.
+const rewrite: PendingExercise = {
+  id: "rewrite",
+  pattern: null,
+  prompt: {
+    instruction: REWRITE_INSTRUCTION,
+    original: "I depend of this library.",
+    type: "REWRITE",
+  },
+  type: "REWRITE",
 };
 
 const gradedRewrite: GradedAttempt = {
@@ -55,12 +112,23 @@ const gradedRewrite: GradedAttempt = {
   exercise: {
     acceptableAnswers: ["I depend on this library."],
     explanation: "'Depend' takes 'on'.",
-    instruction: "Rewrite the sentence correctly.",
+    instruction: REWRITE_INSTRUCTION,
     original: "I depend of this library.",
     type: "REWRITE",
   },
   explanation: "'Depend' takes 'on'.",
   isCorrect: false,
+};
+
+const translation: PendingExercise = {
+  id: "translation",
+  pattern: dependOn,
+  prompt: {
+    instruction: "Translate the sentence into English.",
+    sourceText: "Eu dependo desta biblioteca.",
+    type: "TRANSLATION",
+  },
+  type: "TRANSLATION",
 };
 
 const renderExercises = async (
@@ -84,75 +152,367 @@ const renderExercises = async (
   return { client, page };
 };
 
-describe("/exercises", () => {
-  it("asks the pending set one Exercise at a time and grades each answer", async () => {
-    const { client, page } = await renderExercises({
-      graded: { choice: gradedChoice, rewrite: gradedRewrite },
-      pending: [multipleChoice, rewrite],
+// What each item of a list says, its marks for screen readers included.
+const itemsOf = (list: HTMLElement) =>
+  within(list)
+    .getAllByRole("listitem")
+    .map((item) => item.textContent);
+
+describe("/exercises before an Attempt", () => {
+  it("lays the Exercise on the left page, and its pattern and the round on the right page", async () => {
+    const { page } = await renderExercises({
+      pending: [fillBlank, rewrite],
     });
-    expect(page).toHaveTextContent(
-      "Built from your own mistakes. Answer before you see the solution — recall is what makes it stick."
+    const worksheet = await within(page).findByRole("region", {
+      name: BLANK_INSTRUCTION,
+    });
+
+    expect(
+      within(worksheet).getByText(
+        "Treino · exercício 1 de 2 · Complete a lacuna"
+      )
+    ).toBeVisible();
+    expect(
+      itemsOf(
+        within(worksheet).getByRole("list", { name: "Exercícios desta rodada" })
+      )
+    ).toEqual(["Exercício 1: a fazer", "Exercício 2: a fazer"]);
+    expect(
+      within(worksheet).getByRole("heading", { level: 1 })
+    ).toHaveAttribute("lang", "en");
+    const answer = within(worksheet).getByRole("textbox", {
+      name: "Sua resposta",
+    });
+    const sentence = answer.closest("p");
+    expect(sentence).toHaveTextContent(
+      "The release depends the database migration finishing first."
     );
-    expect(await within(page).findByText("2 left in this set")).toBeVisible();
-    expect(page).toHaveTextContent("Choose the correct sentence.");
-    const check = within(page).getByRole("button", { name: "Check answer" });
+    expect(sentence).toHaveAttribute("lang", "en");
+
+    const notes = within(page).getByRole("region", { name: "Nos seus textos" });
+    const pattern = within(notes).getByRole("region", { name: "O padrão" });
+    expect(within(pattern).getByText("depend of").tagName).toBe("S");
+    expect(
+      within(pattern).getByText("depend on").closest("[lang]")
+    ).toHaveAttribute("lang", "en");
+    expect(pattern).toHaveTextContent(
+      "Preposições · vem do português · 6 vezes nos seus textos"
+    );
+    const round = within(
+      within(notes).getByRole("region", { name: "Nesta rodada" })
+    ).getAllByRole("listitem");
+    expect(round.map((item) => item.textContent)).toEqual([
+      "1Complete a lacuna",
+      "2Reescrita",
+    ]);
+    expect(round[0]).toHaveAttribute("aria-current", "step");
+  });
+
+  it("checks an answer only once there is one", async () => {
+    const { client, page } = await renderExercises({
+      graded: { blank: gradedBlank },
+      pending: [fillBlank],
+    });
+    const check = await within(page).findByRole("button", {
+      name: "Conferir",
+    });
     expect(check).toBeDisabled();
 
-    await userEvent.click(
-      within(page).getByRole("radio", { name: "I depend of this library." })
+    await userEvent.type(
+      within(page).getByRole("textbox", { name: "Sua resposta" }),
+      "of"
     );
     await userEvent.click(check);
-    expect(client.attemptRequests).toEqual([
-      { answer: "0", exerciseId: "choice" },
-    ]);
-    expect(await within(page).findByText("Not quite")).toBeVisible();
-    expect(page).toHaveTextContent("Expected: I depend on this library.");
-    expect(page).toHaveTextContent("Use 'depend on', not 'depend of'.");
 
-    await userEvent.click(
-      within(page).getByRole("button", { name: "Next exercise" })
+    expect(client.attemptRequests).toEqual([
+      { answer: "of", exerciseId: "blank" },
+    ]);
+  });
+
+  it("asks a translation from the Portuguese sentence, answered in English", async () => {
+    const { page } = await renderExercises({ pending: [translation] });
+    const worksheet = await within(page).findByRole("region", {
+      name: "Translate the sentence into English.",
+    });
+
+    expect(
+      within(worksheet).getByText("Treino · exercício 1 de 1 · Tradução")
+    ).toBeVisible();
+    const source = within(worksheet).getByText(
+      "“Eu dependo desta biblioteca.”"
     );
-    expect(await within(page).findByText("1 left in this set")).toBeVisible();
+    expect(source.closest("[lang]")).not.toHaveAttribute("lang", "en");
+    expect(
+      within(worksheet).getByRole("textbox", { name: "Sua resposta" })
+    ).toHaveAttribute("lang", "en");
+  });
+});
+
+describe("/exercises after an Attempt", () => {
+  it("strikes a wrong answer through, writes the right one above it and explains it", async () => {
+    const { page } = await renderExercises({
+      graded: { blank: gradedBlank },
+      pending: [fillBlank, rewrite],
+    });
     await userEvent.type(
-      within(page).getByRole("textbox", { name: "Your rewrite" }),
+      await within(page).findByRole("textbox", { name: "Sua resposta" }),
+      "of"
+    );
+    await userEvent.click(
+      within(page).getByRole("button", { name: "Conferir" })
+    );
+    const worksheet = within(page).getByRole("region", {
+      name: BLANK_INSTRUCTION,
+    });
+
+    const feedback = await within(worksheet).findByRole("region", {
+      name: "Quase! A resposta certa é on.",
+    });
+    expect(within(worksheet).getByText("of").tagName).toBe("S");
+    expect(within(worksheet).getByText("of").closest("p")).toHaveTextContent(
+      "The release depends Sua resposta: of Resposta certa: on the database migration finishing first."
+    );
+    expect(feedback).toHaveTextContent(
+      "The release depends on the database migration finishing first."
+    );
+    expect(feedback).toHaveTextContent(
+      "'Depend' takes 'on': depend on something."
+    );
+    expect(within(feedback).getByText("Vem do português")).toBeVisible();
+    expect(within(feedback).getByText("Preposições")).toBeVisible();
+    expect(
+      itemsOf(
+        within(worksheet).getByRole("list", { name: "Exercícios desta rodada" })
+      )
+    ).toEqual(["Exercício 1: errado", "Exercício 2: a fazer"]);
+    expect(within(worksheet).getByText("Próximo: reescrita")).toBeVisible();
+
+    const notes = within(page).getByRole("region", { name: "Nos seus textos" });
+    const [answered] = within(
+      within(notes).getByRole("region", { name: "Nesta rodada" })
+    ).getAllByRole("listitem");
+    expect(answered).toHaveTextContent("1Complete a lacuna: errado");
+    expect(answered).toHaveAttribute("aria-current", "step");
+  });
+
+  it("goes on to the next Exercise of the round", async () => {
+    const { page } = await renderExercises({
+      graded: { blank: gradedBlank },
+      pending: [fillBlank, rewrite],
+    });
+    await userEvent.type(
+      await within(page).findByRole("textbox", { name: "Sua resposta" }),
+      "of"
+    );
+    await userEvent.click(
+      within(page).getByRole("button", { name: "Conferir" })
+    );
+    await userEvent.click(
+      await within(page).findByRole("button", { name: "Continuar" })
+    );
+
+    const worksheet = await within(page).findByRole("region", {
+      name: REWRITE_INSTRUCTION,
+    });
+    expect(
+      within(worksheet).getByText("Treino · exercício 2 de 2 · Reescrita")
+    ).toBeVisible();
+    expect(
+      within(worksheet).getByRole("textbox", { name: "Sua resposta" })
+    ).toHaveValue("");
+    const notes = within(page).getByRole("region", { name: "Nos seus textos" });
+    expect(
+      within(notes).queryByRole("region", { name: "O padrão" })
+    ).not.toBeInTheDocument();
+  });
+
+  it("marks the words a rewrite got wrong and writes the right ones in pen", async () => {
+    const { page } = await renderExercises({
+      graded: { rewrite: gradedRewrite },
+      pending: [rewrite],
+    });
+    await userEvent.type(
+      await within(page).findByRole("textbox", { name: "Sua resposta" }),
       "I rely on this library."
     );
     await userEvent.click(
-      within(page).getByRole("button", { name: "Check answer" })
+      within(page).getByRole("button", { name: "Conferir" })
     );
-    expect(await within(page).findByText("Not quite")).toBeVisible();
-    expect(page).toHaveTextContent("Closest answer: I depend on this library.");
-    const differences = within(page).getByLabelText(
-      "Differences between your answer and the closest answer"
-    );
+
+    const feedback = await within(page).findByRole("region", {
+      name: "Quase! Veja a resposta certa.",
+    });
+    expect(feedback).toHaveTextContent("I depend on this library.");
     expect(
-      [...differences.querySelectorAll("del")].map((part) => part.textContent)
+      [...page.querySelectorAll("del")].map((part) => part.textContent)
     ).toEqual(["rely"]);
     expect(
-      [...differences.querySelectorAll("ins")].map((part) => part.textContent)
+      [...page.querySelectorAll("ins")].map((part) => part.textContent)
     ).toEqual(["depend"]);
+  });
+
+  it("strikes a wrong choice through and shows the right one", async () => {
+    const { client, page } = await renderExercises({
+      graded: { choice: gradedChoice(false) },
+      pending: [multipleChoice],
+    });
+    await userEvent.click(
+      await within(page).findByRole("radio", {
+        name: "I depend of this library.",
+      })
+    );
+    await userEvent.click(
+      within(page).getByRole("button", { name: "Conferir" })
+    );
+
+    expect(client.attemptRequests).toEqual([
+      { answer: "0", exerciseId: "choice" },
+    ]);
+    const options = await within(page).findByRole("list", { name: "Opções" });
+    expect(within(options).getByText("I depend of this library.").tagName).toBe(
+      "S"
+    );
+    expect(itemsOf(options)).toEqual([
+      "aSua resposta: I depend of this library.",
+      "bResposta certa: I depend on this library.",
+    ]);
     expect(
-      within(page).getByRole("button", { name: "Done for now" })
+      within(page).getByRole("region", {
+        name: "Quase! Veja a resposta certa.",
+      })
+    ).toHaveTextContent("I depend on this library.");
+  });
+
+  it("ticks a right answer and closes the round after its last Exercise", async () => {
+    const { page } = await renderExercises({
+      graded: { choice: gradedChoice(true) },
+      pending: [multipleChoice],
+    });
+    await userEvent.click(
+      await within(page).findByRole("radio", {
+        name: "I depend on this library.",
+      })
+    );
+    await userEvent.click(
+      within(page).getByRole("button", { name: "Conferir" })
+    );
+
+    expect(
+      await within(page).findByRole("region", { name: "Certo!" })
+    ).toHaveTextContent("Use 'depend on', not 'depend of'.");
+    expect(
+      itemsOf(
+        within(page).getByRole("list", { name: "Exercícios desta rodada" })
+      )
+    ).toEqual(["Exercício 1: certo"]);
+    expect(within(page).queryByText(/Próximo/u)).not.toBeInTheDocument();
+
+    await userEvent.click(
+      within(page).getByRole("button", { name: "Concluir" })
+    );
+
+    expect(
+      await within(page).findByRole("heading", { name: "Rodada concluída" })
+    ).toBeVisible();
+    expect(page).toHaveTextContent("Você acertou 1 de 1.");
+    expect(
+      within(page).getByRole("button", { name: "Gerar mais exercícios" })
+    ).toBeVisible();
+    const notes = within(page).getByRole("region", { name: "Nos seus textos" });
+    expect(
+      itemsOf(
+        within(
+          within(notes).getByRole("region", { name: "Nesta rodada" })
+        ).getByRole("list")
+      )
+    ).toEqual(["1Múltipla escolha: certo"]);
+  });
+});
+
+describe("/exercises explanation", () => {
+  it("explains a wrong answer on request, and the grade stands", async () => {
+    const { page } = await renderExercises({
+      explanation: "'Depend' always takes 'on' in English.",
+      graded: { choice: gradedChoice(false) },
+      pending: [multipleChoice],
+    });
+    await userEvent.click(
+      await within(page).findByRole("radio", {
+        name: "I depend of this library.",
+      })
+    );
+    await userEvent.click(
+      within(page).getByRole("button", { name: "Conferir" })
+    );
+    await userEvent.click(
+      await within(page).findByRole("button", {
+        name: "Explicar minha resposta",
+      })
+    );
+
+    expect(
+      await within(page).findByText("'Depend' always takes 'on' in English.")
+    ).toBeVisible();
+    expect(
+      within(page).getByRole("region", {
+        name: "Quase! Veja a resposta certa.",
+      })
     ).toBeVisible();
   });
 
-  it("generates a practice set when none is pending", async () => {
+  it("says the grade stands when the explanation fails", async () => {
+    const { page } = await renderExercises({
+      explanation: new AcademyRequestError(502, {
+        error:
+          "We couldn't explain this answer right now. Your grade is unaffected — try again.",
+      }),
+      graded: { choice: gradedChoice(false) },
+      pending: [multipleChoice],
+    });
+    await userEvent.click(
+      await within(page).findByRole("radio", {
+        name: "I depend of this library.",
+      })
+    );
+    await userEvent.click(
+      within(page).getByRole("button", { name: "Conferir" })
+    );
+    await userEvent.click(
+      await within(page).findByRole("button", {
+        name: "Explicar minha resposta",
+      })
+    );
+
+    expect(await within(page).findByRole("alert")).toHaveTextContent(
+      "Não deu para explicar esta resposta agora. A correção continua valendo."
+    );
+  });
+});
+
+describe("/exercises with nothing pending", () => {
+  it("generates a round", async () => {
     const { client, page } = await renderExercises({
       generated: [multipleChoice],
       pending: [],
     });
     expect(
-      await within(page).findByText("No exercises to practice right now")
+      await within(page).findByRole("heading", {
+        name: "Nenhum exercício para fazer agora",
+      })
     ).toBeVisible();
     await userEvent.click(
-      within(page).getByRole("button", { name: "Generate practice set" })
+      within(page).getByRole("button", { name: "Gerar exercícios" })
     );
 
-    expect(await within(page).findByText("1 left in this set")).toBeVisible();
+    expect(
+      await within(page).findByText(
+        "Treino · exercício 1 de 1 · Múltipla escolha"
+      )
+    ).toBeVisible();
     expect(client.generationRequests).toEqual([{}]);
   });
 
-  it("shows the route's message when a set cannot be generated", async () => {
+  it("says to write first when no Mistake Pattern exists yet", async () => {
     const { page } = await renderExercises({
       generated: new AcademyRequestError(422, {
         error:
@@ -161,15 +521,31 @@ describe("/exercises", () => {
       pending: [],
     });
     await userEvent.click(
-      await within(page).findByRole("button", { name: "Generate practice set" })
+      await within(page).findByRole("button", { name: "Gerar exercícios" })
     );
 
     expect(await within(page).findByRole("alert")).toHaveTextContent(
-      "No mistake patterns yet — write something first to get personalized exercises."
+      "Ainda não há padrões de erro. Escreva um texto primeiro para ganhar exercícios feitos dos seus erros."
     );
     expect(
-      within(page).getByRole("button", { name: "Try again" })
+      within(page).getByRole("button", { name: "Tentar de novo" })
     ).toBeVisible();
+  });
+
+  it("asks to wait when requests come too fast", async () => {
+    const { page } = await renderExercises({
+      generated: new AcademyRequestError(429, {
+        error: "Too many requests. Try again in a minute.",
+      }),
+      pending: [],
+    });
+    await userEvent.click(
+      await within(page).findByRole("button", { name: "Gerar exercícios" })
+    );
+
+    expect(await within(page).findByRole("alert")).toHaveTextContent(
+      "Muitos pedidos em pouco tempo. Espere um pouco e tente de novo."
+    );
   });
 
   it("points to setup when the Trainer has no key", async () => {
@@ -181,14 +557,14 @@ describe("/exercises", () => {
       pending: [],
     });
     await userEvent.click(
-      await within(page).findByRole("button", { name: "Generate practice set" })
+      await within(page).findByRole("button", { name: "Gerar exercícios" })
     );
 
     expect(await within(page).findByRole("alert")).toHaveTextContent(
-      "Set up your AI key to get feedback."
+      "Para gerar exercícios e explicações, falta uma chave de IA."
     );
     expect(
-      within(page).getByRole("link", { name: "Set up a key" })
+      within(page).getByRole("link", { name: "Configurar uma chave" })
     ).toHaveAttribute("href", "/setup");
   });
 
@@ -200,91 +576,14 @@ describe("/exercises", () => {
       "hosted"
     );
     await userEvent.click(
-      await within(page).findByRole("button", { name: "Generate practice set" })
+      await within(page).findByRole("button", { name: "Gerar exercícios" })
     );
 
     expect(await within(page).findByRole("alert")).toHaveTextContent(
-      "Set up your AI key to get feedback."
+      "Para gerar exercícios e explicações, falta uma chave de IA."
     );
     expect(
-      within(page).getByRole("link", { name: "Set up a key" })
+      within(page).getByRole("link", { name: "Configurar uma chave" })
     ).toHaveAttribute("href", "/settings");
-  });
-
-  it("explains a wrong answer on request and keeps the grade", async () => {
-    const { page } = await renderExercises({
-      explanation: "'Depend' always takes 'on' in English.",
-      graded: { choice: gradedChoice },
-      pending: [multipleChoice],
-    });
-    await userEvent.click(
-      await within(page).findByRole("radio", {
-        name: "I depend of this library.",
-      })
-    );
-    await userEvent.click(
-      within(page).getByRole("button", { name: "Check answer" })
-    );
-    await userEvent.click(
-      await within(page).findByRole("button", { name: "Explain my answer" })
-    );
-
-    expect(
-      await within(page).findByText("'Depend' always takes 'on' in English.")
-    ).toBeVisible();
-    expect(within(page).getByText("Not quite")).toBeVisible();
-  });
-
-  it("shows the route's message when the explanation fails", async () => {
-    const { page } = await renderExercises({
-      explanation: new AcademyRequestError(502, {
-        error:
-          "We couldn't explain this answer right now. Your grade is unaffected — try again.",
-      }),
-      graded: { choice: gradedChoice },
-      pending: [multipleChoice],
-    });
-    await userEvent.click(
-      await within(page).findByRole("radio", {
-        name: "I depend of this library.",
-      })
-    );
-    await userEvent.click(
-      within(page).getByRole("button", { name: "Check answer" })
-    );
-    await userEvent.click(
-      await within(page).findByRole("button", { name: "Explain my answer" })
-    );
-
-    expect(
-      await within(page).findByText(
-        "We couldn't explain this answer right now. Your grade is unaffected — try again."
-      )
-    ).toBeVisible();
-  });
-
-  it("says the grade stands when the explanation fails", async () => {
-    const { page } = await renderExercises({
-      explanation: new AcademyRequestError(500),
-      graded: { choice: gradedChoice },
-      pending: [multipleChoice],
-    });
-    await userEvent.click(
-      await within(page).findByRole("radio", {
-        name: "I depend of this library.",
-      })
-    );
-    await userEvent.click(
-      within(page).getByRole("button", { name: "Check answer" })
-    );
-    await userEvent.click(
-      await within(page).findByRole("button", { name: "Explain my answer" })
-    );
-
-    expect(
-      await within(page).findByText(
-        "We couldn't explain this answer right now. Your grade is unaffected."
-      )
-    ).toBeVisible();
   });
 });

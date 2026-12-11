@@ -186,7 +186,10 @@ describe("/today review", () => {
     ).getAllByRole("listitem");
     expect(review).toHaveAttribute("aria-current", "step");
     expect(
-      await within(page).findByText("No exercises to practice right now")
+      await within(page).findByRole("heading", {
+        level: 2,
+        name: "Nenhum exercício para fazer agora",
+      })
     ).toBeVisible();
     expect(client.generationRequests).toEqual([
       { afterEvaluationId: "today-1" },
