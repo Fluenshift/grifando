@@ -14,7 +14,7 @@ describe("web shell", () => {
     render(<RouterProvider router={router} />);
 
     expect(
-      await screen.findByRole("heading", { level: 1, name: "Writing Desk" })
+      await screen.findByRole("heading", { level: 1, name: "Novo texto" })
     ).toBeInTheDocument();
   });
 });

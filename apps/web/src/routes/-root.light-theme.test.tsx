@@ -33,7 +33,7 @@ describe("light-only application shell", () => {
 
     render(<RouterProvider router={router} />);
 
-    await screen.findByRole("heading", { name: "Writing Desk" });
+    await screen.findByRole("heading", { level: 1, name: "Novo texto" });
     // The Writing Desk starts from the Learner's last Text Kind (TK-05); nothing else is stored.
     expect(new Set(readStorage.mock.calls.map(([key]) => key))).toStrictEqual(
       new Set([TEXT_KIND_STORAGE_KEY])

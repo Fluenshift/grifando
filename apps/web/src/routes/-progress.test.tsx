@@ -428,20 +428,18 @@ describe("Progress on one wide sheet (#403)", () => {
 
     render(<RouterProvider router={router} />);
 
-    await screen.findByRole("heading", { level: 1, name: "Writing Desk" });
+    await screen.findByRole("heading", { level: 1, name: "Novo texto" });
     await router.preloadRoute({ to: "/progress" });
 
-    await user.type(
-      screen.getByRole("textbox", { name: "Writing Sample" }),
-      "This writing needs no correction."
-    );
-    await user.click(screen.getByRole("button", { name: "Evaluate writing" }));
-    await screen.findAllByText("No errors found.");
-    await user.click(screen.getByRole("button", { name: "Evaluate again" }));
+    const input = screen.getByRole("textbox", { name: "Texto em inglês" });
+    await user.type(input, "This writing needs no correction.");
+    await user.click(screen.getByRole("button", { name: "Avaliar" }));
+    await screen.findByText("Nenhum erro neste texto.");
+    // The strip empties after each Evaluation; the same text goes in again.
+    await user.type(input, "This writing needs no correction.");
+    await user.click(screen.getByRole("button", { name: "Avaliar" }));
     await waitFor(() => {
-      expect(
-        screen.getByRole("button", { name: "Evaluate again" })
-      ).toBeEnabled();
+      expect(input).toHaveValue("");
     });
 
     await user.click(screen.getByRole("link", { name: "Progresso" }));
@@ -481,7 +479,7 @@ describe("Progress on one wide sheet (#403)", () => {
     expect(write).toHaveAttribute("href", "/");
     await user.click(write);
     expect(
-      await screen.findByRole("heading", { level: 1, name: "Writing Desk" })
+      await screen.findByRole("heading", { level: 1, name: "Novo texto" })
     ).toBeInTheDocument();
   });
 
