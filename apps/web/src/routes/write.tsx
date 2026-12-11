@@ -1,9 +1,10 @@
-// The Academy's free writing page, which also opens a technical prompt or today's challenge.
-// Ported from Grifando src/app/write/page.tsx (74dbb9f): the page reads `promptId` and `mode`
-// from its own URL, a technical prompt comes from the bank of packages/core, and the daily
-// challenge from the server (docs/adr/0025).
+// The Academy's writing page for a Practice Prompt: a technical prompt or today's challenge. Ported
+// from Grifando src/app/write/page.tsx (74dbb9f): the page reads `promptId` and `mode` from its own
+// URL, a technical prompt comes from the bank of packages/core, and the daily challenge from the
+// server (docs/adr/0025). Free writing, with no Practice Prompt, merged into the Writing Desk,
+// which marks a text as practice (ADR 0046, decision 3.3; #401), so /write without one leads there.
 import { findTechnicalPromptById } from "@grifando/core/technical-prompts";
-import { createFileRoute, getRouteApi } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi, redirect } from "@tanstack/react-router";
 
 import { PageHeader, PageShell } from "../features/academy/page-header";
 import { PracticeWriting } from "../features/academy/practice-writing";
@@ -17,27 +18,24 @@ interface WriteSearch {
 
 const routeApi = getRouteApi("/write");
 
-const headingFor = (practicePrompt: InitialPracticePrompt | undefined) => {
-  if (practicePrompt?.promptType === "DAILY_CHALLENGE") {
-    return {
-      description:
-        "Answer the prompt in your own words. Mistakes you make here feed your review.",
-      title: "Today’s challenge",
-    };
-  }
-  if (practicePrompt?.promptType === "TECHNICAL") {
-    return {
-      description:
-        "Explain it the way you would to a teammate — clear beats fancy.",
-      title: "Technical English",
-    };
-  }
-  return {
-    description:
-      "Anything in English: free writing, a GitHub issue, a PR description. Write first; feedback comes after.",
-    title: "Write",
-  };
-};
+/** The technical prompt the search names, when the bank holds it. */
+const technicalPromptOf = (search: WriteSearch) =>
+  search.promptId === undefined
+    ? undefined
+    : findTechnicalPromptById(search.promptId);
+
+const headingFor = (practicePrompt: InitialPracticePrompt) =>
+  practicePrompt.promptType === "DAILY_CHALLENGE"
+    ? {
+        description:
+          "Answer the prompt in your own words. Mistakes you make here feed your review.",
+        title: "Today’s challenge",
+      }
+    : {
+        description:
+          "Explain it the way you would to a teammate — clear beats fancy.",
+        title: "Technical English",
+      };
 
 const WritePage = () => {
   const initialPracticePrompt = routeApi.useLoaderData();
@@ -63,12 +61,14 @@ export const Route = createFileRoute("/write")({
       : {}),
   }),
   loaderDeps: ({ search }) => search,
-  beforeLoad: ({ context }) => sampleLimitsFor(context.academyClient),
-  loader: ({ context, deps }): Promise<InitialPracticePrompt | undefined> => {
-    const technicalPrompt =
-      deps.promptId === undefined
-        ? undefined
-        : findTechnicalPromptById(deps.promptId);
+  beforeLoad: ({ context, search }) => {
+    if (search.mode !== "daily" && technicalPromptOf(search) === undefined) {
+      throw redirect({ replace: true, to: "/" });
+    }
+    return sampleLimitsFor(context.academyClient);
+  },
+  loader: ({ context, deps }): Promise<InitialPracticePrompt> => {
+    const technicalPrompt = technicalPromptOf(deps);
     if (technicalPrompt !== undefined) {
       return Promise.resolve({
         promptText: technicalPrompt.text,
@@ -76,9 +76,7 @@ export const Route = createFileRoute("/write")({
         technicalCategory: technicalPrompt.category,
       });
     }
-    return deps.mode === "daily"
-      ? context.academyClient.getDailyChallenge()
-      : Promise.resolve(undefined);
+    return context.academyClient.getDailyChallenge();
   },
   component: WritePage,
   preloadStaleTime: 0,

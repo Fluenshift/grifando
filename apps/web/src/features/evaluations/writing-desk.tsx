@@ -2,8 +2,10 @@
 // the open notebook, where the Learner circles the Text Kind, pastes the text and asks for its
 // Evaluation; the notebook below shows the last evaluated text. After an Evaluation the strip
 // empties for the next text, and "Revisar este texto" puts the evaluated one back; a failed
-// Evaluation keeps the text in the strip. The copy is Portuguese (docs/adr/0048). Ported from PE
-// apps/web/src/features/evaluations/writing-desk.tsx (5e831bb).
+// Evaluation keeps the text in the strip. "É treino" sends the text to practice writing instead,
+// as free writing at /write did (ADR 0046, decision 3.3; #401): it keeps the practice origin, so
+// Progress leaves it out, and practice offers no Text Kind (TK-09). The copy is Portuguese
+// (docs/adr/0048). Ported from PE apps/web/src/features/evaluations/writing-desk.tsx (5e831bb).
 import { TEXT_KINDS } from "@grifando/contract";
 import type { Evaluation, SetupStatus, TextKind } from "@grifando/contract";
 import { Button } from "@grifando/ui/components/button";
@@ -13,6 +15,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { PenChoice } from "../../components/notebook/pen-choice";
 import { PROFICIENCY_BAND_WORDS } from "../../words";
+import { AcademyRequestError, isKeyRequired } from "../academy/academy-client";
 import { countLabel } from "../progress/series-parts";
 import { MissingAIKeyError } from "../settings/ai-key-store";
 import { EvaluationRequestError } from "./evaluation-client";
@@ -104,6 +107,14 @@ const JUDGE_KEY_REQUIRED =
 
 const RETRY = "Confira a conexão e tente de novo.";
 
+const UNREACHABLE =
+  "Não foi possível falar com o servidor. Confira a conexão e tente de novo.";
+
+// The Judge's Evaluation of a practice text stood, but the Trainer could not fold it
+// (docs/adr/0024); the Learner sends the text again.
+const PRACTICE_NOT_ANALYZED =
+  "O treino não pôde ser analisado agora. Tente de novo.";
+
 // The hosted Judge runs on the visitor's OpenRouter key (docs/adr/0035): the browser holds none,
 // or the server found none in the request.
 const needsJudgeKey = (error: unknown) =>
@@ -116,12 +127,26 @@ const describeEvaluationFailure = (error: unknown) => {
     return JUDGE_KEY_REQUIRED;
   }
   if (error instanceof TypeError) {
-    return "Não foi possível falar com o servidor. Confira a conexão e tente de novo.";
+    return UNREACHABLE;
   }
   if (error instanceof EvaluationRequestError) {
     return evaluationFailureMessages.get(error.code) ?? RETRY;
   }
   return RETRY;
+};
+
+/** A failed practice request, in Portuguese: the Academy's routes answer English messages. */
+const describePracticeFailure = (error: unknown) => {
+  if (isKeyRequired(error)) {
+    return JUDGE_KEY_REQUIRED;
+  }
+  if (error instanceof TypeError) {
+    return UNREACHABLE;
+  }
+  if (error instanceof AcademyRequestError && error.status === 429) {
+    return "Muitos pedidos em pouco tempo. Espere um pouco e tente de novo.";
+  }
+  return "Não foi possível analisar o texto agora. Tente de novo.";
 };
 
 /** What the live region says once the notebook holds a new Evaluation. */
@@ -140,20 +165,78 @@ const NOTICE =
 const NOTICE_LINK =
   "text-ink hover:text-pen font-medium underline underline-offset-4";
 
+/** The strip's notices: provider setup, no English, or a failed Evaluation and its key link. */
+const StripNotices = ({
+  failure,
+  keyPage,
+  providerNeedsConfiguration,
+  status,
+}: {
+  readonly failure: { readonly message: string; readonly needsKey: boolean };
+  // The local server keeps its keys in setup; a hosted visitor's are in settings.
+  readonly keyPage: "/settings" | "/setup";
+  readonly providerNeedsConfiguration: boolean;
+  readonly status: SubmissionStatus;
+}) => (
+  <div className="mt-3 space-y-2 empty:hidden">
+    {providerNeedsConfiguration ? (
+      <div className={NOTICE} role="alert">
+        <p className="font-semibold">Falta configurar o provedor.</p>
+        <Link className={NOTICE_LINK} to="/setup">
+          Abrir configuração
+        </Link>
+      </div>
+    ) : null}
+    {status === "no-english" ? (
+      <div className={NOTICE} id="writing-sample-feedback" role="alert">
+        <p className="font-semibold">
+          Inclua texto em inglês antes de avaliar.
+        </p>
+        <p className="text-ink-3 mt-1 text-xs">
+          Código, comandos, dados estruturados e texto em outra língua,
+          sozinhos, não são avaliados.
+        </p>
+      </div>
+    ) : null}
+    {status === "failure" ? (
+      <div className={NOTICE} id="writing-sample-feedback" role="alert">
+        <p className="font-semibold">
+          A avaliação falhou. Seu texto continua aqui.
+        </p>
+        <p className="text-ink-3 mt-1 text-xs">
+          {failure.message}
+          {failure.needsKey ? (
+            <>
+              {" "}
+              <Link className={NOTICE_LINK} to={keyPage}>
+                Configurar uma chave
+              </Link>
+            </>
+          ) : null}
+        </p>
+      </div>
+    ) : null}
+  </div>
+);
+
 export const WritingDesk = ({
   evaluationClient,
   onEvaluationCreated,
   setupStatus,
 }: WritingDeskProps) => {
-  const deployProfile = useRouteContext({
+  const { academyClient, deployProfile } = useRouteContext({
     from: "__root__",
-    select: (context) => context.deployProfile,
   });
-  const [evaluation, setEvaluation] = useState<Evaluation | null>(null);
+  const [evaluated, setEvaluated] = useState<{
+    readonly evaluation: Evaluation;
+    readonly practice: boolean;
+  } | null>(null);
   const [status, setStatus] = useState<SubmissionStatus>("idle");
   const [failure, setFailure] = useState({ message: "", needsKey: false });
   const [writingSample, setWritingSample] = useState("");
   const [textKind, setTextKind] = useState<TextKind>(getLastTextKind);
+  const [isPractice, setIsPractice] = useState(false);
+  const evaluation = evaluated?.evaluation ?? null;
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const leftPageRef = useRef<HTMLElement>(null);
   const submissionInFlightRef = useRef(false);
@@ -189,13 +272,31 @@ export const WritingDesk = ({
   };
 
   const handleRevise = () => {
-    if (evaluation === null) {
+    if (evaluated === null) {
       return;
     }
-    setWritingSample(evaluation.originalText);
-    setTextKind(evaluation.textKind);
+    setWritingSample(evaluated.evaluation.originalText);
+    setIsPractice(evaluated.practice);
+    // A practice text is stored as other (TK-09); the Learner's own choice waits for the next text.
+    if (!evaluated.practice) {
+      setTextKind(evaluated.evaluation.textKind);
+    }
     setStatus("idle");
     inputRef.current?.focus();
+  };
+
+  // A new Evaluation fills the notebook; the strip empties, and the next text is work again.
+  const showEvaluation = (shown: Evaluation, practice: boolean) => {
+    setEvaluated({ evaluation: shown, practice });
+    setWritingSample("");
+    setIsPractice(false);
+    setStatus("success");
+    onEvaluationCreated();
+  };
+
+  const showFailure = (message: string, needsKey: boolean) => {
+    setFailure({ message, needsKey });
+    setStatus("failure");
   };
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -214,6 +315,16 @@ export const WritingDesk = ({
     setStatus("pending");
 
     try {
+      if (isPractice) {
+        const practiced = await academyClient.writePractice(writingSample);
+        submissionInFlightRef.current = false;
+        if (practiced.status === "failed") {
+          showFailure(PRACTICE_NOT_ANALYZED, false);
+          return;
+        }
+        showEvaluation(practiced.evaluation, true);
+        return;
+      }
       const result = await evaluationClient.evaluateWriting(
         writingSample,
         textKind
@@ -223,17 +334,14 @@ export const WritingDesk = ({
         setStatus("no-english");
         return;
       }
-      setEvaluation(result.evaluation);
-      setWritingSample("");
-      setStatus("success");
-      onEvaluationCreated();
+      showEvaluation(result.evaluation, false);
     } catch (error) {
       submissionInFlightRef.current = false;
-      setFailure({
-        message: describeEvaluationFailure(error),
-        needsKey: needsJudgeKey(error),
-      });
-      setStatus("failure");
+      if (isPractice) {
+        showFailure(describePracticeFailure(error), isKeyRequired(error));
+        return;
+      }
+      showFailure(describeEvaluationFailure(error), needsJudgeKey(error));
     }
   };
 
@@ -260,13 +368,13 @@ export const WritingDesk = ({
             Novo texto
           </h1>
           <PenChoice
-            className="min-[1100px]:flex-nowrap"
-            disabled={isPending}
+            className="disabled:opacity-55 min-[1100px]:flex-nowrap"
+            disabled={isPending || isPractice}
             label="Tipo de texto"
             name="text-kind"
             onChange={handleTextKindChange}
             options={KIND_OPTIONS}
-            value={textKind}
+            value={isPractice ? "other" : textKind}
           />
           <label className="sr-only" htmlFor="writing-sample">
             Texto em inglês
@@ -292,6 +400,25 @@ export const WritingDesk = ({
             spellCheck
             value={writingSample}
           />
+          <div className="flex items-baseline gap-2 text-sm whitespace-nowrap">
+            <input
+              aria-describedby="practice-hint"
+              checked={isPractice}
+              className="accent-pen size-4 translate-y-0.5"
+              disabled={isPending}
+              id="practice"
+              onChange={(event) => {
+                setIsPractice(event.currentTarget.checked);
+              }}
+              type="checkbox"
+            />
+            <label className="text-ink-2 cursor-pointer" htmlFor="practice">
+              É treino
+            </label>
+            <span className="text-ink-3 text-[13px]" id="practice-hint">
+              não entra no Progresso
+            </span>
+          </div>
           <Button
             className="bg-ink text-paper h-auto self-start rounded px-5 py-2.5 text-sm font-semibold hover:bg-black min-[1100px]:self-center"
             disabled={
@@ -313,50 +440,17 @@ export const WritingDesk = ({
         </div>
       </section>
 
-      <div className="mt-3 space-y-2 empty:hidden">
-        {providerNeedsConfiguration ? (
-          <div className={NOTICE} role="alert">
-            <p className="font-semibold">Falta configurar o provedor.</p>
-            <Link className={NOTICE_LINK} to="/setup">
-              Abrir configuração
-            </Link>
-          </div>
-        ) : null}
-        {status === "no-english" ? (
-          <div className={NOTICE} id="writing-sample-feedback" role="alert">
-            <p className="font-semibold">
-              Inclua texto em inglês antes de avaliar.
-            </p>
-            <p className="text-ink-3 mt-1 text-xs">
-              Código, comandos, dados estruturados e texto em outra língua,
-              sozinhos, não são avaliados.
-            </p>
-          </div>
-        ) : null}
-        {status === "failure" ? (
-          <div className={NOTICE} id="writing-sample-feedback" role="alert">
-            <p className="font-semibold">
-              A avaliação falhou. Seu texto continua aqui.
-            </p>
-            <p className="text-ink-3 mt-1 text-xs">
-              {failure.message}
-              {failure.needsKey ? (
-                <>
-                  {" "}
-                  <Link className={NOTICE_LINK} to="/settings">
-                    Configurar uma chave
-                  </Link>
-                </>
-              ) : null}
-            </p>
-          </div>
-        ) : null}
-      </div>
+      <StripNotices
+        failure={failure}
+        keyPage={deployProfile === "local" ? "/setup" : "/settings"}
+        providerNeedsConfiguration={providerNeedsConfiguration}
+        status={status}
+      />
 
       <output aria-live="polite" className="sr-only">
         {isPending ? "Avaliando…" : null}
-        {status === "success" && evaluation !== null
-          ? readyAnnouncement(evaluation)
+        {status === "success" && evaluated !== null
+          ? readyAnnouncement(evaluated.evaluation)
           : null}
       </output>
 
@@ -364,6 +458,7 @@ export const WritingDesk = ({
         className="mt-4"
         evaluation={evaluation}
         idPrefix="desk"
+        practice={evaluated?.practice === true}
         leftPageAction={
           evaluation === null ? null : (
             <button

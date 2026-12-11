@@ -78,7 +78,7 @@ export const PracticeWriting = ({
   nextStep,
   sampleLimits,
 }: {
-  readonly initialPracticePrompt?: InitialPracticePrompt;
+  readonly initialPracticePrompt: InitialPracticePrompt;
   // Shown after a successful Evaluation; receives the Evaluation's id.
   readonly nextStep?: {
     readonly label: string;
@@ -130,16 +130,10 @@ export const PracticeWriting = ({
       <div className="space-y-6">
         <WritingSheet
           disabled={isSubmitting}
-          label={
-            initialPracticePrompt === undefined ? "Your text" : "Your answer"
-          }
+          label="Your answer"
           maxLength={sampleLimits.sampleMaxCharacters}
           onChange={setText}
-          placeholder={
-            initialPracticePrompt === undefined
-              ? "Free writing, a GitHub issue, a PR description, an explanation of something you built today..."
-              : "Write your answer here..."
-          }
+          placeholder="Write your answer here..."
           value={text}
         />
         {view.kind === "editing" && view.keyRequired === true ? (
@@ -170,25 +164,8 @@ export const PracticeWriting = ({
       </div>
 
       <aside className="order-first space-y-4 lg:order-none lg:pt-6">
-        {initialPracticePrompt === undefined ? (
-          <>
-            <h2 className="label-mono text-muted-foreground">
-              What you get back
-            </h2>
-            <p className="prose-serif text-iron text-lg">
-              Your text with each mistake marked, a corrected version that keeps
-              what you meant, and a natural version — one way a fluent speaker
-              might say it.
-            </p>
-          </>
-        ) : (
-          <>
-            <h2 className="label-mono text-muted-foreground">Prompt</h2>
-            <p className="text-heading-sm">
-              {initialPracticePrompt.promptText}
-            </p>
-          </>
-        )}
+        <h2 className="label-mono text-muted-foreground">Prompt</h2>
+        <p className="text-heading-sm">{initialPracticePrompt.promptText}</p>
       </aside>
     </div>
   );
