@@ -103,6 +103,8 @@ interface EvaluationNotebookProps {
   readonly leftPageAction?: ReactNode;
   /** The left page, which a screen focuses when a new Evaluation arrives. */
   readonly leftPageRef?: Ref<HTMLElement>;
+  /** A practice text, whose dateline says Treino: its Text Kind is always other (TK-09). */
+  readonly practice?: boolean;
 }
 
 const EvaluatedSpread = ({
@@ -111,6 +113,7 @@ const EvaluatedSpread = ({
   idPrefix,
   leftPageAction,
   leftPageRef,
+  practice = false,
 }: EvaluationNotebookProps & { readonly evaluation: Evaluation }) => {
   const [activeMarkId, setActiveMarkId] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
@@ -151,7 +154,11 @@ const EvaluatedSpread = ({
           tabIndex={-1}
         >
           <p className="eyebrow">
-            <KindWord kind={evaluation.textKind} />
+            {practice ? (
+              <span>Treino</span>
+            ) : (
+              <KindWord kind={evaluation.textKind} />
+            )}
             {" · "}
             <time dateTime={evaluation.evaluatedAt}>
               {formatWhen(evaluation.evaluatedAt)}
