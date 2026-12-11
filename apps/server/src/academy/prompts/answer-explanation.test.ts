@@ -1,6 +1,25 @@
 import { describe, expect, it } from "vitest";
 
-import { buildAnswerExplanationUserMessage } from "./answer-explanation";
+import {
+  buildAnswerExplanationSystemPrompt,
+  buildAnswerExplanationUserMessage,
+} from "./answer-explanation";
+
+// ADR 0048, decisions 2 and 3: the Trainer explains in Brazilian Portuguese, and English stays
+// where English is the subject.
+describe("buildAnswerExplanationSystemPrompt", () => {
+  it("asks for the explanation in Brazilian Portuguese, quoting English as it is", () => {
+    const prompt = buildAnswerExplanationSystemPrompt();
+
+    expect(prompt).toContain(
+      "Write in Brazilian Portuguese (pt-BR), the learner's language."
+    );
+    expect(prompt).toContain(
+      "Quote English as it is, in English: the learner's words, the correct answer and any English example."
+    );
+    expect(prompt).not.toContain("Write in English.");
+  });
+});
 
 describe("buildAnswerExplanationUserMessage", () => {
   it("includes the learner's answer and the accepted answers for free-text exercises", () => {
