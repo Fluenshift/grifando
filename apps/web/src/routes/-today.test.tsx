@@ -1,9 +1,17 @@
-// Ported from Grifando's characterization of its /today page (74dbb9f,
+// Today (`/today`) takes the Treino home's notebook (docs/adr/0054, #404): today's challenge and
+// its session on the left page, writing and then a review, and the Treino on the right page. Ported
+// from Grifando's characterization of its /today page (74dbb9f,
 // migration/characterization/grifando/files/src/app/pages.characterization.test.ts), which hands
 // TodaySession today's challenge. Under docs/adr/0025 the route test of apps/server checks the
 // challenge and its bias; this screen test checks what the page renders from the challenge it
-// reads.
-import type { DailyChallenge } from "@grifando/contract";
+// reads. Practice writing and the Exercise inside the session move to Caderno grifado with #405
+// and #406.
+import type {
+  AcademyDashboard,
+  DailyChallenge,
+  PracticeWritingResult,
+  SampleLimits,
+} from "@grifando/contract";
 import { RouterProvider, createMemoryHistory } from "@tanstack/react-router";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -13,68 +21,131 @@ import { createInMemoryAcademyClient } from "../features/academy/in-memory-acade
 import { createInMemoryEvaluationClient } from "../features/evaluations/in-memory-evaluation-client";
 import { createAppRouter } from "../router";
 
-const renderToday = (dailyChallenge: DailyChallenge) =>
+const API_CHALLENGE: DailyChallenge = {
+  promptText:
+    "Explain what an API is to someone with no programming background.",
+  promptType: "DAILY_CHALLENGE",
+};
+
+const dashboard: AcademyDashboard = {
+  dailyChallenge: API_CHALLENGE,
+  dueCount: 0,
+  findingTrend: {
+    samples: [],
+    window: {
+      evaluatedEnglishWordCount: 0,
+      evaluationCount: 0,
+      findingCount: 0,
+      findingRate: null,
+    },
+  },
+  progress: {
+    exerciseAccuracy: null,
+    exercisesCompleted: 0,
+    writingSamplesCompleted: 0,
+  },
+  recentPatterns: [],
+  recentWriting: [],
+  recommendation: null,
+  weakAreas: [],
+};
+
+// An Academy client that answers what Today's notebook reads, with an empty Mistake Notebook.
+const academyClientFor = ({
+  dailyChallenge = API_CHALLENGE,
+  generated,
+  practiceWriting,
+  sampleLimits,
+}: {
+  readonly dailyChallenge?: DailyChallenge;
+  readonly generated?: readonly [];
+  readonly practiceWriting?: PracticeWritingResult;
+  readonly sampleLimits?: SampleLimits;
+} = {}) =>
+  createInMemoryAcademyClient({
+    academyDashboard: dashboard,
+    dailyChallenge,
+    exercises: { pending: [], ...(generated ? { generated } : {}) },
+    mistakeNotebook: {
+      breakdown: { allTime: [], last30Days: [] },
+      patterns: [],
+    },
+    ...(practiceWriting ? { practiceWriting } : {}),
+    ...(sampleLimits ? { sampleLimits } : {}),
+  });
+
+const renderToday = (
+  academyClient: ReturnType<typeof createInMemoryAcademyClient>
+) =>
   render(
     <RouterProvider
       router={createAppRouter({
-        academyClient: createInMemoryAcademyClient({ dailyChallenge }),
+        academyClient,
         evaluationClient: createInMemoryEvaluationClient(),
         history: createMemoryHistory({ initialEntries: ["/today"] }),
       })}
     />
   );
 
+const challengePage = () =>
+  screen.findByRole("region", { name: "Desafio de hoje" });
+
 describe("/today", () => {
-  it("hands TodaySession today's challenge, biased toward the visitor's active categories", async () => {
-    const plain = renderToday({
-      promptText:
-        "Explain what an API is to someone with no programming background.",
-      promptType: "DAILY_CHALLENGE",
-    });
-    const page = await screen.findByRole("main");
-    expect(page).toHaveTextContent(
-      "One short piece of writing, then a review mixing today’s mistakes with the ones you’re starting to forget."
-    );
-    expect(within(page).getByRole("heading", { level: 1 })).toHaveTextContent(
-      "Today"
+  it("lays today's challenge and its session on the left page, and the Treino on the right", async () => {
+    const plain = renderToday(academyClientFor());
+    const page = await challengePage();
+
+    expect(
+      within(page).getByRole("heading", { level: 1, name: "Desafio de hoje" })
+    ).toBeInTheDocument();
+    expect(within(page).getByText(API_CHALLENGE.promptText)).toHaveAttribute(
+      "lang",
+      "en"
     );
     const [write, review] = within(
-      within(page).getByRole("list", { name: "Session steps" })
+      within(page).getByRole("list", { name: "Etapas do treino" })
     ).getAllByRole("listitem");
-    expect(write).toHaveTextContent("1 Write");
+    expect(write).toHaveTextContent("1 Escrever");
     expect(write).toHaveAttribute("aria-current", "step");
-    expect(review).toHaveTextContent("2 Review");
+    expect(review).toHaveTextContent("2 Revisar");
     expect(review).not.toHaveAttribute("aria-current");
-    expect(within(page).getByRole("complementary")).toHaveTextContent(
-      "PromptExplain what an API is to someone with no programming background."
-    );
     expect(
       within(page).getByRole("textbox", { name: "Your answer" })
-    ).toHaveAttribute("placeholder", "Write your answer here...");
+    ).toBeInTheDocument();
+    // The page shows the prompt once: the sheet no longer repeats it beside itself.
+    expect(within(page).getAllByText(API_CHALLENGE.promptText)).toHaveLength(1);
+    expect(
+      await screen.findByRole("region", { name: "Exercícios" })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("region", { name: "Para revisar" })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("region", { name: "Outros treinos" })
+    ).toBeInTheDocument();
     plain.unmount();
 
-    renderToday({
-      promptText:
-        "Describe a bug you recently solved and how you found the root cause.",
-      promptType: "DAILY_CHALLENGE",
-    });
-    expect(await screen.findByRole("complementary")).toHaveTextContent(
-      "PromptDescribe a bug you recently solved and how you found the root cause."
+    renderToday(
+      academyClientFor({
+        dailyChallenge: {
+          promptText:
+            "Describe a bug you recently solved and how you found the root cause.",
+          promptType: "DAILY_CHALLENGE",
+        },
+      })
+    );
+    expect(await challengePage()).toHaveTextContent(
+      "Describe a bug you recently solved and how you found the root cause."
     );
   });
 });
 
-// Grifando's TodaySession (74dbb9f): after today's writing, "Continue to review" opens a practice
-// set that starts with the patterns of that writing (docs/adr/0025, decision 5).
+// Grifando's TodaySession (74dbb9f): after today's writing, the review opens a practice set that
+// starts with the patterns of that writing (docs/adr/0025, decision 5).
 describe("/today review", () => {
-  it("continues to a review that opens with the patterns of today's writing", async () => {
-    const client = createInMemoryAcademyClient({
-      dailyChallenge: {
-        promptText:
-          "Explain what an API is to someone with no programming background.",
-        promptType: "DAILY_CHALLENGE",
-      },
-      exercises: { generated: [] },
+  it("goes on to a review that opens with the patterns of today's writing", async () => {
+    const client = academyClientFor({
+      generated: [],
       practiceWriting: {
         evaluation: {
           band: "Natural",
@@ -97,16 +168,8 @@ describe("/today review", () => {
         status: "evaluated",
       },
     });
-    render(
-      <RouterProvider
-        router={createAppRouter({
-          academyClient: client,
-          evaluationClient: createInMemoryEvaluationClient(),
-          history: createMemoryHistory({ initialEntries: ["/today"] }),
-        })}
-      />
-    );
-    const page = await screen.findByRole("main");
+    renderToday(client);
+    const page = await challengePage();
     await userEvent.type(
       within(page).getByRole("textbox", { name: "Your answer" }),
       "An API lets programs talk."
@@ -115,11 +178,11 @@ describe("/today review", () => {
       within(page).getByRole("button", { name: "Get feedback" })
     );
     await userEvent.click(
-      await within(page).findByRole("button", { name: "Continue to review" })
+      await within(page).findByRole("button", { name: "Ir para a revisão" })
     );
 
     const [, review] = within(
-      within(page).getByRole("list", { name: "Session steps" })
+      within(page).getByRole("list", { name: "Etapas do treino" })
     ).getAllByRole("listitem");
     expect(review).toHaveAttribute("aria-current", "step");
     expect(
@@ -134,27 +197,16 @@ describe("/today review", () => {
 // Under docs/adr/0006 the Deploy Profile's caps size today's sheet too (#196).
 describe("/today sheet caps", () => {
   it("stops today's sheet at the Deploy Profile's character cap", async () => {
-    render(
-      <RouterProvider
-        router={createAppRouter({
-          academyClient: createInMemoryAcademyClient({
-            dailyChallenge: {
-              promptText:
-                "Explain what an API is to someone with no programming background.",
-              promptType: "DAILY_CHALLENGE",
-            },
-            sampleLimits: {
-              codeMaxCharacters: null,
-              sampleMaxBytes: 32_768,
-              sampleMaxCharacters: 4000,
-            },
-          }),
-          evaluationClient: createInMemoryEvaluationClient(),
-          history: createMemoryHistory({ initialEntries: ["/today"] }),
-        })}
-      />
+    renderToday(
+      academyClientFor({
+        sampleLimits: {
+          codeMaxCharacters: null,
+          sampleMaxBytes: 32_768,
+          sampleMaxCharacters: 4000,
+        },
+      })
     );
-    const page = await screen.findByRole("main");
+    const page = await challengePage();
 
     expect(
       within(page).getByRole("textbox", { name: "Your answer" })
