@@ -174,6 +174,30 @@ describe("the Writing Desk", () => {
     ).toBeInTheDocument();
   });
 
+  test("dates an Evaluation made today as hoje, as H's notebook does", async () => {
+    const user = userEvent.setup();
+    renderDesk(
+      createInMemoryEvaluationClient({
+        attempts: [
+          {
+            ...scenario,
+            detail: {
+              ...scenario.detail,
+              evaluatedAt: new Date().toISOString(),
+            },
+          },
+        ],
+      })
+    );
+
+    await evaluate(user);
+    await waitUntilReady();
+
+    expect(leftPage().querySelector("time")).toHaveTextContent(
+      /^hoje, \d{2}:\d{2}$/u
+    );
+  });
+
   test("writes the corrections on the right page: the counts, the Score, the notes and the corrected version", async () => {
     const user = userEvent.setup();
     renderDesk();
