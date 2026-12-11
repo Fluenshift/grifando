@@ -1,4 +1,6 @@
-// Ported from Grifando src/server/ai/prompts/exerciseGeneration.ts (74dbb9f).
+// Ported from Grifando src/server/ai/prompts/exerciseGeneration.ts (74dbb9f). Each rule's
+// explanation is Brazilian Portuguese, and the Exercise itself stays English (docs/adr/0048,
+// decisions 2 and 3).
 import type { ExerciseType, MistakeCategory } from "@grifando/contract";
 
 export interface ExerciseTarget {
@@ -28,7 +30,9 @@ Each target has a difficulty from 1 to 5. Match it:
 4 - longer sentence with a second clause or technical vocabulary; subtler distractors.
 5 - nuanced usage (exceptions, register, near-synonyms) in a realistic technical context.
 
-Every exercise needs a short "explanation" of the underlying rule, shown to the learner only after they answer.
+Every exercise needs a short "explanation" of the underlying rule, shown to the learner only after they answer. Write the explanation in Brazilian Portuguese (pt-BR), the learner's language, quoting English words and examples in English.
+
+Write the rest of each exercise in English, since English is what the learner practices: the instruction, the sentences, the options and the acceptable answers. The one exception is a TRANSLATION's sourceText, which is Portuguese.
 
 Return exactly one exercise per target, in the same order as the targets, each matching its requested type.`;
 

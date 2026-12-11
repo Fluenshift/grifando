@@ -1,4 +1,5 @@
-// Ported from Grifando src/server/ai/prompts/answerExplanation.ts (74dbb9f).
+// Ported from Grifando src/server/ai/prompts/answerExplanation.ts (74dbb9f). The explanation is
+// Brazilian Portuguese, and English stays English (docs/adr/0048, decisions 2 and 3).
 import type { GeneratedExercise } from "@grifando/contract";
 
 export interface ExplainAttemptInput {
@@ -14,7 +15,7 @@ Explain, in 2 to 5 short sentences:
 - the rule or usage behind it;
 - if the learner's answer is a valid alternative the answer key did not list, say so plainly instead of inventing a mistake.
 
-Write in English. A short Portuguese contrast is fine when the mistake comes from Portuguese. Do not repeat the whole correct answer back unless it helps. Call the provided tool with only the explanation.`;
+Write in Brazilian Portuguese (pt-BR), the learner's language. Quote English as it is, in English: the learner's words, the correct answer and any English example. Do not repeat the whole correct answer back unless it helps. Call the provided tool with only the explanation.`;
 
 // The option a multiple-choice answer names: its leading decimal integer, read as
 // `Number.parseInt(answer, 10)` reads it.

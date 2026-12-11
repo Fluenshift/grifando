@@ -80,6 +80,29 @@ describe("buildEnrichmentSystemPrompt", () => {
     );
   });
 
+  // ADR 0048, decisions 2 and 3: the Trainer explains in Brazilian Portuguese, and English stays
+  // where English is the subject.
+  it("asks for explanations in Brazilian Portuguese and keeps the practice in English", () => {
+    const prompt = buildEnrichmentSystemPrompt();
+
+    expect(prompt).toContain(
+      "write every explanation in Brazilian Portuguese (pt-BR), the learner's language."
+    );
+    expect(prompt).toContain(
+      '"explanation": a plain-language explanation in Brazilian Portuguese (pt-BR), quoting English words in English.'
+    );
+    expect(prompt).toContain(
+      "Everything else stays in English, since English is what the learner practices: the natural version, every example sentence and every span."
+    );
+    expect(prompt).toContain(
+      '"example": an English example sentence demonstrating the correct pattern.'
+    );
+    expect(prompt).toContain(
+      '"example": an English example sentence demonstrating the natural phrasing.'
+    );
+    expect(prompt).not.toContain("a little Portuguese is fine");
+  });
+
   it("instructs the model not to evaluate code it is given as context", () => {
     expect(buildEnrichmentSystemPrompt()).toContain(
       "never comment on whether the code itself is correct"
