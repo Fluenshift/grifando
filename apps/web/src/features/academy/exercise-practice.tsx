@@ -207,8 +207,13 @@ const PRIMARY = cn(
   "cursor-pointer disabled:cursor-not-allowed disabled:opacity-45"
 );
 
-const TITLE =
-  "font-display text-ink m-0 text-[clamp(28px,2.1vw,40px)] leading-[1.12] font-semibold tracking-[-0.01em]";
+// The worksheet's title: H's size on its own page, and under Today's challenge a size below that
+// page's own title.
+const titleClass = (level: TitleLevel) =>
+  cn(
+    "font-display text-ink m-0 leading-[1.12] font-semibold tracking-[-0.01em]",
+    level === "h1" ? "text-[clamp(28px,2.1vw,40px)]" : "text-[26px]"
+  );
 
 const outcomeWords = (outcome: boolean | undefined) => {
   if (outcome === undefined) {
@@ -283,7 +288,7 @@ const AnsweringSheet = ({
   return (
     <form onSubmit={onSubmit}>
       <SheetTop exercise={exercise} position={position} round={round} />
-      <Title className={cn(TITLE, "mt-5")} id={titleId} lang="en">
+      <Title className={cn(titleClass(Title), "mt-5")} id={titleId} lang="en">
         {exercise.prompt.instruction}
       </Title>
       <AttemptForm
@@ -330,7 +335,7 @@ const GradedSheet = ({
   return (
     <div>
       <SheetTop exercise={exercise} position={position} round={round} />
-      <Title className={cn(TITLE, "mt-5")} id={titleId} lang="en">
+      <Title className={cn(titleClass(Title), "mt-5")} id={titleId} lang="en">
         {exercise.prompt.instruction}
       </Title>
       <GradedAnswer answer={answer} result={result} />
@@ -370,7 +375,7 @@ const IdleSheet = ({
   readonly titleId: string | undefined;
 }) => (
   <div>
-    <Title className={TITLE} id={titleId}>
+    <Title className={titleClass(Title)} id={titleId}>
       {finished === null
         ? "Nenhum exercício para fazer agora"
         : "Rodada concluída"}
@@ -443,7 +448,7 @@ export const ExerciseWorksheet = ({
   if (state.kind === "generating") {
     return (
       <div>
-        <Title className={TITLE} id={titleId}>
+        <Title className={titleClass(Title)} id={titleId}>
           Gerando exercícios
         </Title>
         <BusyStatus className="mt-4" steps={EXERCISE_STEPS} />
@@ -453,7 +458,7 @@ export const ExerciseWorksheet = ({
 
   return (
     <div>
-      <Title className={TITLE} id={titleId}>
+      <Title className={titleClass(Title)} id={titleId}>
         Exercícios
       </Title>
       {state.kind === "loading" ? (
