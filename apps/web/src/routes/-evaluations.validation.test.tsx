@@ -1,5 +1,5 @@
 import { RouterProvider, createMemoryHistory } from "@tanstack/react-router";
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, test, vi } from "vitest";
 
@@ -7,7 +7,7 @@ import { EvaluationRequestError } from "../features/evaluations/evaluation-clien
 import { createInMemoryEvaluationClient } from "../features/evaluations/in-memory-evaluation-client";
 import { createAppRouter } from "../router";
 
-describe("Writing Desk validation", () => {
+describe("the Writing Desk's notices", () => {
   test("a network failure gives connection guidance without showing private causes", async () => {
     const user = userEvent.setup();
     const router = createAppRouter({
@@ -24,13 +24,15 @@ describe("Writing Desk validation", () => {
 
     render(<RouterProvider router={router} />);
 
-    const input = await screen.findByLabelText("Writing Sample");
+    const input = await screen.findByRole("textbox", {
+      name: "Texto em inglês",
+    });
     await user.type(input, "Explain this failure.");
-    await user.click(screen.getByRole("button", { name: "Evaluate writing" }));
+    await user.click(screen.getByRole("button", { name: "Avaliar" }));
 
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent(
-      "Could not reach the server. Check the connection and retry."
+      "Não foi possível falar com o servidor. Confira a conexão e tente de novo."
     );
     expect(alert).not.toHaveTextContent("private-network-cause");
     expect(input).toHaveValue("Explain this failure.");
@@ -56,16 +58,18 @@ describe("Writing Desk validation", () => {
 
     render(<RouterProvider router={router} />);
 
-    const input = await screen.findByLabelText("Writing Sample");
+    const input = await screen.findByRole("textbox", {
+      name: "Texto em inglês",
+    });
     await user.type(input, writingSample);
-    await user.click(screen.getByRole("button", { name: "Evaluate writing" }));
+    await user.click(screen.getByRole("button", { name: "Avaliar" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "The provider took too long. Wait a moment, then retry."
+      "O provedor demorou demais. Espere um pouco e tente de novo."
     );
     expect(input).toHaveValue(writingSample);
     expect(
-      screen.getByRole("button", { name: "Retry evaluation" })
+      screen.getByRole("button", { name: "Tentar de novo" })
     ).toBeEnabled();
   });
 
@@ -73,47 +77,47 @@ describe("Writing Desk validation", () => {
     [
       "provider-unavailable",
       503,
-      "The provider is temporarily unavailable. Wait a moment, then retry.",
+      "O provedor está fora do ar por um momento. Espere um pouco e tente de novo.",
     ],
     [
       "forbidden",
       403,
-      "The server blocked this request. Reopen the app using its local address.",
+      "O servidor bloqueou este pedido. Abra o app pelo endereço local.",
     ],
     [
       "configuration-missing",
       503,
-      "Provider setup is incomplete. Open setup to continue.",
+      "A configuração do provedor está incompleta. Abra a configuração para continuar.",
     ],
     [
       "provider-rate-limited",
       429,
-      "The provider is rate-limiting requests. Wait a moment, then retry.",
+      "O provedor está limitando os pedidos. Espere um pouco e tente de novo.",
     ],
     [
       "provider-credits-exhausted",
       402,
-      "OpenRouter credits or key budget exhausted. Check balance and key limit.",
+      "Acabaram os créditos da OpenRouter ou o limite da chave. Confira o saldo e o limite.",
     ],
     [
       "provider-rejected",
       502,
-      "The provider rejected this request. Check server logs before retrying.",
+      "O provedor recusou este pedido. Confira os logs do servidor antes de tentar de novo.",
     ],
     [
       "invalid-assessment",
       502,
-      "The provider returned an invalid evaluation. Retry once; if it repeats, check server logs.",
+      "O provedor devolveu uma avaliação inválida. Tente mais uma vez; se repetir, confira os logs do servidor.",
     ],
     [
       "persistence-failure",
       500,
-      "The evaluation could not be saved. Check server storage before retrying.",
+      "Não foi possível salvar a avaliação. Confira o armazenamento do servidor antes de tentar de novo.",
     ],
     [
       "provider-output-incomplete",
       502,
-      "The provider stopped before finishing. Retry once; if it repeats, use a shorter sample.",
+      "O provedor parou antes de terminar. Tente mais uma vez; se repetir, use um texto mais curto.",
     ],
   ])(
     "%s failures show actionable feedback while preserving the draft",
@@ -137,17 +141,17 @@ describe("Writing Desk validation", () => {
 
       render(<RouterProvider router={router} />);
 
-      const input = await screen.findByLabelText("Writing Sample");
+      const input = await screen.findByRole("textbox", {
+        name: "Texto em inglês",
+      });
       await user.type(input, writingSample);
-      await user.click(
-        screen.getByRole("button", { name: "Evaluate writing" })
-      );
+      await user.click(screen.getByRole("button", { name: "Avaliar" }));
 
       expect(await screen.findByRole("alert")).toHaveTextContent(message);
       expect(input).toHaveValue(writingSample);
-      expect(input).toHaveAccessibleDescription(/Your text is still here/u);
+      expect(input).toHaveAccessibleDescription(/Seu texto continua aqui/u);
       expect(
-        screen.getByRole("button", { name: "Retry evaluation" })
+        screen.getByRole("button", { name: "Tentar de novo" })
       ).toBeEnabled();
     }
   );
@@ -172,19 +176,16 @@ describe("Writing Desk validation", () => {
     render(<RouterProvider router={router} />);
 
     await user.type(
-      await screen.findByLabelText("Writing Sample"),
+      await screen.findByRole("textbox", { name: "Texto em inglês" }),
       "Check this."
     );
-    expect(
-      screen.getByRole("button", { name: "Evaluate writing" })
-    ).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Avaliar" })).toBeDisabled();
     expect(screen.getByRole("alert")).toHaveTextContent(
-      "Provider setup required"
+      "Falta configurar o provedor."
     );
-    expect(screen.getByRole("link", { name: "Open setup" })).toHaveAttribute(
-      "href",
-      "/setup"
-    );
+    expect(
+      screen.getByRole("link", { name: "Abrir configuração" })
+    ).toHaveAttribute("href", "/setup");
     expect(evaluateWriting).not.toHaveBeenCalled();
   });
 
@@ -200,21 +201,21 @@ describe("Writing Desk validation", () => {
 
     render(<RouterProvider router={router} />);
 
-    const input = await screen.findByLabelText("Writing Sample");
+    const input = await screen.findByRole("textbox", {
+      name: "Texto em inglês",
+    });
     await user.type(input, writingSample);
-    await user.click(screen.getByRole("button", { name: "Evaluate writing" }));
+    await user.click(screen.getByRole("button", { name: "Avaliar" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Add English text before evaluating."
+      "Inclua texto em inglês antes de avaliar."
     );
     expect(input).toHaveValue(writingSample);
     expect(input).toHaveAttribute("aria-invalid", "true");
-    expect(input).toHaveAccessibleDescription(/Add English text/u);
+    expect(input).toHaveAccessibleDescription(/Inclua texto em inglês/u);
+    expect(screen.getByRole("button", { name: "Avaliar" })).toBeEnabled();
     expect(
-      screen.getByRole("button", { name: "Evaluate writing" })
-    ).toBeEnabled();
-    expect(
-      screen.getByRole("heading", { name: "Writing Desk" })
+      screen.getByRole("heading", { level: 1, name: "Novo texto" })
     ).toBeInTheDocument();
   });
 
@@ -248,23 +249,29 @@ describe("Writing Desk validation", () => {
 
     render(<RouterProvider router={router} />);
 
-    const input = await screen.findByLabelText("Writing Sample");
+    const input = await screen.findByRole("textbox", {
+      name: "Texto em inglês",
+    });
     await user.type(input, writingSample);
-    await user.click(screen.getByRole("button", { name: "Evaluate writing" }));
+    await user.click(screen.getByRole("button", { name: "Avaliar" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Evaluation failed. Your text is still here."
+      "A avaliação falhou. Seu texto continua aqui."
     );
     expect(input).toHaveValue(writingSample);
-    expect(input).toHaveAccessibleDescription(/Evaluation failed/u);
+    expect(input).toHaveAccessibleDescription(/A avaliação falhou/u);
     expect(
-      screen.getByRole("button", { name: "Retry evaluation" })
+      screen.getByRole("button", { name: "Tentar de novo" })
     ).toBeEnabled();
 
-    await user.click(screen.getByRole("button", { name: "Retry evaluation" }));
+    await user.click(screen.getByRole("button", { name: "Tentar de novo" }));
+    await waitFor(() => {
+      expect(input).toHaveValue("");
+    });
     expect(
-      await screen.findByRole("button", { name: "Evaluate again" })
-    ).toBeEnabled();
-    expect(input).toHaveValue(writingSample);
+      within(screen.getByRole("region", { name: "Seu texto" })).getByTestId(
+        "marked-text"
+      ).textContent
+    ).toBe(writingSample);
   });
 });

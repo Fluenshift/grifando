@@ -25,9 +25,9 @@ const evaluateFailing = async (error: Error) => {
       })}
     />
   );
-  const input = await screen.findByLabelText("Writing Sample");
+  const input = await screen.findByRole("textbox", { name: "Texto em inglês" });
   await user.type(input, "I depend of this library.");
-  await user.click(screen.getByRole("button", { name: "Evaluate writing" }));
+  await user.click(screen.getByRole("button", { name: "Avaliar" }));
   return { alert: await screen.findByRole("alert"), input };
 };
 
@@ -36,10 +36,10 @@ describe("Writing Desk key", () => {
     const { alert, input } = await evaluateFailing(new MissingAIKeyError());
 
     expect(alert).toHaveTextContent(
-      "Feedback on your writing needs an OpenRouter key."
+      "Para avaliar seu texto, falta uma chave da OpenRouter."
     );
     expect(
-      within(alert).getByRole("link", { name: "Set up a key" })
+      within(alert).getByRole("link", { name: "Configurar uma chave" })
     ).toHaveAttribute("href", "/settings");
     expect(input).toHaveValue("I depend of this library.");
   });
@@ -53,10 +53,10 @@ describe("Writing Desk key", () => {
     );
 
     expect(alert).toHaveTextContent(
-      "Feedback on your writing needs an OpenRouter key."
+      "Para avaliar seu texto, falta uma chave da OpenRouter."
     );
     expect(
-      within(alert).getByRole("link", { name: "Set up a key" })
+      within(alert).getByRole("link", { name: "Configurar uma chave" })
     ).toHaveAttribute("href", "/settings");
   });
 
@@ -69,7 +69,7 @@ describe("Writing Desk key", () => {
     );
 
     expect(alert).toHaveTextContent(
-      "The provider took too long. Wait a moment, then retry."
+      "O provedor demorou demais. Espere um pouco e tente de novo."
     );
     expect(within(alert).queryByRole("link")).not.toBeInTheDocument();
   });
@@ -97,16 +97,16 @@ describe("Writing Desk in the hosted profile", () => {
       />
     );
     await user.type(
-      await screen.findByLabelText("Writing Sample"),
+      await screen.findByRole("textbox", { name: "Texto em inglês" }),
       "I depend of this library."
     );
 
     expect(
-      screen.queryByText("Provider setup required.")
+      screen.queryByText("Falta configurar o provedor.")
     ).not.toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Evaluate writing" }));
+    await user.click(screen.getByRole("button", { name: "Avaliar" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Feedback on your writing needs an OpenRouter key."
+      "Para avaliar seu texto, falta uma chave da OpenRouter."
     );
   });
 });
