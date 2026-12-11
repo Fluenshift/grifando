@@ -417,6 +417,199 @@
   }
 }
 
+/* ---- The Exercise's worksheet (docs/adr/0054, decision 3.5), used by
+   apps/web/src/features/academy ---- */
+@layer components {
+  /* The Exercise's sentence, large on ruled lines, as a worksheet prints it. */
+  .worksheet-sentence {
+    margin: 28px 0 0;
+    font-family: var(--font-family-serif);
+    font-size: clamp(24px, 2.2vw, 38px);
+    line-height: 2.2em;
+    color: var(--ink);
+    overflow-wrap: break-word;
+    background: repeating-linear-gradient(
+      to bottom,
+      transparent 0 calc(2.2em - 1px),
+      var(--ruled-line) calc(2.2em - 1px) 2.2em
+    );
+  }
+
+  /* The blank: a line to write on, the Learner's answer in blue pen. */
+  .worksheet-blank-input {
+    width: 4.2em;
+    padding: 0 0.2em;
+    border: 0;
+    border-bottom: 2px solid var(--ink);
+    border-radius: 0;
+    background: transparent;
+    font:
+      700 1.1em/1.2 var(--font-family-pen),
+      cursive;
+    color: var(--pen-blue);
+    text-align: center;
+  }
+  .worksheet-blank {
+    position: relative;
+    display: inline-block;
+    min-width: 3em;
+    padding: 0 0.2em;
+    border-bottom: 2px solid var(--ink);
+    line-height: 1.2;
+    text-align: center;
+  }
+  .worksheet-student {
+    font:
+      700 1.1em/1 var(--font-family-pen),
+      cursive;
+    color: var(--pen-blue);
+  }
+  s.worksheet-student {
+    text-decoration: line-through;
+    text-decoration-color: var(--pen);
+    text-decoration-thickness: 3px;
+  }
+  /* The right answer in red pen, written just above the struck one. */
+  .worksheet-fix {
+    position: absolute;
+    bottom: 72%;
+    left: 50%;
+    font:
+      700 1.1em/1 var(--font-family-pen),
+      cursive;
+    color: var(--pen);
+    white-space: nowrap;
+    transform: translateX(-10%) rotate(-6deg);
+    pointer-events: none;
+  }
+
+  /* A rewrite or a translation: the Learner writes on the worksheet's ruled lines. */
+  .worksheet-answer {
+    display: block;
+    width: 100%;
+    margin-top: 18px;
+    padding: 0 2px;
+    border: 0;
+    border-bottom: 2px solid var(--ink);
+    border-radius: 0;
+    background: repeating-linear-gradient(
+      to bottom,
+      transparent 0 calc(1.9em - 1px),
+      var(--ruled-line) calc(1.9em - 1px) 1.9em
+    );
+    font:
+      400 clamp(20px, 1.6vw, 26px) / 1.9 var(--font-family-serif),
+      serif;
+    color: var(--pen-blue);
+    resize: vertical;
+  }
+  .worksheet-blank-input:focus-visible,
+  .worksheet-answer:focus-visible {
+    outline: 2.5px solid var(--pen-blue);
+    outline-offset: 3px;
+  }
+  /* A wrong word struck through, the missing one written in pen. */
+  .worksheet-sentence del {
+    color: var(--ink-3);
+    text-decoration: line-through;
+    text-decoration-color: var(--pen);
+    text-decoration-thickness: 2px;
+  }
+  .worksheet-sentence ins {
+    font:
+      700 1.1em/1 var(--font-family-pen),
+      cursive;
+    color: var(--pen);
+    text-decoration: none;
+  }
+
+  /* A multiple choice, its options lettered; the chosen letter circled in pen. */
+  .worksheet-options {
+    display: grid;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .worksheet-option {
+    display: flex;
+    align-items: baseline;
+    gap: 14px;
+    padding: 10px 4px;
+    border-bottom: 1px solid var(--rule);
+    font-family: var(--font-family-serif);
+    font-size: clamp(19px, 1.5vw, 24px);
+    line-height: 1.45;
+    color: var(--ink);
+  }
+  .worksheet-option-letter {
+    position: relative;
+    flex: none;
+    width: 1.3em;
+    font:
+      600 0.75em/1 var(--font-family-sans),
+      sans-serif;
+    text-align: center;
+    color: var(--ink-3);
+  }
+  .worksheet-option:has(input:checked) .worksheet-option-letter,
+  .worksheet-option[data-chosen="true"] .worksheet-option-letter {
+    color: var(--ink);
+  }
+  .worksheet-option:has(input:checked) .worksheet-option-letter::after,
+  .worksheet-option[data-chosen="true"] .worksheet-option-letter::after {
+    content: "";
+    position: absolute;
+    inset: -0.55em -0.35em;
+    border: 2px solid var(--pen);
+    border-radius: 48% 52% 44% 56% / 60% 46% 54% 40%;
+    transform: rotate(-3deg);
+  }
+  .worksheet-option:has(input:focus-visible) {
+    outline: 2.5px solid var(--pen-blue);
+    outline-offset: 3px;
+    border-radius: 3px;
+  }
+  .worksheet-option s {
+    color: var(--ink-3);
+    text-decoration-color: var(--pen);
+    text-decoration-thickness: 2px;
+  }
+
+  /* The feedback after an Attempt, a teacher's note on the worksheet: red for a wrong answer,
+     green for a right one. */
+  .exercise-feedback {
+    padding: 18px 22px 18px 20px;
+    border: 1.5px solid rgb(184 55 10 / 0.35);
+    border-radius: 6px;
+    background: #fdf3ec;
+  }
+  .exercise-feedback[data-correct="true"] {
+    border-color: rgb(47 107 63 / 0.35);
+    background: #f1f6ef;
+  }
+  .exercise-feedback-sentence {
+    margin: 6px 0 0;
+    font:
+      400 17px/1.5 var(--font-family-serif),
+      serif;
+    color: var(--ink-2);
+  }
+  .exercise-feedback-sentence b {
+    padding: 0 0.15em;
+    border-radius: 0.3em;
+    background: color-mix(in srgb, var(--highlighter) 60%, transparent);
+    color: var(--ink);
+  }
+  .exercise-feedback-note {
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px dashed rgb(184 55 10 / 0.35);
+  }
+  .exercise-feedback[data-correct="true"] .exercise-feedback-note {
+    border-top-color: rgb(47 107 63 / 0.35);
+  }
+}
+
 /* ---- Progress on one wide sheet (docs/adr/0054, decision 2.2), used by
    apps/web/src/routes/progress.tsx and apps/web/src/features/progress ---- */
 @layer components {

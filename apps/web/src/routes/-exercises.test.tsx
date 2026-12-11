@@ -241,7 +241,7 @@ describe("/exercises before an Attempt", () => {
     const source = within(worksheet).getByText(
       "“Eu dependo desta biblioteca.”"
     );
-    expect(source.closest("[lang]")).not.toHaveAttribute("lang", "en");
+    expect(source.closest('[lang="en"]')).toBeNull();
     expect(
       within(worksheet).getByRole("textbox", { name: "Sua resposta" })
     ).toHaveAttribute("lang", "en");
@@ -376,11 +376,17 @@ describe("/exercises after an Attempt", () => {
       "aSua resposta: I depend of this library.",
       "bResposta certa: I depend on this library.",
     ]);
+    const feedback = within(page).getByRole("region", {
+      name: "Quase! Veja a resposta certa.",
+    });
+    expect(feedback).toHaveTextContent("I depend on this library.");
+    // This pattern carries no L1 Transfer and came back once.
     expect(
-      within(page).getByRole("region", {
-        name: "Quase! Veja a resposta certa.",
-      })
-    ).toHaveTextContent("I depend on this library.");
+      within(feedback).queryByText("Vem do português")
+    ).not.toBeInTheDocument();
+    expect(
+      within(page).getByRole("region", { name: "O padrão" })
+    ).toHaveTextContent("Preposições · 1 vez nos seus textos");
   });
 
   it("ticks a right answer and closes the round after its last Exercise", async () => {

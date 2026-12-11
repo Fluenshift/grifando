@@ -17,17 +17,18 @@ export const INTERVIEW_STEPS = [
   "Almost there — long answers take up to a minute",
 ];
 
+// The Exercise's steps, in Portuguese with its screen (docs/adr/0048).
 export const EXERCISE_STEPS = [
-  "Looking through your mistakes…",
-  "Picking what to practice…",
-  "Writing the exercises…",
-  "Almost there — this can take up to a minute",
+  "Lendo seus erros…",
+  "Escolhendo o que treinar…",
+  "Escrevendo os exercícios…",
+  "Quase lá: pode levar até um minuto",
 ];
 
 export const EXPLAIN_STEPS = [
-  "Reading your answer…",
-  "Writing the explanation…",
-  "Almost there — this can take a moment",
+  "Lendo sua resposta…",
+  "Escrevendo a explicação…",
+  "Quase lá: pode levar um momento",
 ];
 
 const STEP_SECONDS = 6;

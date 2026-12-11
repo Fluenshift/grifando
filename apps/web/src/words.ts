@@ -3,6 +3,7 @@
 // their labels from here.
 import type {
   ErrorCategory,
+  ExerciseType,
   FindingSeverity,
   MistakeCategory,
   ProficiencyBand,
@@ -59,3 +60,10 @@ export const MISTAKE_CATEGORY_WORDS: Readonly<Record<MistakeCategory, string>> =
     VOCABULARY: "Vocabulário",
     WORD_ORDER: "Ordem das palavras",
   };
+
+export const EXERCISE_TYPE_WORDS: Readonly<Record<ExerciseType, string>> = {
+  FILL_BLANK: "Complete a lacuna",
+  MULTIPLE_CHOICE: "Múltipla escolha",
+  REWRITE: "Reescrita",
+  TRANSLATION: "Tradução",
+};

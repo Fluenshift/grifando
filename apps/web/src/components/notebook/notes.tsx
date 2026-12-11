@@ -16,7 +16,8 @@ const SEVERITY_TAG: Readonly<Record<FindingSeverity, string>> = {
   Moderate: "border-[#efc2a6] bg-[#fdf0e6] text-[#8a2c0a]",
 };
 
-const Tag = ({
+/** A small tag under a note: an Error Category, a Finding Severity, Vem do português. */
+export const Tag = ({
   children,
   className,
 }: {
