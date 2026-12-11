@@ -362,6 +362,25 @@ describe("the Writing Desk", () => {
     expect(findingNote).toHaveAttribute("data-active", "true");
   });
 
+  test("leaving a note puts out only its own light", async () => {
+    const user = userEvent.setup();
+    renderDesk();
+
+    await evaluate(user);
+    await waitUntilReady();
+
+    const [findingMark] = marksOfLeftPage();
+    const [findingNote, suggestionNote] = twoOf(
+      within(notesList()).getAllByRole("listitem")
+    );
+    await user.hover(suggestionNote);
+    await user.tab();
+    expect(findingMark).toHaveFocus();
+    await user.unhover(suggestionNote);
+
+    expect(findingNote).toHaveAttribute("data-active", "true");
+  });
+
   test("copies the corrected version", async () => {
     const user = userEvent.setup();
     renderDesk();
