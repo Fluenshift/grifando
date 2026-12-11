@@ -24,10 +24,18 @@ export const KindWord = ({ kind }: { readonly kind: TextKind }) => (
   </span>
 );
 
-const whenFormatter = new Intl.DateTimeFormat("pt-BR", {
-  dateStyle: "medium",
-  timeStyle: "short",
-});
+const dayFormatter = new Intl.DateTimeFormat("pt-BR", { dateStyle: "medium" });
+const timeFormatter = new Intl.DateTimeFormat("pt-BR", { timeStyle: "short" });
+
+/** When an Evaluation was made, in the browser's time zone: "hoje, 14:32" for today's. */
+const formatWhen = (evaluatedAt: string) => {
+  const when = new Date(evaluatedAt);
+  const day =
+    when.toDateString() === new Date().toDateString()
+      ? "hoje"
+      : dayFormatter.format(when);
+  return `${day}, ${timeFormatter.format(when)}`;
+};
 
 /** The Rubric Version as the interface writes it: "2-provisional" reads "Rubrica 2 (provisória)". */
 const rubricLabel = (version: string) =>
@@ -146,7 +154,7 @@ const EvaluatedSpread = ({
             <KindWord kind={evaluation.textKind} />
             {" · "}
             <time dateTime={evaluation.evaluatedAt}>
-              {whenFormatter.format(new Date(evaluation.evaluatedAt))}
+              {formatWhen(evaluation.evaluatedAt)}
             </time>
           </p>
           <h2 className={PAGE_HEADING} id={leftHeadingId}>
