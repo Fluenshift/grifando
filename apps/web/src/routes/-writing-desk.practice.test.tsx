@@ -181,6 +181,22 @@ describe("practice on the Writing Desk", () => {
     ).toHaveValue("I goed home.");
   });
 
+  test("keeps the Learner's Text Kind when Revisar este texto brings a practice text back", async () => {
+    const user = userEvent.setup();
+    renderDesk();
+
+    await user.click(await screen.findByRole("radio", { name: "Prompt" }));
+    await user.click(await practiceBox());
+    await evaluate(user);
+    await waitUntilReady();
+    await user.click(
+      screen.getByRole("button", { name: "Revisar este texto" })
+    );
+    await user.click(await practiceBox());
+
+    expect(screen.getByRole("radio", { name: "Prompt" })).toBeChecked();
+  });
+
   test.each([
     {
       answer: {
