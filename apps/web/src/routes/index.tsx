@@ -1,4 +1,5 @@
-// Ported from PE apps/web/src/routes/index.tsx (5e831bb).
+// The Writing Desk at the root (docs/adr/0054, #400). Ported from PE apps/web/src/routes/index.tsx
+// (5e831bb).
 import {
   createFileRoute,
   getRouteApi,
@@ -10,19 +11,17 @@ import { WritingDesk } from "../features/evaluations/writing-desk";
 const routeApi = getRouteApi("/");
 
 const WritingDeskPage = () => {
-  const { progressSummary, recentEvaluations, setupStatus } =
-    routeApi.useLoaderData();
+  const { setupStatus } = routeApi.useLoaderData();
   const { evaluationClient } = routeApi.useRouteContext();
   const router = useRouter();
 
   return (
     <WritingDesk
       evaluationClient={evaluationClient}
+      // History and Progress hold the Evaluations now; their next visit reloads them.
       onEvaluationCreated={() => {
         void router.invalidate();
       }}
-      progressSummary={progressSummary}
-      recentEvaluations={recentEvaluations}
       setupStatus={setupStatus}
     />
   );
@@ -30,18 +29,8 @@ const WritingDeskPage = () => {
 
 export const Route = createFileRoute("/")({
   component: WritingDeskPage,
-  loader: async ({ context }) => {
-    const [progressSummary, evaluations, setupStatus] = await Promise.all([
-      context.evaluationClient.getProgressSummary({ period: "30-days" }),
-      context.evaluationClient.listEvaluations(),
-      context.evaluationClient.getSetupStatus(),
-    ]);
-
-    return {
-      progressSummary,
-      recentEvaluations: evaluations.slice(0, 3),
-      setupStatus,
-    };
-  },
+  loader: async ({ context }) => ({
+    setupStatus: await context.evaluationClient.getSetupStatus(),
+  }),
   preloadStaleTime: 0,
 });
