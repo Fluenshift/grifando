@@ -4,6 +4,7 @@
 import type {
   ErrorCategory,
   FindingSeverity,
+  MistakeCategory,
   ProficiencyBand,
   TextKind,
 } from "@grifando/contract";
@@ -40,4 +41,21 @@ export const PROFICIENCY_BAND_WORDS: Readonly<Record<ProficiencyBand, string>> =
     "Needs revision": "Precisa de revisão",
     Natural: "Natural",
     Understandable: "Compreensível",
+  };
+
+export const MISTAKE_CATEGORY_WORDS: Readonly<Record<MistakeCategory, string>> =
+  {
+    ARTICLES: "Artigos",
+    COLLOCATION: "Colocação",
+    COUNTABLE_UNCOUNTABLE: "Contável/incontável",
+    LITERAL_TRANSLATION: "Tradução literal",
+    PREPOSITIONS: "Preposições",
+    PRONOUNS: "Pronomes",
+    PUNCTUATION: "Pontuação",
+    SPELLING: "Ortografia",
+    SUBJECT_VERB_AGREEMENT: "Concordância verbal",
+    UNNATURAL_PHRASING: "Naturalidade",
+    VERB_TENSE: "Tempo verbal",
+    VOCABULARY: "Vocabulário",
+    WORD_ORDER: "Ordem das palavras",
   };
