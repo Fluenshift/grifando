@@ -25,7 +25,7 @@ const renderAt = (url: string, deployProfile: DeployProfile = "local") =>
 
 describe("Academy navigation", () => {
   it("links every Academy screen and marks the current one", async () => {
-    renderAt("/write");
+    renderAt("/technical");
     const navigation = await screen.findByRole("navigation", {
       name: "Academy",
     });
@@ -36,7 +36,6 @@ describe("Academy navigation", () => {
     ).toEqual([
       ["Overview", "/academy"],
       ["Today", "/today"],
-      ["Write", "/write"],
       ["Technical", "/technical"],
       ["Explain code", "/explain-code"],
       ["Interview", "/interview"],
@@ -47,11 +46,11 @@ describe("Academy navigation", () => {
       links
         .filter((link) => link.getAttribute("aria-current") === "page")
         .map((link) => link.textContent)
-    ).toEqual(["Write"]);
+    ).toEqual(["Technical"]);
   });
 
   it("ends with Grifando's Key entry in the hosted profile", async () => {
-    renderAt("/write", "hosted");
+    renderAt("/technical", "hosted");
     const navigation = await screen.findByRole("navigation", {
       name: "Academy",
     });
@@ -63,7 +62,6 @@ describe("Academy navigation", () => {
     ).toEqual([
       ["Overview", "/academy"],
       ["Today", "/today"],
-      ["Write", "/write"],
       ["Technical", "/technical"],
       ["Explain code", "/explain-code"],
       ["Interview", "/interview"],
@@ -86,7 +84,8 @@ describe("Academy navigation", () => {
     await userEvent.click(menu);
 
     expect(menu).toHaveAttribute("aria-expanded", "true");
-    expect(within(navigation).getAllByRole("link")).toHaveLength(16);
+    // The row and the open list: seven links each.
+    expect(within(navigation).getAllByRole("link")).toHaveLength(14);
   });
 
   it("stays off the Evaluation screens", async () => {

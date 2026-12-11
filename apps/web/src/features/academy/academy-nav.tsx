@@ -1,6 +1,7 @@
 // The Academy's own navigation on its screens. Ported from Grifando
 // src/components/layout/NavLinks.tsx (74dbb9f): Overview opens /academy (docs/adr/0025), and Key
-// shows in the hosted profile only, where the browser holds the key (docs/adr/0034).
+// shows in the hosted profile only, where the browser holds the key (docs/adr/0034). Free writing
+// left it for the Writing Desk, which marks a text as practice (ADR 0046, decision 3.3).
 import type { DeployProfile } from "@grifando/contract";
 import { cn } from "@grifando/ui/utils";
 import { Link, useLocation, useRouteContext } from "@tanstack/react-router";
@@ -10,7 +11,6 @@ import { useId, useState } from "react";
 const NAV_LINKS = [
   { label: "Overview", to: "/academy" },
   { label: "Today", to: "/today" },
-  { label: "Write", to: "/write" },
   { label: "Technical", to: "/technical" },
   { label: "Explain code", to: "/explain-code" },
   { label: "Interview", to: "/interview" },
