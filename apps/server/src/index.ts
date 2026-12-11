@@ -18,8 +18,10 @@ import {
   startInterviewFor,
 } from "./academy/academy-requests";
 import { dailyChallenge } from "./academy/daily-challenge";
-import { listPendingExercises } from "./academy/exercise-repository";
-import { submitAttempt } from "./academy/exercise-service";
+import {
+  listPendingWithPatterns,
+  submitAttempt,
+} from "./academy/exercise-service";
 import { endInterview, getSession } from "./academy/interview-service";
 import { mistakeNotebook } from "./academy/mistake-notebook";
 import { TrainerClient } from "./academy/trainer/trainer-client";
@@ -100,7 +102,7 @@ const httpServer = <R>(profile: Effect.Effect<ProfileServer, never, R>) =>
         getProgressSummary,
         limits: config.limits,
         listEvaluations: () => listEvaluations(),
-        listPendingExercises,
+        listPendingExercises: listPendingWithPatterns,
         // The event carries codes, timings and the model, never the Writing Sample.
         logEvaluation: (event) => {
           Effect.runSyncWith(services)(

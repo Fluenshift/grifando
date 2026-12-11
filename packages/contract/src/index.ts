@@ -7,6 +7,7 @@ export {
   DailyChallenge,
   errorCategoryOf,
   EXERCISE_TYPES,
+  ExercisePattern,
   ExerciseType,
   ExerciseTypeSchema,
   GradedAttempt,

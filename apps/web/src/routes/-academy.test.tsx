@@ -110,6 +110,7 @@ const notebook: MistakeNotebook = {
 
 const pending = (id: string): PendingExercise => ({
   id,
+  pattern: null,
   prompt: {
     instruction: "Choose the right preposition.",
     options: ["on", "of"],

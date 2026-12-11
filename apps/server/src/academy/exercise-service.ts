@@ -2,7 +2,7 @@
 // src/server/domain/exercises/exerciseService.ts (74dbb9f): generation needs a Trainer, grading
 // an Attempt is deterministic and does not, and the explanation of an Attempt never changes its
 // grade.
-import type { GeneratedExercise } from "@grifando/contract";
+import type { ExercisePattern, GeneratedExercise } from "@grifando/contract";
 import { evaluateExerciseAnswer } from "@grifando/core/answer-checking";
 import {
   DEFAULT_ABILITY,
@@ -27,7 +27,9 @@ import {
   createExercises,
   findAttempt,
   findExercise,
+  listPendingExercises,
 } from "./exercise-repository";
+import type { Exercise } from "./exercise-repository";
 import {
   findPattern,
   listPatternIdsForEvaluation,
@@ -45,6 +47,51 @@ export interface SubmitAttemptResult {
   readonly explanation: string;
   readonly isCorrect: boolean;
 }
+
+/** An Exercise with the Mistake Pattern it practices, or null once that pattern is gone. */
+export interface ExerciseWithPattern extends Exercise {
+  readonly pattern: ExercisePattern | null;
+}
+
+// Each Exercise with the Mistake Pattern it practices, as the Exercise's notes show it
+// (docs/adr/0054): its example, its Mistake Category, whether an Occurrence of it carries L1
+// Transfer, as the Mistake Notebook reads it, and how many times it came back.
+const withPatterns = Effect.fn("ExerciseService.withPatterns")(function* (
+  exercises: readonly Exercise[]
+) {
+  const patterns = new Map(
+    (yield* listPatterns()).map((pattern) => [pattern.id, pattern])
+  );
+  const l1TransferIds = new Set(
+    (yield* listPatterns({ l1TransferOnly: true })).map((pattern) => pattern.id)
+  );
+  return exercises.map((exercise): ExerciseWithPattern => {
+    const pattern =
+      exercise.sourcePatternId === null
+        ? undefined
+        : patterns.get(exercise.sourcePatternId);
+    return {
+      ...exercise,
+      pattern:
+        pattern === undefined
+          ? null
+          : {
+              category: pattern.category,
+              exampleCorrection: pattern.exampleCorrection,
+              exampleOriginal: pattern.exampleOriginal,
+              l1Transfer: l1TransferIds.has(pattern.id),
+              occurrenceCount: pattern.occurrenceCount,
+            },
+    };
+  });
+});
+
+// The Learner's Exercises without an Attempt, oldest first, each with its Mistake Pattern.
+export const listPendingWithPatterns = Effect.fn(
+  "ExerciseService.listPendingWithPatterns"
+)(function* () {
+  return yield* withPatterns(yield* listPendingExercises());
+});
 
 const DEFAULT_PRACTICE_SET_SIZE = 4;
 
@@ -86,7 +133,7 @@ export const generatePracticeSet = Effect.fn(
 
   const generated = yield* trainer.generateExercises(targets);
 
-  return yield* createExercises(
+  const created = yield* createExercises(
     generated.exercises.flatMap((item, index) => {
       const pattern = selected[index];
       const target = targets[index];
@@ -103,6 +150,7 @@ export const generatePracticeSet = Effect.fn(
           ];
     })
   );
+  return yield* withPatterns(created);
 });
 
 // Grades one answer against its Exercise and moves the pattern's mastery, recall counters and

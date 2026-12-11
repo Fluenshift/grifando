@@ -1,69 +1,23 @@
-// A graded Attempt: the grade, the answer key and, for a wrong answer, "Explain my answer".
-// Ported from Grifando src/components/exercises/ExerciseResult.tsx (74dbb9f).
-import type { GradedAttempt } from "@grifando/contract";
-import { diffWords, findClosestAnswer } from "@grifando/core/answer-diff";
-import { Button } from "@grifando/ui/components/button";
-import {
-  Card,
-  CardContent,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@grifando/ui/components/card";
+// The feedback after an Attempt, a teacher's note on the worksheet (docs/adr/0054, #405): the
+// verdict, the right sentence and the explanation together, with the tags of the Mistake Pattern
+// it practices, and for a wrong answer "Explicar minha resposta". Ported from Grifando
+// src/components/exercises/ExerciseResult.tsx (74dbb9f). The explanation is the Trainer's text,
+// which moves to Portuguese with #372.
+import type { ExercisePattern, GradedAttempt } from "@grifando/contract";
 import { useRouteContext } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
-import { AcademyRequestError, isKeyRequired } from "./academy-client";
+import { Tag } from "../../components/notebook/notes";
+import { PenTick } from "../../components/notebook/pen-tick";
+import { MISTAKE_CATEGORY_WORDS } from "../../words";
+import { isKeyRequired } from "./academy-client";
+import { closestAnswer, splitTemplate } from "./attempt-form";
 import { BusyStatus, ButtonSpinner, EXPLAIN_STEPS } from "./busy-status";
-import { KeyRequiredNotice } from "./key-required-notice";
+import { ExerciseKeyNotice } from "./exercise-key-notice";
+import { trainerFailureMessage } from "./trainer-failure";
 
-const correctAnswerText = (exercise: GradedAttempt["exercise"]): string =>
-  exercise.type === "MULTIPLE_CHOICE"
-    ? (exercise.options[exercise.correctOptionIndex] ?? "")
-    : (exercise.acceptableAnswers[0] ?? "");
-
-// Free-text answers: compare against the acceptable answer closest to what the
-// Learner wrote, word by word, instead of always showing the first one.
-const AnswerDiff = ({
-  acceptableAnswers,
-  learnerAnswer,
-}: {
-  readonly acceptableAnswers: readonly string[];
-  readonly learnerAnswer: string;
-}) => {
-  const expected = findClosestAnswer(learnerAnswer, [...acceptableAnswers]);
-  if (expected === null) {
-    return null;
-  }
-
-  return (
-    <div className="space-y-2">
-      <p className="text-muted-foreground">
-        Closest answer:{" "}
-        <span className="prose-serif text-foreground text-lg">{expected}</span>
-      </p>
-      <p
-        aria-label="Differences between your answer and the closest answer"
-        className="prose-serif text-lg"
-      >
-        {diffWords(learnerAnswer, expected).map((segment, index) => (
-          <span key={`${String(index)}:${segment.kind}`}>
-            {index > 0 ? " " : null}
-            {segment.kind === "removed" ? (
-              <del className="text-destructive decoration-1">
-                {segment.text}
-              </del>
-            ) : null}
-            {segment.kind === "added" ? (
-              <ins className="text-success no-underline">{segment.text}</ins>
-            ) : null}
-            {segment.kind === "same" ? segment.text : null}
-          </span>
-        ))}
-      </p>
-    </div>
-  );
-};
+export const SECONDARY_BUTTON =
+  "border-ink-3/60 text-ink hover:border-ink focus-visible:outline-pen-blue inline-flex cursor-pointer items-center gap-2 rounded border bg-transparent px-4 py-2 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-45";
 
 type ExplanationState =
   | { readonly kind: "idle" }
@@ -73,31 +27,26 @@ type ExplanationState =
   | { readonly kind: "keyRequired" };
 
 const EXPLANATION_ERROR =
-  "We couldn't explain this answer right now. Your grade is unaffected.";
+  "Não deu para explicar esta resposta agora. A correção continua valendo.";
 
-// The explanation as the next view state; a missing key points to setup.
+// The explanation as the next view state; a missing key points to the key's page.
 const explanationState = async (
   request: Promise<string>
 ): Promise<ExplanationState> => {
   try {
     return { kind: "done", text: await request };
   } catch (error) {
-    if (isKeyRequired(error)) {
-      return { kind: "keyRequired" };
-    }
-    // Grifando showed the route's own message when it wrote one.
-    return {
-      kind: "error",
-      message:
-        error instanceof AcademyRequestError
-          ? (error.serverMessage ?? EXPLANATION_ERROR)
-          : EXPLANATION_ERROR,
-    };
+    return isKeyRequired(error)
+      ? { kind: "keyRequired" }
+      : {
+          kind: "error",
+          message: trainerFailureMessage(error, EXPLANATION_ERROR),
+        };
   }
 };
 
-// "Explain my answer": an optional Trainer call on request; the grade above is
-// already final and never changes.
+// "Explicar minha resposta": an optional Trainer call on request; the grade above is already
+// final and never changes.
 const ExplainMyAnswer = ({
   attemptId,
   exerciseId,
@@ -118,85 +67,157 @@ const ExplainMyAnswer = ({
   };
 
   if (state.kind === "done") {
-    return <p className="prose-serif text-iron text-lg">{state.text}</p>;
+    return (
+      <p className="text-ink-2 m-0 mt-3 text-[15.5px] leading-relaxed">
+        {state.text}
+      </p>
+    );
   }
 
   return (
-    <div className="space-y-2">
-      <Button
+    <div className="mt-4 space-y-2">
+      <button
+        className={SECONDARY_BUTTON}
         disabled={state.kind === "loading"}
         onClick={() => {
           void handleExplain();
         }}
-        size="sm"
-        variant="outline"
+        type="button"
       >
         {state.kind === "loading" ? (
           <>
-            <ButtonSpinner /> Explaining…
+            <ButtonSpinner /> Explicando…
           </>
         ) : (
-          "Explain my answer"
+          "Explicar minha resposta"
         )}
-      </Button>
+      </button>
       {state.kind === "loading" ? <BusyStatus steps={EXPLAIN_STEPS} /> : null}
       {state.kind === "error" ? (
-        <p className="text-destructive text-sm">{state.message}</p>
+        <p className="text-pen m-0 text-sm font-semibold" role="alert">
+          {state.message}
+        </p>
       ) : null}
-      {state.kind === "keyRequired" ? <KeyRequiredNotice /> : null}
+      {state.kind === "keyRequired" ? <ExerciseKeyNotice /> : null}
     </div>
   );
 };
 
-export const ExerciseResult = ({
-  exerciseId,
-  hasNext,
-  onNext,
+const Verdict = ({ result }: { readonly result: GradedAttempt }) => {
+  if (result.isCorrect) {
+    return "Certo!";
+  }
+  if (result.exercise.type === "FILL_BLANK") {
+    return (
+      <>
+        Quase! A resposta certa é{" "}
+        <span className="pen text-[1.45em]" lang="en">
+          {result.exercise.acceptableAnswers[0]}
+        </span>
+        .
+      </>
+    );
+  }
+  return "Quase! Veja a resposta certa.";
+};
+
+// The whole sentence, right: the blank filled in, the right option, or the right rewrite or
+// translation, closest to what the Learner wrote.
+const RightSentence = ({
+  answer,
   result,
-  learnerAnswer,
 }: {
-  readonly exerciseId: string;
-  readonly hasNext: boolean;
-  readonly onNext: () => void;
+  readonly answer: string;
   readonly result: GradedAttempt;
-  readonly learnerAnswer: string;
-}) => (
-  <Card className="max-w-2xl">
-    <CardHeader>
-      <CardTitle
-        className={result.isCorrect ? "text-success" : "text-destructive"}
-      >
-        {result.isCorrect ? "Correct" : "Not quite"}
-      </CardTitle>
-    </CardHeader>
-    <CardContent className="space-y-4">
-      {!result.isCorrect &&
-      (result.exercise.type === "REWRITE" ||
-        result.exercise.type === "TRANSLATION") ? (
-        <AnswerDiff
-          acceptableAnswers={result.exercise.acceptableAnswers}
-          learnerAnswer={learnerAnswer}
-        />
-      ) : null}
-      {!result.isCorrect &&
-      (result.exercise.type === "MULTIPLE_CHOICE" ||
-        result.exercise.type === "FILL_BLANK") ? (
-        <p className="text-muted-foreground">
-          Expected:{" "}
-          <span className="prose-serif text-foreground text-lg">
-            {correctAnswerText(result.exercise)}
-          </span>
-        </p>
-      ) : null}
-      <p className="text-iron">{result.explanation}</p>
-      {result.isCorrect ? null : (
-        <ExplainMyAnswer attemptId={result.attemptId} exerciseId={exerciseId} />
-      )}
-    </CardContent>
-    <CardFooter>
-      <Button onClick={onNext}>
-        {hasNext ? "Next exercise" : "Done for now"}
-      </Button>
-    </CardFooter>
-  </Card>
+}) => {
+  const { exercise, isCorrect } = result;
+  const given = answer.trim();
+
+  if (exercise.type === "FILL_BLANK") {
+    const { after, before } = splitTemplate(exercise.template);
+    return (
+      <>
+        {before}{" "}
+        <b className="font-semibold">
+          {isCorrect ? given : exercise.acceptableAnswers[0]}
+        </b>
+        {after === "" ? null : ` ${after}`}
+      </>
+    );
+  }
+  if (exercise.type === "MULTIPLE_CHOICE") {
+    return exercise.options[exercise.correctOptionIndex] ?? null;
+  }
+  return isCorrect ? given : closestAnswer(given, exercise.acceptableAnswers);
+};
+
+const PatternTags = ({ pattern }: { readonly pattern: ExercisePattern }) => (
+  <div className="mt-3 flex flex-wrap gap-1.5">
+    {pattern.l1Transfer ? (
+      <Tag className="text-pen-blue border-[#b9cbe3] bg-[#eef3fa]">
+        Vem do português
+      </Tag>
+    ) : null}
+    <Tag>{MISTAKE_CATEGORY_WORDS[pattern.category]}</Tag>
+  </div>
 );
+
+export const ExerciseResult = ({
+  answer,
+  exerciseId,
+  heading: Heading,
+  pattern,
+  result,
+}: {
+  readonly answer: string;
+  readonly exerciseId: string;
+  /** The level of the verdict's heading, one under the worksheet's title. */
+  readonly heading: "h2" | "h3";
+  readonly pattern: ExercisePattern | null;
+  readonly result: GradedAttempt;
+}) => {
+  const headingId = useId();
+  const headingRef = useRef<HTMLHeadingElement>(null);
+
+  // The verdict takes the focus from Conferir, which the feedback replaces.
+  useEffect(() => {
+    headingRef.current?.focus();
+  }, []);
+
+  return (
+    <section
+      aria-labelledby={headingId}
+      className="exercise-feedback mt-8"
+      data-correct={result.isCorrect ? "true" : "false"}
+    >
+      <div className="flex items-start gap-3">
+        <PenTick className="mt-0.5 size-[30px]" correct={result.isCorrect} />
+        <div className="min-w-0">
+          <Heading
+            className="font-display text-ink m-0 text-[23px] leading-[1.25] font-semibold outline-none"
+            id={headingId}
+            ref={headingRef}
+            tabIndex={-1}
+          >
+            <Verdict result={result} />
+          </Heading>
+          <p className="exercise-feedback-sentence" lang="en">
+            <RightSentence answer={answer} result={result} />
+          </p>
+        </div>
+      </div>
+      <div className="exercise-feedback-note">
+        <p className="text-ink-2 m-0 text-[15.5px] leading-relaxed">
+          {result.explanation}
+        </p>
+        {pattern === null ? null : <PatternTags pattern={pattern} />}
+        {result.isCorrect ? null : (
+          <ExplainMyAnswer
+            attemptId={result.attemptId}
+            exerciseId={exerciseId}
+          />
+        )}
+      </div>
+    </section>
+  );
+};

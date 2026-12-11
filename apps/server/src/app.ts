@@ -24,6 +24,7 @@ import type {
   MistakeNotebook,
   HealthResponse,
   SetupStatus,
+  ExercisePattern,
   GeneratedExercise,
   AIResponseValidationError,
 } from "@grifando/contract";
@@ -280,9 +281,10 @@ export interface StartedInterview {
   readonly turn: NextTurn;
 }
 
-/** What a route needs of an Exercise to show it. */
+/** What a route needs of an Exercise to show it, with the Mistake Pattern it practices. */
 export interface PendingExercise {
   readonly id: string;
+  readonly pattern: ExercisePattern | null;
   readonly promptData: GeneratedExercise;
   readonly type: string;
 }
@@ -537,8 +539,9 @@ const EXPLANATION_FAILED: EdgeFailure = {
 
 // What the browser may see of an Exercise before its Attempt: never the answer or the
 // explanation.
-const publicView = ({ id, promptData, type }: PendingExercise) => ({
+const publicView = ({ id, pattern, promptData, type }: PendingExercise) => ({
   id,
+  pattern,
   prompt: toPublicExercise(promptData),
   type,
 });

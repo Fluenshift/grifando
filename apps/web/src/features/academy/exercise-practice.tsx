@@ -1,102 +1,139 @@
-// A practice set, one Exercise at a time. Ported from Grifando
-// src/components/exercises/ExercisePractice.tsx (74dbb9f). The Academy client replaces Grifando's
-// fetch and aiFetch: a missing key is the hosted browser's MissingAIKeyError or, in the local
-// profile, the server's AI_KEY_REQUIRED answer (docs/adr/0034).
+// The Exercise in Caderno grifado (docs/adr/0054, #405): a round of Exercises on a worksheet, one
+// at a time. Ported from Grifando src/components/exercises/ExercisePractice.tsx (74dbb9f). The
+// Academy client replaces Grifando's fetch and aiFetch: a missing key is the hosted browser's
+// MissingAIKeyError or, in the local profile, the server's AI_KEY_REQUIRED answer (docs/adr/0034).
+// The /exercises page lays the worksheet on the notebook's left page and its notes on the right
+// page; Today's review lays the worksheet alone on its own left page (#404). The interface speaks
+// Portuguese (docs/adr/0048); the Exercise itself stays in English.
 import type { GradedAttempt, PendingExercise } from "@grifando/contract";
-import { Button } from "@grifando/ui/components/button";
-import {
-  Card,
-  CardContent,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@grifando/ui/components/card";
+import { cn } from "@grifando/ui/utils";
 import { useRouteContext } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
+import type { FormEvent } from "react";
 
+import { PenTick } from "../../components/notebook/pen-tick";
+import { EXERCISE_TYPE_WORDS } from "../../words";
 import { AcademyRequestError, isKeyRequired } from "./academy-client";
 import type { AcademyClient } from "./academy-client";
-import { AttemptForm } from "./attempt-form";
-import { BusyStatus, ButtonSpinner, EXERCISE_STEPS } from "./busy-status";
-import { ExerciseResult } from "./exercise-result";
-import { KeyRequiredNotice } from "./key-required-notice";
+import { AttemptForm, GradedAnswer } from "./attempt-form";
+import { BusyStatus, EXERCISE_STEPS } from "./busy-status";
+import { ExerciseKeyNotice } from "./exercise-key-notice";
+import { ExerciseResult, SECONDARY_BUTTON } from "./exercise-result";
+import { trainerFailureMessage } from "./trainer-failure";
+import { BUTTON } from "./treino-notebook";
 
-type State =
+/** A round: the Exercises the Learner works through, and whether each answer so far was right. */
+export interface Round {
+  readonly exercises: readonly PendingExercise[];
+  readonly outcomes: readonly boolean[];
+}
+
+type Failure = { readonly keyRequired: true } | { readonly message: string };
+
+export type PracticeState =
   | { readonly kind: "loading" }
-  | { readonly kind: "empty" }
+  | { readonly failure: Failure; readonly kind: "failed" }
+  // Nothing to practice; `finished` is the round just done, if any.
+  | { readonly finished: Round | null; readonly kind: "idle" }
   | { readonly kind: "generating" }
-  | { readonly kind: "practicing"; readonly queue: readonly PendingExercise[] }
+  | { readonly kind: "answering"; readonly round: Round }
   | {
-      readonly exerciseId: string;
-      readonly kind: "result";
-      readonly queue: readonly PendingExercise[];
+      readonly answer: string;
+      readonly kind: "graded";
       readonly result: GradedAttempt;
-    }
-  | {
-      readonly keyRequired?: boolean;
-      readonly kind: "error";
-      readonly message: string;
+      readonly round: Round;
     };
 
-const GENERIC_ERROR = "Something went wrong. Please try again.";
+const GENERIC_ERROR = "Algo deu errado. Tente de novo.";
 
-// A practice set becomes the next view state; a failure shows the message its route wrote.
-const toQueueState = async (
+// The generation route answers 422 before the Learner's first Mistake Pattern exists.
+const NO_PATTERNS =
+  "Ainda não há padrões de erro. Escreva um texto primeiro para ganhar exercícios feitos dos seus erros.";
+
+const failureOf = (error: unknown): Failure => {
+  if (isKeyRequired(error)) {
+    return { keyRequired: true };
+  }
+  if (error instanceof AcademyRequestError && error.status === 422) {
+    return { message: NO_PATTERNS };
+  }
+  return { message: trainerFailureMessage(error, GENERIC_ERROR) };
+};
+
+// A set of Exercises as the next state: a new round, nothing to practice, or the failure.
+const toRoundState = async (
   request: Promise<readonly PendingExercise[]>
-): Promise<State> => {
+): Promise<PracticeState> => {
   try {
-    const queue = await request;
-    return queue.length > 0 ? { kind: "practicing", queue } : { kind: "empty" };
+    const exercises = await request;
+    return exercises.length > 0
+      ? { kind: "answering", round: { exercises, outcomes: [] } }
+      : { finished: null, kind: "idle" };
   } catch (error) {
-    return {
-      keyRequired: isKeyRequired(error),
-      kind: "error",
-      message:
-        error instanceof AcademyRequestError
-          ? (error.serverMessage ?? GENERIC_ERROR)
-          : GENERIC_ERROR,
-    };
+    return { failure: failureOf(error), kind: "failed" };
   }
 };
 
-// One graded Attempt as the next view state, or the generic failure.
-const toResultState = async (
+// One graded Attempt as the next state, its outcome added to the round, or the failure.
+const toGradedState = async (
   request: Promise<GradedAttempt>,
-  exerciseId: string,
-  queue: readonly PendingExercise[]
-): Promise<State> => {
+  round: Round,
+  answer: string
+): Promise<PracticeState> => {
   try {
-    return { exerciseId, kind: "result", queue, result: await request };
-  } catch {
-    return { kind: "error", message: GENERIC_ERROR };
+    const result = await request;
+    return {
+      answer,
+      kind: "graded",
+      result,
+      round: { ...round, outcomes: [...round.outcomes, result.isCorrect] },
+    };
+  } catch (error) {
+    return {
+      failure: { message: trainerFailureMessage(error, GENERIC_ERROR) },
+      kind: "failed",
+    };
   }
 };
 
 const generate = (client: AcademyClient, afterEvaluationId?: string) =>
-  toQueueState(
+  toRoundState(
     client.generateExercises(
       afterEvaluationId === undefined ? {} : { afterEvaluationId }
     )
   );
 
-// afterEvaluationId: the daily session's review step. Generates a fresh set that mixes that
-// Evaluation's mistakes with due patterns, instead of resuming pending exercises.
-export const ExercisePractice = ({
-  afterEvaluationId,
-}: {
-  readonly afterEvaluationId?: string;
-}) => {
+/** The round on the page: the one in progress, or the one just finished. */
+export const roundOf = (state: PracticeState): Round | null => {
+  if (state.kind === "answering" || state.kind === "graded") {
+    return state.round;
+  }
+  return state.kind === "idle" ? state.finished : null;
+};
+
+/** Where the Exercise on the page sits in its round: the one to answer, or the one just graded. */
+export const positionOf = (state: PracticeState): number | null => {
+  if (state.kind === "answering") {
+    return state.round.outcomes.length;
+  }
+  return state.kind === "graded" ? state.round.outcomes.length - 1 : null;
+};
+
+// afterEvaluationId: Today's review step. It generates a fresh round that mixes that
+// Evaluation's mistakes with due patterns, instead of resuming the pending Exercises.
+export const useExercisePractice = (afterEvaluationId?: string) => {
   const { academyClient } = useRouteContext({ from: "__root__" });
-  const [state, setState] = useState<State>({
+  const [state, setState] = useState<PracticeState>({
     kind: afterEvaluationId === undefined ? "loading" : "generating",
   });
   const [answer, setAnswer] = useState("");
+  const [checking, setChecking] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
     const load = async () => {
       const next = await (afterEvaluationId === undefined
-        ? toQueueState(academyClient.listPendingExercises())
+        ? toRoundState(academyClient.listPendingExercises())
         : generate(academyClient, afterEvaluationId));
       if (!cancelled) {
         setState(next);
@@ -108,9 +145,9 @@ export const ExercisePractice = ({
     };
   }, [academyClient, afterEvaluationId]);
 
-  const loadExercises = async () => {
+  const handleRetry = async () => {
     setState({ kind: "loading" });
-    setState(await toQueueState(academyClient.listPendingExercises()));
+    setState(await toRoundState(academyClient.listPendingExercises()));
   };
 
   const handleGenerate = async () => {
@@ -118,144 +155,346 @@ export const ExercisePractice = ({
     setState(await generate(academyClient, afterEvaluationId));
   };
 
-  const handleSubmit = async () => {
-    if (state.kind !== "practicing" || answer.trim().length === 0) {
+  const handleCheck = async () => {
+    if (state.kind !== "answering" || answer.trim().length === 0 || checking) {
       return;
     }
-    const [current, ...rest] = state.queue;
-    if (current === undefined) {
+    const exercise = state.round.exercises[state.round.outcomes.length];
+    if (exercise === undefined) {
       return;
     }
-    setState(
-      await toResultState(
-        academyClient.submitAttempt(current.id, answer),
-        current.id,
-        rest
-      )
+    setChecking(true);
+    const next = await toGradedState(
+      academyClient.submitAttempt(exercise.id, answer),
+      state.round,
+      answer
     );
+    setChecking(false);
+    setState(next);
   };
 
   const handleNext = () => {
-    if (state.kind !== "result") {
+    if (state.kind !== "graded") {
       return;
     }
+    const { round } = state;
     setAnswer("");
     setState(
-      state.queue.length > 0
-        ? { kind: "practicing", queue: state.queue }
-        : { kind: "empty" }
+      round.outcomes.length < round.exercises.length
+        ? { kind: "answering", round }
+        : { finished: round, kind: "idle" }
     );
   };
 
-  if (state.kind === "loading") {
-    return (
-      <p aria-live="polite" className="text-muted-foreground">
-        Loading exercises...
-      </p>
-    );
-  }
+  return {
+    answer,
+    checking,
+    handleAnswerChange: setAnswer,
+    handleCheck,
+    handleGenerate,
+    handleNext,
+    handleRetry,
+    state,
+  };
+};
 
-  if (state.kind === "error") {
-    return (
-      <Card className="max-w-2xl">
-        <CardContent className="space-y-4">
-          {state.keyRequired === true ? (
-            <KeyRequiredNotice />
-          ) : (
-            <p className="text-destructive" role="alert">
-              {state.message}
-            </p>
-          )}
-          <Button
-            onClick={() => {
-              void loadExercises();
-            }}
-            variant="outline"
-          >
-            Try again
-          </Button>
-        </CardContent>
-      </Card>
-    );
-  }
+export type ExercisePracticeModel = ReturnType<typeof useExercisePractice>;
 
-  if (state.kind === "result") {
-    return (
+type TitleLevel = "h1" | "h2";
+
+const PRIMARY = cn(
+  BUTTON,
+  "cursor-pointer disabled:cursor-not-allowed disabled:opacity-45"
+);
+
+// The worksheet's title: H's size on its own page, and under Today's challenge a size below that
+// page's own title.
+const titleClass = (level: TitleLevel) =>
+  cn(
+    "font-display text-ink m-0 leading-[1.12] font-semibold tracking-[-0.01em]",
+    level === "h1" ? "text-[clamp(28px,2.1vw,40px)]" : "text-[26px]"
+  );
+
+const outcomeWords = (outcome: boolean | undefined) => {
+  if (outcome === undefined) {
+    return "a fazer";
+  }
+  return outcome ? "certo" : "errado";
+};
+
+// The round's boxes beside the dateline: a tick or a cross in each answered one.
+const RoundMarks = ({ round }: { readonly round: Round }) => (
+  <ol
+    aria-label="Exercícios desta rodada"
+    className="m-0 flex list-none flex-wrap gap-1.5 p-0"
+  >
+    {round.exercises.map((exercise, index) => {
+      const outcome = round.outcomes[index];
+      return (
+        <li
+          className="border-ink-3 grid size-6 place-items-center rounded-[3px] border-[1.5px]"
+          key={exercise.id}
+        >
+          <span className="sr-only">{`Exercício ${index + 1}: ${outcomeWords(outcome)}`}</span>
+          {outcome === undefined ? null : <PenTick correct={outcome} />}
+        </li>
+      );
+    })}
+  </ol>
+);
+
+const SheetTop = ({
+  exercise,
+  position,
+  round,
+}: {
+  readonly exercise: PendingExercise;
+  readonly position: number;
+  readonly round: Round;
+}) => (
+  <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2.5">
+    <p className="eyebrow m-0">
+      {`Treino · exercício ${position + 1} de ${round.exercises.length} · ${EXERCISE_TYPE_WORDS[exercise.type]}`}
+    </p>
+    <RoundMarks round={round} />
+  </div>
+);
+
+const FOOT =
+  "border-rule mt-8 flex flex-wrap items-center justify-end gap-4 border-t pt-5";
+
+// The Exercise before an Attempt: its question, and Conferir once there is an answer.
+const AnsweringSheet = ({
+  practice,
+  round,
+  title: Title,
+  titleId,
+}: {
+  readonly practice: ExercisePracticeModel;
+  readonly round: Round;
+  readonly title: TitleLevel;
+  readonly titleId: string | undefined;
+}) => {
+  const position = round.outcomes.length;
+  const exercise = round.exercises[position];
+  if (exercise === undefined) {
+    return null;
+  }
+  const onSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    void practice.handleCheck();
+  };
+
+  return (
+    <form onSubmit={onSubmit}>
+      <SheetTop exercise={exercise} position={position} round={round} />
+      <Title className={cn(titleClass(Title), "mt-5")} id={titleId} lang="en">
+        {exercise.prompt.instruction}
+      </Title>
+      <AttemptForm
+        answer={practice.answer}
+        exercise={exercise.prompt}
+        onAnswerChange={practice.handleAnswerChange}
+      />
+      <div className={FOOT}>
+        <button
+          className={PRIMARY}
+          disabled={practice.answer.trim().length === 0 || practice.checking}
+          type="submit"
+        >
+          Conferir
+        </button>
+      </div>
+    </form>
+  );
+};
+
+// The Exercise after an Attempt: the answer as the teacher marks it, the feedback, and the way on.
+const GradedSheet = ({
+  answer,
+  onNext,
+  result,
+  round,
+  title: Title,
+  titleId,
+}: {
+  readonly answer: string;
+  readonly onNext: () => void;
+  readonly result: GradedAttempt;
+  readonly round: Round;
+  readonly title: TitleLevel;
+  readonly titleId: string | undefined;
+}) => {
+  const position = round.outcomes.length - 1;
+  const exercise = round.exercises[position];
+  if (exercise === undefined) {
+    return null;
+  }
+  const following = round.exercises[position + 1];
+
+  return (
+    <div>
+      <SheetTop exercise={exercise} position={position} round={round} />
+      <Title className={cn(titleClass(Title), "mt-5")} id={titleId} lang="en">
+        {exercise.prompt.instruction}
+      </Title>
+      <GradedAnswer answer={answer} result={result} />
       <ExerciseResult
-        exerciseId={state.exerciseId}
-        hasNext={state.queue.length > 0}
-        onNext={handleNext}
-        result={state.result}
-        learnerAnswer={answer}
+        answer={answer}
+        exerciseId={exercise.id}
+        heading={Title === "h1" ? "h2" : "h3"}
+        pattern={exercise.pattern}
+        result={result}
+      />
+      <div className={FOOT}>
+        {following === undefined ? null : (
+          <span className="text-ink-3 text-[13px]">
+            {`Próximo: ${EXERCISE_TYPE_WORDS[following.type].toLowerCase()}`}
+          </span>
+        )}
+        <button className={PRIMARY} onClick={onNext} type="button">
+          {following === undefined ? "Concluir" : "Continuar"}
+        </button>
+      </div>
+    </div>
+  );
+};
+
+const correctCount = (round: Round) => round.outcomes.filter(Boolean).length;
+
+// Nothing to practice: the round just finished, if any, and a new one on request.
+const IdleSheet = ({
+  finished,
+  onGenerate,
+  title: Title,
+  titleId,
+}: {
+  readonly finished: Round | null;
+  readonly onGenerate: () => void;
+  readonly title: TitleLevel;
+  readonly titleId: string | undefined;
+}) => (
+  <div>
+    <Title className={titleClass(Title)} id={titleId}>
+      {finished === null
+        ? "Nenhum exercício para fazer agora"
+        : "Rodada concluída"}
+    </Title>
+    <p className="text-ink-2 mt-3 max-w-[60ch] text-[15.5px] leading-relaxed">
+      {finished === null
+        ? "Os exercícios saem dos erros dos seus textos. Escreva um texto, ou gere uma rodada com os padrões de erro que você já tem."
+        : `Você acertou ${correctCount(finished)} de ${finished.exercises.length}.`}
+    </p>
+    <div className="mt-6">
+      <button className={PRIMARY} onClick={onGenerate} type="button">
+        {finished === null ? "Gerar exercícios" : "Gerar mais exercícios"}
+      </button>
+    </div>
+  </div>
+);
+
+/**
+ * The worksheet: the Exercise on the page, or what stands in for it. `title` is the level of its
+ * heading, h1 on its own page and h2 under Today's challenge.
+ */
+export const ExerciseWorksheet = ({
+  practice,
+  title: Title,
+  titleId,
+}: {
+  readonly practice: ExercisePracticeModel;
+  readonly title: TitleLevel;
+  readonly titleId?: string;
+}) => {
+  const { state } = practice;
+
+  if (state.kind === "answering") {
+    return (
+      <AnsweringSheet
+        practice={practice}
+        round={state.round}
+        title={Title}
+        titleId={titleId}
       />
     );
   }
 
-  if (state.kind === "empty" || state.kind === "generating") {
-    const isGenerating = state.kind === "generating";
+  if (state.kind === "graded") {
     return (
-      <Card className="max-w-2xl">
-        <CardHeader>
-          <CardTitle>No exercises to practice right now</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <p className="prose-serif text-iron text-lg">
-            Exercises are generated from mistakes found in your writing. Write
-            something first, or generate a practice set from what you already
-            have.
-          </p>
-        </CardContent>
-        <CardFooter>
-          <Button
-            disabled={isGenerating}
-            onClick={() => {
-              void handleGenerate();
-            }}
-          >
-            {isGenerating ? (
-              <>
-                <ButtonSpinner /> Generating…
-              </>
-            ) : (
-              "Generate practice set"
-            )}
-          </Button>
-          {isGenerating ? (
-            <BusyStatus className="ml-4" steps={EXERCISE_STEPS} />
-          ) : null}
-        </CardFooter>
-      </Card>
+      <GradedSheet
+        answer={state.answer}
+        onNext={practice.handleNext}
+        result={state.result}
+        round={state.round}
+        title={Title}
+        titleId={titleId}
+      />
     );
   }
 
-  const [current] = state.queue;
+  if (state.kind === "idle") {
+    return (
+      <IdleSheet
+        finished={state.finished}
+        onGenerate={() => {
+          void practice.handleGenerate();
+        }}
+        title={Title}
+        titleId={titleId}
+      />
+    );
+  }
+
+  if (state.kind === "generating") {
+    return (
+      <div>
+        <Title className={titleClass(Title)} id={titleId}>
+          Gerando exercícios
+        </Title>
+        <BusyStatus className="mt-4" steps={EXERCISE_STEPS} />
+      </div>
+    );
+  }
 
   return (
-    <Card className="max-w-2xl">
-      <CardHeader>
-        <p className="label-mono text-muted-foreground">
-          {state.queue.length} left in this set
+    <div>
+      <Title className={titleClass(Title)} id={titleId}>
+        Exercícios
+      </Title>
+      {state.kind === "loading" ? (
+        <p aria-live="polite" className="text-ink-3 mt-4">
+          Carregando exercícios…
         </p>
-      </CardHeader>
-      <CardContent>
-        {current === undefined ? null : (
-          <AttemptForm
-            answer={answer}
-            exercise={current.prompt}
-            onAnswerChange={setAnswer}
-          />
-        )}
-      </CardContent>
-      <CardFooter>
-        <Button
-          disabled={answer.trim().length === 0}
-          onClick={() => {
-            void handleSubmit();
-          }}
-        >
-          Check answer
-        </Button>
-      </CardFooter>
-    </Card>
+      ) : (
+        <div className="mt-4 space-y-4">
+          {"keyRequired" in state.failure ? (
+            <ExerciseKeyNotice />
+          ) : (
+            <p className="text-pen m-0 text-sm font-semibold" role="alert">
+              {state.failure.message}
+            </p>
+          )}
+          <button
+            className={SECONDARY_BUTTON}
+            onClick={() => {
+              void practice.handleRetry();
+            }}
+            type="button"
+          >
+            Tentar de novo
+          </button>
+        </div>
+      )}
+    </div>
   );
+};
+
+/** Today's review: the worksheet alone, under Today's challenge on its left page. */
+export const ExercisePractice = ({
+  afterEvaluationId,
+}: {
+  readonly afterEvaluationId?: string;
+}) => {
+  const practice = useExercisePractice(afterEvaluationId);
+  return <ExerciseWorksheet practice={practice} title="h2" />;
 };

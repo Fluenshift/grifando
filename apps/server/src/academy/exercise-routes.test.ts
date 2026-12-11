@@ -17,6 +17,7 @@ import {
 } from "@grifando/db";
 import type { DrizzleClient } from "@grifando/db";
 import { TrainerConfig } from "@grifando/env";
+import { eq } from "drizzle-orm";
 import { ConfigProvider, Effect, Layer, ManagedRuntime, Option } from "effect";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -25,8 +26,7 @@ import { persistEvaluation } from "../history/learning-history";
 import { CurrentLearner, LearnerIdentity } from "../learner-identity";
 import { makeTemporaryDatabase } from "../test/database";
 import { explainAttemptFor, generateExercisesFor } from "./academy-requests";
-import { listPendingExercises } from "./exercise-repository";
-import { submitAttempt } from "./exercise-service";
+import { listPendingWithPatterns, submitAttempt } from "./exercise-service";
 import { listPatternIdsForEvaluation } from "./mistake-pattern-repository";
 import type { ExerciseTarget } from "./prompts/exercise-generation";
 import { TrainerClient } from "./trainer/trainer-client";
@@ -114,7 +114,7 @@ const appOf = () =>
       sampleMaxBytes: 32 * 1024,
       sampleMaxCharacters: Option.none(),
     },
-    listPendingExercises,
+    listPendingExercises: listPendingWithPatterns,
     profile: "local",
     runtime,
     serveWeb: false,
@@ -188,6 +188,15 @@ const seedExercise = (learnerId: string, sourcePatternId: string) =>
     return exercise;
   });
 
+// The Mistake Pattern `seedPattern` writes, as an Exercise's notes show it (docs/adr/0054).
+const DEPEND_ON = {
+  category: "PREPOSITIONS",
+  exampleCorrection: "I depend on this library.",
+  exampleOriginal: "I depend of this library.",
+  l1Transfer: false,
+  occurrenceCount: 3,
+};
+
 describe("GET /api/exercises", () => {
   it("lists the visitor's pending exercises by their public view only", async () => {
     const empty = await GET();
@@ -205,6 +214,7 @@ describe("GET /api/exercises", () => {
       exercises: [
         {
           id: expect.any(String),
+          pattern: DEPEND_ON,
           prompt: {
             instruction: "Choose the correct sentence.",
             options: ["I depend of this library.", "I depend on this library."],
@@ -278,6 +288,7 @@ describe("POST /api/exercises", () => {
       exercises: [
         {
           id: expect.any(String),
+          pattern: DEPEND_ON,
           prompt: {
             instruction: "Choose the correct sentence.",
             options: ["I depend of this library.", "I depend on this library."],
@@ -335,7 +346,7 @@ describe("POST /api/exercises", () => {
 });
 
 // A practice Evaluation of the visitor with one Finding, and an Occurrence of `patternId` from it.
-const seedOccurrence = async (patternId: string) => {
+const seedOccurrence = async (patternId: string, l1Transfer = false) => {
   const evaluationId = randomUUID();
   await runtime.runPromise(
     persistEvaluation({
@@ -385,6 +396,7 @@ const seedOccurrence = async (patternId: string) => {
       explanation: "Use the past tense.",
       findingPosition: 0,
       id: randomUUID(),
+      l1Transfer,
       learnerId: "visitor-1",
       originalSpan: "work in",
       patternId,
@@ -394,6 +406,32 @@ const seedOccurrence = async (patternId: string) => {
   );
   return evaluationId;
 };
+
+describe("GET /api/exercises patterns", () => {
+  it("shows L1 Transfer on the pattern when an Occurrence of it carries it", async () => {
+    const pattern = await seedPattern("visitor-1");
+    await seedOccurrence(pattern.id, true);
+    await seedExercise("visitor-1", pattern.id);
+
+    const response = await GET();
+    expect(await response.json()).toMatchObject({
+      exercises: [{ pattern: { ...DEPEND_ON, l1Transfer: true } }],
+    });
+  });
+
+  it("answers a null pattern once the Exercise's pattern is gone", async () => {
+    const pattern = await seedPattern("visitor-1");
+    await seedExercise("visitor-1", pattern.id);
+    await query((client) =>
+      client.delete(mistakePatterns).where(eq(mistakePatterns.id, pattern.id))
+    );
+
+    const response = await GET();
+    expect(await response.json()).toMatchObject({
+      exercises: [{ pattern: null }],
+    });
+  });
+});
 
 // Grifando's daily session (exerciseService.ts, 74dbb9f), which no Grifando test covers: after
 // a piece of writing, the patterns that writing produced open the set.
