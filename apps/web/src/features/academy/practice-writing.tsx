@@ -76,9 +76,12 @@ export const submitState = async (
 export const PracticeWriting = ({
   initialPracticePrompt,
   nextStep,
+  promptShown = false,
   sampleLimits,
 }: {
   readonly initialPracticePrompt: InitialPracticePrompt;
+  // The page already shows the prompt, as Today's notebook does: the sheet stands alone.
+  readonly promptShown?: boolean;
   // Shown after a successful Evaluation; receives the Evaluation's id.
   readonly nextStep?: {
     readonly label: string;
@@ -126,7 +129,13 @@ export const PracticeWriting = ({
   const isSubmitting = view.kind === "submitting";
 
   return (
-    <div className="grid gap-x-16 gap-y-10 lg:grid-cols-[minmax(0,1fr)_340px]">
+    <div
+      className={
+        promptShown
+          ? "grid gap-y-10"
+          : "grid gap-x-16 gap-y-10 lg:grid-cols-[minmax(0,1fr)_340px]"
+      }
+    >
       <div className="space-y-6">
         <WritingSheet
           disabled={isSubmitting}
@@ -163,10 +172,12 @@ export const PracticeWriting = ({
         </div>
       </div>
 
-      <aside className="order-first space-y-4 lg:order-none lg:pt-6">
-        <h2 className="label-mono text-muted-foreground">Prompt</h2>
-        <p className="text-heading-sm">{initialPracticePrompt.promptText}</p>
-      </aside>
+      {promptShown ? null : (
+        <aside className="order-first space-y-4 lg:order-none lg:pt-6">
+          <h2 className="label-mono text-muted-foreground">Prompt</h2>
+          <p className="text-heading-sm">{initialPracticePrompt.promptText}</p>
+        </aside>
+      )}
     </div>
   );
 };

@@ -1,0 +1,266 @@
+// The Treino's notebook (docs/adr/0054, #404), shared by the Treino home and Today: the dateline
+// of today's challenge, and the right page with the Exercises, three Mistake Patterns to review and
+// the other Treino modes. The patterns due for review come first, so Recall still picks them, and
+// the page shows neither Recall nor Mastery Level (ADR 0054). The interface speaks Portuguese
+// (docs/adr/0048).
+import { TECHNICAL_CATEGORIES } from "@grifando/contract";
+import type { DailyChallenge, NotebookPattern } from "@grifando/contract";
+import { Link } from "@tanstack/react-router";
+import type { ReactNode } from "react";
+import { useId } from "react";
+
+import { Page } from "../../components/notebook/spread";
+import { MISTAKE_CATEGORY_WORDS } from "../../words";
+import type { AcademyClient } from "./academy-client";
+
+/** What the right page shows: the Exercises and the Mistake Notebook's patterns. */
+export interface Treino {
+  readonly exercisesDone: number;
+  readonly exercisesReady: number;
+  readonly patterns: readonly NotebookPattern[];
+}
+
+/** Reads what the Treino's notebook shows, with today's challenge from the dashboard. */
+export const loadTreino = async (
+  academyClient: AcademyClient
+): Promise<{
+  readonly dailyChallenge: DailyChallenge;
+  readonly treino: Treino;
+}> => {
+  const [dashboard, notebook, pendingExercises] = await Promise.all([
+    academyClient.getAcademyDashboard(),
+    academyClient.getMistakeNotebook(),
+    academyClient.listPendingExercises(),
+  ]);
+  return {
+    dailyChallenge: dashboard.dailyChallenge,
+    treino: {
+      exercisesDone: dashboard.progress.exercisesCompleted,
+      exercisesReady: pendingExercises.length,
+      patterns: notebook.patterns,
+    },
+  };
+};
+
+const DAY = 24 * 60 * 60 * 1000;
+
+const startOfDay = (date: Date) =>
+  new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
+
+/** When a pattern last came back, in the browser's days: hoje, ontem or há N dias. */
+const lastSeenWords = (lastSeenAt: string) => {
+  const days = Math.round(
+    (startOfDay(new Date()) - startOfDay(new Date(lastSeenAt))) / DAY
+  );
+  if (days <= 0) {
+    return "hoje";
+  }
+  return days === 1 ? "ontem" : `há ${days} dias`;
+};
+
+/** Three patterns to review: those due first, each group in the notebook's order. */
+const toReview = (patterns: readonly NotebookPattern[]) =>
+  [
+    ...patterns.filter((pattern) => pattern.due),
+    ...patterns.filter((pattern) => !pattern.due),
+  ].slice(0, 3);
+
+const datelineFormatter = new Intl.DateTimeFormat("pt-BR", {
+  day: "numeric",
+  month: "long",
+  weekday: "long",
+});
+
+/** The small line above today's challenge: Treino and today's date, in the browser's. */
+const todayDateline = () => `Treino · ${datelineFormatter.format(new Date())}`;
+
+export const TreinoDateline = () => (
+  <p className="eyebrow">{todayDateline()}</p>
+);
+
+export const BUTTON =
+  "bg-ink text-paper hover:bg-black focus-visible:outline-pen-blue inline-flex rounded px-5 py-2.5 text-sm font-semibold no-underline focus-visible:outline-2 focus-visible:outline-offset-2";
+
+const SECTION_LABEL = "eyebrow";
+
+const ExercisesBox = ({
+  exercisesDone,
+  exercisesReady,
+}: Pick<Treino, "exercisesDone" | "exercisesReady">) => {
+  const headingId = useId();
+  const ready =
+    exercisesReady === 1
+      ? "1 pronto, feito dos seus erros."
+      : `${exercisesReady} prontos, feitos dos seus erros.`;
+
+  return (
+    <section
+      aria-labelledby={headingId}
+      className="border-ink-3 flex flex-wrap items-center justify-between gap-4 rounded-md border border-dashed px-5 py-4"
+    >
+      <div>
+        <h2 className="text-heading-sm text-ink" id={headingId}>
+          Exercícios
+        </h2>
+        <p className="text-ink-2 mt-1 text-sm">
+          {exercisesReady === 0
+            ? "Nenhum exercício pronto agora. Eles saem dos erros dos seus textos."
+            : `${ready}${exercisesDone > 0 ? ` Você já fez ${exercisesDone}.` : ""}`}
+        </p>
+      </div>
+      <Link className={BUTTON} to="/exercises">
+        {exercisesReady === 0 ? "Abrir exercícios" : "Continuar"}
+      </Link>
+    </section>
+  );
+};
+
+const PatternToReview = ({
+  pattern,
+}: {
+  readonly pattern: NotebookPattern;
+}) => (
+  <li className="border-rule grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 border-b py-3">
+    <p className="m-0 text-[17px]" lang="en">
+      <s className="text-ink-3 decoration-pen font-serif decoration-[1.5px]">
+        {pattern.exampleOriginal}
+      </s>{" "}
+      <span className="pen text-[1.3em]">{pattern.exampleCorrection}</span>
+    </p>
+    <p className="text-ink-3 col-start-1 m-0 mt-0.5 text-[13px]">
+      {[
+        MISTAKE_CATEGORY_WORDS[pattern.category],
+        pattern.l1Transfer ? "vem do português" : null,
+        `última vez ${lastSeenWords(pattern.lastSeenAt)}`,
+      ]
+        .filter((part) => part !== null)
+        .join(" · ")}
+    </p>
+    <span className="pen col-start-2 row-span-2 row-start-1 text-2xl">
+      {pattern.occurrenceCount}
+      <span aria-hidden="true">×</span>
+      <span className="sr-only">
+        {` ${pattern.occurrenceCount === 1 ? "vez" : "vezes"} nos seus textos`}
+      </span>
+    </span>
+  </li>
+);
+
+const notebookLink = (count: number) => {
+  if (count === 0) {
+    return "Abrir o caderno de erros";
+  }
+  return count === 1
+    ? "Abrir o caderno inteiro, com 1 padrão"
+    : `Abrir o caderno inteiro, com os ${count} padrões`;
+};
+
+const ToReview = ({
+  patterns,
+}: {
+  readonly patterns: readonly NotebookPattern[];
+}) => {
+  const headingId = useId();
+  const picked = toReview(patterns);
+
+  return (
+    <section aria-labelledby={headingId} className="mt-8">
+      <p className={SECTION_LABEL}>Caderno de erros</p>
+      <h2 className="text-heading text-ink mt-1" id={headingId}>
+        Para revisar
+      </h2>
+      <p className="text-ink-3 mt-1 text-sm">
+        Escolhidos dos seus erros para revisar hoje. Fique de olho neles
+        enquanto escreve.
+      </p>
+      {picked.length === 0 ? (
+        <p className="text-ink-2 mt-4 text-sm">
+          Nenhum erro anotado ainda. Avalie um texto para começar o caderno.
+        </p>
+      ) : (
+        <ul className="mt-2 list-none p-0">
+          {picked.map((pattern) => (
+            <PatternToReview key={pattern.id} pattern={pattern} />
+          ))}
+        </ul>
+      )}
+      <Link
+        className="text-pen hover:text-ink mt-4 inline-flex text-sm font-semibold underline underline-offset-4"
+        to="/mistakes"
+      >
+        {notebookLink(patterns.length)}
+        <span aria-hidden="true">&nbsp;→</span>
+      </Link>
+    </section>
+  );
+};
+
+const OTHER_MODES: readonly {
+  readonly detail: ReactNode;
+  readonly name: string;
+  readonly to: "/explain-code" | "/interview" | "/technical";
+}[] = [
+  {
+    detail: "Cole um trecho e explique em inglês",
+    name: "Explicar código",
+    to: "/explain-code",
+  },
+  {
+    detail: (
+      <>
+        {`${TECHNICAL_CATEGORIES.length} áreas, de `}
+        <span lang="en">Backend</span> a <span lang="en">System Design</span>
+      </>
+    ),
+    name: "Temas técnicos",
+    to: "/technical",
+  },
+  {
+    detail: "Perguntas e réplicas, por escrito",
+    name: "Entrevista",
+    to: "/interview",
+  },
+];
+
+const OtherModes = () => {
+  const headingId = useId();
+
+  return (
+    <section aria-labelledby={headingId} className="mt-8">
+      <h2 className={SECTION_LABEL} id={headingId}>
+        Outros treinos
+      </h2>
+      <ul className="mt-2 list-none p-0">
+        {OTHER_MODES.map((mode) => (
+          <li className="flex items-baseline gap-3 py-1.5" key={mode.to}>
+            <Link
+              className="text-ink hover:text-pen font-medium whitespace-nowrap no-underline"
+              to={mode.to}
+            >
+              {mode.name}
+            </Link>
+            <i
+              aria-hidden="true"
+              className="border-ink-3/40 min-w-6 flex-1 border-b border-dotted"
+            />
+            <em className="text-ink-3 text-right text-sm not-italic">
+              {mode.detail}
+            </em>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+};
+
+/** The Treino's right page: the Exercises, the patterns to review and the other modes. */
+export const TreinoRightPage = ({ treino }: { readonly treino: Treino }) => (
+  <Page className="min-w-0" side="right">
+    <ExercisesBox
+      exercisesDone={treino.exercisesDone}
+      exercisesReady={treino.exercisesReady}
+    />
+    <ToReview patterns={treino.patterns} />
+    <OtherModes />
+  </Page>
+);

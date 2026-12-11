@@ -1,51 +1,34 @@
-// Ported from Grifando's characterization of its / page, the dashboard (74dbb9f,
-// migration/characterization/grifando/files/src/app/pages.characterization.test.ts), at /academy
-// under docs/adr/0025. The route test of apps/server checks what the dashboard reads; this screen
-// test checks what the page renders from it. A writing session is a practice-origin Writing
-// Sample (docs/adr/0004), the averaged model scores are gone (docs/adr/0002), and so is every game
-// element (docs/adr/0046).
-import type { AcademyDashboard } from "@grifando/contract";
+// The Treino home (`/academy`) in Caderno grifado (docs/adr/0054, #404): the smaller Academy home
+// of ADR 0046, decision 3.2, in place of the Overview dashboard. The left page holds today's
+// challenge; the right page the Exercises, three Mistake Patterns to review and the other Treino
+// modes. No Mastery Level and no Recall on screen: Recall still picks the patterns, as those due
+// first. The interface speaks Portuguese (docs/adr/0048).
+import type {
+  AcademyDashboard,
+  MistakeNotebook,
+  NotebookPattern,
+  PendingExercise,
+} from "@grifando/contract";
 import { RouterProvider, createMemoryHistory } from "@tanstack/react-router";
 import { render, screen, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
 import { createInMemoryAcademyClient } from "../features/academy/in-memory-academy-client";
 import { createInMemoryEvaluationClient } from "../features/evaluations/in-memory-evaluation-client";
 import { createAppRouter } from "../router";
 
-const renderDashboard = async (academyDashboard: AcademyDashboard) => {
-  const view = render(
-    <RouterProvider
-      router={createAppRouter({
-        academyClient: createInMemoryAcademyClient({ academyDashboard }),
-        evaluationClient: createInMemoryEvaluationClient(),
-        history: createMemoryHistory({ initialEntries: ["/academy"] }),
-      })}
-    />
-  );
-  const page = await screen.findByRole("main");
-  return {
-    page,
-    text: (page.textContent ?? "").replaceAll(/\s+/gu, " "),
-    view,
-  };
-};
+const DAY = 24 * 60 * 60 * 1000;
 
-const empty: AcademyDashboard = {
+const daysAgo = (days: number) =>
+  new Date(Date.now() - days * DAY).toISOString();
+
+const dashboard: AcademyDashboard = {
   dailyChallenge: {
     promptText:
-      "Explain what an API is to someone with no programming background.",
+      "Last night's deploy was rolled back. Tell your team what happened.",
     promptType: "DAILY_CHALLENGE",
   },
-  dueCount: 0,
-  progress: {
-    exerciseAccuracy: null,
-    exercisesCompleted: 0,
-    writingSamplesCompleted: 0,
-  },
-  recentPatterns: [],
-  recentWriting: [],
+  dueCount: 2,
   findingTrend: {
     samples: [],
     window: {
@@ -55,200 +38,298 @@ const empty: AcademyDashboard = {
       findingRate: null,
     },
   },
+  progress: {
+    exerciseAccuracy: null,
+    exercisesCompleted: 3,
+    writingSamplesCompleted: 4,
+  },
+  recentPatterns: [],
+  recentWriting: [],
   recommendation: null,
   weakAreas: [],
 };
 
-describe("/academy", () => {
-  it("feeds the dashboard's progress, weak areas and recent lists", async () => {
-    const before = await renderDashboard(empty);
-    expect(before.text).not.toContain("Practice once today");
-    expect(before.text).toContain("0Writing samples");
-    expect(before.text).toContain("0Exercises done");
-    expect(before.text).toContain("—Exercise accuracy · aiming for about 70%");
-    expect(before.text).toContain(
-      "No weak areas yet — write something to get started."
-    );
-    expect(before.text).toContain("No mistakes recorded yet.");
-    expect(before.text).toContain("No writing samples yet.");
-    expect(before.text).toContain(
-      "Explain what an API is to someone with no programming background."
-    );
-    expect(before.text).toContain(
-      "Write something first — exercises are generated from mistakes found in your own writing."
-    );
-    expect(before.text).not.toContain("Average scores");
-    before.view.unmount();
+const pattern = (
+  id: string,
+  fields: Partial<NotebookPattern>
+): NotebookPattern => ({
+  category: "PREPOSITIONS",
+  due: false,
+  exampleCorrection: `${id} right`,
+  exampleOriginal: `${id} wrong`,
+  fading: false,
+  id,
+  l1Transfer: false,
+  lastSeenAt: daysAgo(0),
+  masteryLevel: "ACTIVE",
+  occurrenceCount: 1,
+  ...fields,
+});
 
-    const after = await renderDashboard({
-      dailyChallenge: {
-        promptText:
-          "Describe a bug you recently solved and how you found the root cause.",
-        promptType: "DAILY_CHALLENGE",
-      },
-      dueCount: 1,
-      progress: {
-        exerciseAccuracy: { correct: 2, total: 3 },
-        exercisesCompleted: 3,
-        writingSamplesCompleted: 4,
-      },
-      recentPatterns: [
-        {
-          exampleCorrection: "depend-on correction",
-          exampleOriginal: "depend-on original",
-          id: "depend-on",
-        },
-      ],
-      recentWriting: [0, 1, 2].map((days) => ({
-        evaluatedAt: `2026-03-0${5 - days}T10:00:00.000Z`,
-        id: `written-${days}`,
-        originalText: `Text written ${days} days ago.`,
-      })),
-      recommendation: {
-        category: "PREPOSITIONS",
-        exampleCorrection: "depend-on correction",
-        exampleOriginal: "depend-on original",
-        occurrenceCount: 3,
-      },
-      findingTrend: empty.findingTrend,
-      weakAreas: [{ category: "PREPOSITIONS", count: 4, percentage: 100 }],
-    });
-    expect(after.text).not.toContain("longest 4");
-    expect(after.text).not.toContain("Today counts already.");
-    expect(after.text).toContain("4Writing samples");
-    expect(after.text).toContain("3Exercises done");
-    expect(after.text).toContain(
-      "67%Accuracy over your last 3 · aiming for about 70%"
-    );
-    expect(after.text).toContain("Prepositions100% of mistakes");
-    expect(after.text).toContain(
-      "depend-on original → corrected todepend-on correction"
+// The notebook's order: the most frequent first. Two patterns are due for review.
+const notebook: MistakeNotebook = {
+  breakdown: { allTime: [], last30Days: [] },
+  patterns: [
+    pattern("fix", {
+      category: "SUBJECT_VERB_AGREEMENT",
+      exampleCorrection: "This PR fixes",
+      exampleOriginal: "This PR fix",
+      masteryLevel: "IMPROVING",
+      occurrenceCount: 9,
+    }),
+    pattern("depend", {
+      due: true,
+      exampleCorrection: "depend on",
+      exampleOriginal: "depend of",
+      l1Transfer: true,
+      occurrenceCount: 6,
+    }),
+    pattern("sense", {
+      category: "PRONOUNS",
+      due: true,
+      exampleCorrection: "if it makes sense",
+      exampleOriginal: "if make sense",
+      fading: true,
+      lastSeenAt: daysAgo(6),
+      masteryLevel: "MASTERED",
+      occurrenceCount: 4,
+    }),
+    pattern("cover", {
+      exampleCorrection: "to cover",
+      exampleOriginal: "for to cover",
+      occurrenceCount: 2,
+    }),
+    pattern("information", {
+      category: "COUNTABLE_UNCOUNTABLE",
+      exampleCorrection: "information",
+      exampleOriginal: "an information",
+      lastSeenAt: daysAgo(1),
+    }),
+  ],
+};
+
+const pending = (id: string): PendingExercise => ({
+  id,
+  prompt: {
+    instruction: "Choose the right preposition.",
+    options: ["on", "of"],
+    type: "MULTIPLE_CHOICE",
+  },
+  type: "MULTIPLE_CHOICE",
+});
+
+const renderHome = ({
+  academyDashboard = dashboard,
+  mistakeNotebook = notebook,
+  pendingExercises = [pending("one"), pending("two")],
+}: {
+  readonly academyDashboard?: AcademyDashboard;
+  readonly mistakeNotebook?: MistakeNotebook;
+  readonly pendingExercises?: readonly PendingExercise[];
+} = {}) =>
+  render(
+    <RouterProvider
+      router={createAppRouter({
+        academyClient: createInMemoryAcademyClient({
+          academyDashboard,
+          exercises: { pending: pendingExercises },
+          mistakeNotebook,
+        }),
+        evaluationClient: createInMemoryEvaluationClient(),
+        history: createMemoryHistory({ initialEntries: ["/academy"] }),
+      })}
+    />
+  );
+
+const region = (name: string) => screen.findByRole("region", { name });
+
+const textOf = (element: Element) =>
+  (element.textContent ?? "").replaceAll(/\s+/gu, " ").trim();
+
+// The text of each part of a list item, in order: a count's number shows once, and its
+// words are for screen readers.
+const partsOf = (item: Element) =>
+  [...item.children]
+    .map((child) => textOf(child))
+    .filter((part) => part !== "");
+
+describe("the Treino home", () => {
+  it("opens on today's challenge, with Começar a escrever", async () => {
+    renderHome();
+    const challenge = await region("Desafio de hoje");
+
+    expect(
+      within(challenge).getByRole("heading", {
+        level: 1,
+        name: "Desafio de hoje",
+      })
+    ).toBeInTheDocument();
+    expect(within(challenge).getByText(/^Treino · /u)).toBeInTheDocument();
+    expect(
+      within(challenge).getByText(
+        "Last night's deploy was rolled back. Tell your team what happened."
+      )
+    ).toHaveAttribute("lang", "en");
+    expect(
+      within(challenge).getByRole("link", { name: "Começar a escrever" })
+    ).toHaveAttribute("href", "/today");
+  });
+
+  it("offers the ready Exercises, and says how many the Learner did", async () => {
+    renderHome();
+    const exercises = await region("Exercícios");
+
+    expect(exercises).toHaveTextContent(
+      "2 prontos, feitos dos seus erros. Você já fez 3."
     );
     expect(
-      within(after.page)
-        .getAllByText(/^Text written \d days ago\.$/u)
-        .map((excerpt) => excerpt.textContent)
-    ).toEqual([
-      "Text written 0 days ago.",
-      "Text written 1 days ago.",
-      "Text written 2 days ago.",
-    ]);
-    expect(after.text).toContain(
-      "1 pattern is due for review — you're likely to be forgetting it."
+      within(exercises).getByRole("link", { name: "Continuar" })
+    ).toHaveAttribute("href", "/exercises");
+  });
+
+  it("says when no Exercise is ready", async () => {
+    renderHome({ pendingExercises: [] });
+    const exercises = await region("Exercícios");
+
+    expect(exercises).toHaveTextContent(
+      "Nenhum exercício pronto agora. Eles saem dos erros dos seus textos."
     );
-    expect(after.text).toContain("You've mixed up Prepositions 3 times.");
-    expect(after.text).toContain(
-      "Describe a bug you recently solved and how you found the root cause."
+    expect(
+      within(exercises).getByRole("link", { name: "Abrir exercícios" })
+    ).toHaveAttribute("href", "/exercises");
+  });
+
+  it("picks three Mistake Patterns to review, those due first, each corrected in pen with how many times it came back", async () => {
+    renderHome();
+    const review = await region("Para revisar");
+
+    expect(
+      within(review)
+        .getAllByRole("listitem")
+        .map((item) => partsOf(item))
+    ).toStrictEqual([
+      [
+        "depend of depend on",
+        "Preposições · vem do português · última vez hoje",
+        "6× vezes nos seus textos",
+      ],
+      [
+        "if make sense if it makes sense",
+        "Pronomes · última vez há 6 dias",
+        "4× vezes nos seus textos",
+      ],
+      [
+        "This PR fix This PR fixes",
+        "Concordância verbal · última vez hoje",
+        "9× vezes nos seus textos",
+      ],
+    ]);
+    expect(within(review).getByText("depend of").tagName).toBe("S");
+    expect(
+      within(review).getByText("depend on").closest("[lang]")
+    ).toHaveAttribute("lang", "en");
+    expect(
+      within(review).getByRole("link", {
+        name: "Abrir o caderno inteiro, com os 5 padrões",
+      })
+    ).toHaveAttribute("href", "/mistakes");
+  });
+
+  it("writes yesterday as ontem", async () => {
+    renderHome({
+      mistakeNotebook: {
+        ...notebook,
+        patterns: [
+          pattern("information", {
+            category: "COUNTABLE_UNCOUNTABLE",
+            exampleCorrection: "information",
+            exampleOriginal: "an information",
+            lastSeenAt: daysAgo(1),
+          }),
+        ],
+      },
+    });
+    const review = await region("Para revisar");
+
+    expect(review).toHaveTextContent("Contável/incontável · última vez ontem");
+    expect(within(review).getByRole("listitem")).toHaveTextContent(
+      "1× vez nos seus textos"
+    );
+    expect(
+      within(review).getByRole("link", {
+        name: "Abrir o caderno inteiro, com 1 padrão",
+      })
+    ).toHaveAttribute("href", "/mistakes");
+  });
+
+  it("shows no Mastery Level and no Recall", async () => {
+    renderHome();
+    const review = await region("Para revisar");
+
+    expect(review).not.toHaveTextContent(
+      /Domínio|Ativo|Melhorando|Dominado|Fixação|enfraquecendo/u
     );
   });
 
-  it("joins the primary navigation", async () => {
-    const { page } = await renderDashboard(empty);
+  it("says so while the Mistake Notebook is empty", async () => {
+    renderHome({
+      mistakeNotebook: { ...notebook, patterns: [] },
+      pendingExercises: [],
+    });
+    const review = await region("Para revisar");
+
+    expect(review).toHaveTextContent(
+      "Nenhum erro anotado ainda. Avalie um texto para começar o caderno."
+    );
+    expect(within(review).queryByRole("listitem")).not.toBeInTheDocument();
     expect(
-      within(page).getByRole("link", { name: "Go to exercises" })
-    ).toHaveAttribute("href", "/exercises");
+      within(review).getByRole("link", { name: "Abrir o caderno de erros" })
+    ).toHaveAttribute("href", "/mistakes");
+  });
+
+  it("lists the other Treino modes", async () => {
+    renderHome();
+    const others = await region("Outros treinos");
+
+    expect(
+      within(others)
+        .getAllByRole("listitem")
+        .map((item) => partsOf(item))
+    ).toStrictEqual([
+      ["Explicar código", "Cole um trecho e explique em inglês"],
+      ["Temas técnicos", "14 áreas, de Backend a System Design"],
+      ["Entrevista", "Perguntas e réplicas, por escrito"],
+    ]);
+    expect(
+      within(others)
+        .getAllByRole("link")
+        .map((link) => link.getAttribute("href"))
+    ).toStrictEqual(["/explain-code", "/technical", "/interview"]);
+  });
+
+  it("lays the challenge on the left page, before the right page", async () => {
+    renderHome();
+    const challenge = await region("Desafio de hoje");
+
+    expect(challenge.compareDocumentPosition(await region("Exercícios"))).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING
+    );
+    expect(screen.queryByRole("navigation", { name: "Academy" })).toBeNull();
+  });
+
+  it("joins the primary navigation, where Treino is the current page", async () => {
+    renderHome();
+    await region("Desafio de hoje");
     const navigation = screen.getByRole("navigation", {
       name: "Navegação principal",
     });
+
     expect(
       within(navigation).getByRole("link", { name: "Treino" })
-    ).toHaveAttribute("href", "/academy");
-  });
-
-  it("names the product in the header, linked to the Writing Desk", async () => {
-    await renderDashboard(empty);
+    ).toHaveAttribute("aria-current", "page");
     expect(screen.getByRole("link", { name: "Grifando" })).toHaveAttribute(
       "href",
       "/"
     );
-  });
-});
-
-// Grifando's LiveSpecimen (74dbb9f), ported from source under docs/adr/0025, decision 5.
-describe("/academy specimen", () => {
-  it("shows a proofed example and swaps its scenario", async () => {
-    const { page } = await renderDashboard(empty);
-    const scenarios = within(page).getByRole("group", {
-      name: "Example scenario",
-    });
-    const standup = within(scenarios).getByRole("button", {
-      name: "Standup update",
-    });
-    expect(standup).toHaveAttribute("aria-pressed", "true");
-    expect(page).toHaveTextContent(
-      "Example of a proofed paragraph: Yesterday I fixed the bug on the login page"
-    );
-    expect(page).toHaveTextContent(
-      '"will to work" should be "will work". After "will" the verb comes bare, with no "to".'
-    );
-
-    await userEvent.click(
-      within(scenarios).getByRole("button", { name: "Code review comment" })
-    );
-
-    expect(standup).toHaveAttribute("aria-pressed", "false");
-    expect(page).toHaveTextContent(
-      '"too much things" should be "too many things".'
-    );
-  });
-});
-
-// docs/adr/0027: the Finding Rate of the last practice samples, in the place of Grifando's
-// averaged scores, as values and counts with no direction.
-describe("/academy finding trend", () => {
-  it("waits for the first practice sample", async () => {
-    const { text } = await renderDashboard(empty);
-    expect(text).toContain(
-      "Your finding rate will show up after your first practice writing."
-    );
-  });
-
-  it("shows the rate of the recent practice samples and of each one, with counts", async () => {
-    const { page } = await renderDashboard({
-      ...empty,
-      findingTrend: {
-        samples: [
-          {
-            evaluatedAt: "2026-03-03T10:00:00.000Z",
-            evaluatedEnglishWordCount: 20,
-            findingCount: 2,
-            findingRate: 10,
-          },
-          {
-            evaluatedAt: "2026-03-04T10:00:00.000Z",
-            evaluatedEnglishWordCount: 40,
-            findingCount: 1,
-            findingRate: 2.5,
-          },
-        ],
-        window: {
-          evaluatedEnglishWordCount: 60,
-          evaluationCount: 2,
-          findingCount: 3,
-          findingRate: 5,
-        },
-      },
-    });
-    const trend = within(page).getByRole("region", {
-      name: "Finding rate",
-    });
-    expect(trend).toHaveTextContent(
-      "5 per 100 words over your last 2 practice samples"
-    );
-    expect(trend).toHaveTextContent("2 practice samples");
-    expect(trend).toHaveTextContent("60 English words");
-    expect(trend).toHaveTextContent("3 findings");
-    const samples = within(
-      within(trend).getByRole("list", { name: "Each practice sample" })
-    ).getAllByRole("listitem");
-    expect(samples.map((sample) => sample.textContent)).toEqual([
-      expect.stringContaining(
-        "10 per 100 words (2 findings in 20 English words)"
-      ),
-      expect.stringContaining(
-        "2.5 per 100 words (1 finding in 40 English words)"
-      ),
-    ]);
-    expect(trend).not.toHaveTextContent(/improv|better|worse/iu);
   });
 });
