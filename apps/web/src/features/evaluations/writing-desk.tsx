@@ -368,7 +368,7 @@ export const WritingDesk = ({
             Novo texto
           </h1>
           <PenChoice
-            className="min-[1100px]:flex-nowrap"
+            className="disabled:opacity-55 min-[1100px]:flex-nowrap"
             disabled={isPending || isPractice}
             label="Tipo de texto"
             name="text-kind"
