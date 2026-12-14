@@ -62,6 +62,7 @@ describe("Protected Technical Content", () => {
 
   it("protects file names, flags, domains, emails, assignments, packages, hashes and directories inside prose", () => {
     const tokens = [
+      "local.db",
       "local.db.bak",
       "run.jsonl",
       "out.tar.xz",
