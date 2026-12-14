@@ -251,6 +251,21 @@ describe("the command", () => {
     expect(await readdir(queueDirectory)).toHaveLength(1);
   });
 
+  // A queue it cannot write, such as a path that is a file, must not block the prompt either.
+  it("exits 0 as a hook even when it cannot keep the prompt", async () => {
+    const home = await temporaryDirectory();
+    const notADirectory = path.join(home, "queue");
+    await writeFile(notADirectory, "a file, not a directory");
+
+    const result = await run(
+      ["codex", "--url", await closedAddress(), "--queue", notADirectory],
+      home,
+      hookEvent("Why does the build fail on CI?")
+    );
+
+    expect(result).toStrictEqual({ code: 0, stdout: "" });
+  });
+
   it("exits 0 as a hook even for an agent it does not know", async () => {
     const home = await temporaryDirectory();
 
@@ -259,7 +274,7 @@ describe("the command", () => {
     ).toStrictEqual({ code: 0, stdout: "" });
   });
 
-  it("installs itself into Claude Code's settings, keeping a backup, and uninstalls", async () => {
+  it("installs itself into Claude Code's settings, keeping the first backup, and uninstalls", async () => {
     const home = await temporaryDirectory();
     const settingsPath = path.join(home, ".claude", "settings.json");
     await mkdir(path.dirname(settingsPath), { recursive: true });
@@ -274,6 +289,7 @@ describe("the command", () => {
     await writeFile(settingsPath, `${JSON.stringify(before, null, 2)}\n`);
 
     const installed = await run(["install", "claude-code"], home);
+    await run(["install", "claude-code"], home);
     const withHook = JSON.parse(
       await readFile(settingsPath, "utf-8")
     ) as unknown;
