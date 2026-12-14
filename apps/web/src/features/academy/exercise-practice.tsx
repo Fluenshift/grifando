@@ -15,11 +15,11 @@ import { PenTick } from "../../components/notebook/pen-tick";
 import { EXERCISE_TYPE_WORDS } from "../../words";
 import { AcademyRequestError, isKeyRequired } from "./academy-client";
 import type { AcademyClient } from "./academy-client";
+import { academyFailureMessage } from "./academy-failure";
 import { AttemptForm, GradedAnswer } from "./attempt-form";
 import { BusyStatus, EXERCISE_STEPS } from "./busy-status";
 import { ExerciseKeyNotice } from "./exercise-key-notice";
 import { ExerciseResult, SECONDARY_BUTTON } from "./exercise-result";
-import { trainerFailureMessage } from "./trainer-failure";
 import { BUTTON } from "./treino-notebook";
 
 /** A round: the Exercises the Learner works through, and whether each answer so far was right. */
@@ -57,7 +57,7 @@ const failureOf = (error: unknown): Failure => {
   if (error instanceof AcademyRequestError && error.status === 422) {
     return { message: NO_PATTERNS };
   }
-  return { message: trainerFailureMessage(error, GENERIC_ERROR) };
+  return { message: academyFailureMessage(error, GENERIC_ERROR) };
 };
 
 // A set of Exercises as the next state: a new round, nothing to practice, or the failure.
@@ -90,7 +90,7 @@ const toGradedState = async (
     };
   } catch (error) {
     return {
-      failure: { message: trainerFailureMessage(error, GENERIC_ERROR) },
+      failure: { message: academyFailureMessage(error, GENERIC_ERROR) },
       kind: "failed",
     };
   }

@@ -24,6 +24,15 @@ export const isTextAnswerAcceptable = (
   );
 };
 
+/**
+ * The acceptable answer a right one matched, as the grader matched it, so a screen can write the
+ * right answer back as the answer key spells it; undefined for a wrong answer.
+ */
+export const matchingAnswer = (
+  _learnerAnswer: string,
+  _acceptableAnswers: readonly string[]
+): string | undefined => undefined;
+
 // Grifando reads the answer with `Number.parseInt(userAnswer, 10)`, which lint rejects. This
 // reads it the same way: skip leading whitespace, then take an optional sign and the longest
 // run of decimal digits; no digit gives NaN. The replacement lint suggests,

@@ -1,6 +1,7 @@
-// The Portuguese words for a failed Trainer request (docs/adr/0048). The server writes its
-// messages in English (apps/server/src/academy/trainer/credentials.ts), so a screen in Portuguese
-// reads the failure's status and code instead, and keeps its own words for anything else.
+// The Portuguese words for a failed Academy request (docs/adr/0048). The server writes its
+// messages in English (apps/server/src/academy/trainer/credentials.ts and the hosted session
+// gate), so a screen in Portuguese reads the failure's status and code instead, and keeps its own
+// words for anything else.
 import { AcademyRequestError } from "./academy-client";
 
 // What each failure of the Trainer's key asks of the Learner, by its code.
@@ -27,8 +28,8 @@ const KEY_FAILURES = new Map([
 const RATE_LIMITED =
   "Muitos pedidos em pouco tempo. Espere um pouco e tente de novo.";
 
-/** What a screen in Portuguese says for a failed Trainer request, or its own `fallback`. */
-export const trainerFailureMessage = (
+/** What a screen in Portuguese says for a failed Academy request, or its own `fallback`. */
+export const academyFailureMessage = (
   error: unknown,
   fallback: string
 ): string => {

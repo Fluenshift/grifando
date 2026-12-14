@@ -5,6 +5,7 @@ import {
   evaluateExerciseAnswer,
   isMultipleChoiceCorrect,
   isTextAnswerAcceptable,
+  matchingAnswer,
 } from "./answer-checking";
 
 const multipleChoice = (correctOptionIndex: number): GeneratedExercise => ({
@@ -154,5 +155,15 @@ describe("isTextAnswerAcceptable guards", () => {
   it("trims before it strips trailing punctuation", () => {
     expect(isTextAnswerAcceptable("depend on .", ["depend on"])).toBe(false);
     expect(isTextAnswerAcceptable("depend on .", ["depend on ."])).toBe(true);
+  });
+});
+
+describe("matchingAnswer", () => {
+  it("names the acceptable answer a right one matched, as the answer key spells it", () => {
+    expect(matchingAnswer("  ON. ", ["upon", "on"])).toBe("on");
+  });
+
+  it("names none for a wrong answer", () => {
+    expect(matchingAnswer("of", ["upon", "on"])).toBeUndefined();
   });
 });

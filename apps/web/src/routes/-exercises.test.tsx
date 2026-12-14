@@ -191,13 +191,11 @@ describe("/exercises before an Attempt", () => {
 
     const notes = within(page).getByRole("region", { name: "Nos seus textos" });
     const pattern = within(notes).getByRole("region", { name: "O padrão" });
-    expect(within(pattern).getByText("depend of").tagName).toBe("S");
-    expect(
-      within(pattern).getByText("depend on").closest("[lang]")
-    ).toHaveAttribute("lang", "en");
     expect(pattern).toHaveTextContent(
       "Preposições · vem do português · 6 vezes nos seus textos"
     );
+    // AR-09: the pattern's example is usually the Exercise's answer.
+    expect(pattern).not.toHaveTextContent("depend");
     const round = within(
       within(notes).getByRole("region", { name: "Nesta rodada" })
     ).getAllByRole("listitem");
@@ -293,6 +291,137 @@ describe("/exercises after an Attempt", () => {
     ).getAllByRole("listitem");
     expect(answered).toHaveTextContent("1Complete a lacuna: errado");
     expect(answered).toHaveAttribute("aria-current", "step");
+    const pattern = within(notes).getByRole("region", { name: "O padrão" });
+    expect(within(pattern).getByText("depend of").tagName).toBe("S");
+    expect(
+      within(pattern).getByText("depend on").closest("[lang]")
+    ).toHaveAttribute("lang", "en");
+    expect(pattern).toHaveTextContent(
+      "Erro: depend of Correção: depend on Preposições · vem do português · 6 vezes nos seus textos"
+    );
+  });
+
+  it("keeps the template's own spacing around the blank", async () => {
+    const template = "Which version does the build depend ______?";
+    const { page } = await renderExercises({
+      graded: {
+        blank: {
+          ...gradedBlank,
+          exercise: { ...gradedBlank.exercise, template },
+        } as GradedAttempt,
+      },
+      pending: [
+        {
+          ...fillBlank,
+          prompt: {
+            instruction: BLANK_INSTRUCTION,
+            template,
+            type: "FILL_BLANK",
+          },
+        },
+      ],
+    });
+    await userEvent.type(
+      await within(page).findByRole("textbox", { name: "Sua resposta" }),
+      "of"
+    );
+    await userEvent.click(
+      within(page).getByRole("button", { name: "Conferir" })
+    );
+
+    const feedback = await within(page).findByRole("region", {
+      name: "Quase! A resposta certa é on.",
+    });
+    expect(feedback).toHaveTextContent(
+      "Which version does the build depend on?"
+    );
+    expect(within(page).getByText("of").closest("p")).toHaveTextContent(
+      "Which version does the build depend Sua resposta: of Resposta certa: on?"
+    );
+  });
+
+  it("writes a right answer back as the answer key spells it", async () => {
+    const { page } = await renderExercises({
+      graded: { blank: { ...gradedBlank, isCorrect: true } },
+      pending: [fillBlank],
+    });
+    const answer = await within(page).findByRole("textbox", {
+      name: "Sua resposta",
+    });
+    // A phone's keyboard capitalizes the first letter of a field unless told otherwise.
+    expect(answer).toHaveAttribute("autocapitalize", "none");
+    await userEvent.type(answer, "On.");
+    await userEvent.click(
+      within(page).getByRole("button", { name: "Conferir" })
+    );
+
+    expect(
+      await within(page).findByRole("region", { name: "Certo!" })
+    ).toHaveTextContent(
+      "The release depends on the database migration finishing first."
+    );
+  });
+
+  it("speaks the Portuguese labels of an English sentence in Portuguese", async () => {
+    const { page } = await renderExercises({
+      graded: { blank: gradedBlank },
+      pending: [fillBlank],
+    });
+    const answer = await within(page).findByRole("textbox", {
+      name: "Sua resposta",
+    });
+    expect(
+      document.querySelector(
+        `[id="${answer.getAttribute("aria-labelledby") ?? ""}"]`
+      )
+    ).toHaveAttribute("lang", "pt-BR");
+    await userEvent.type(answer, "of");
+    await userEvent.click(
+      within(page).getByRole("button", { name: "Conferir" })
+    );
+
+    await within(page).findByRole("region", {
+      name: "Quase! A resposta certa é on.",
+    });
+    expect(within(page).getByText("Sua resposta:")).toHaveAttribute(
+      "lang",
+      "pt-BR"
+    );
+    expect(within(page).getByText("Resposta certa:")).toHaveAttribute(
+      "lang",
+      "pt-BR"
+    );
+  });
+
+  it("keeps the Exercise and its answer when checking it fails", async () => {
+    const { client, page } = await renderExercises({
+      graded: {},
+      pending: [fillBlank],
+    });
+    await userEvent.type(
+      await within(page).findByRole("textbox", { name: "Sua resposta" }),
+      "of"
+    );
+    await userEvent.click(
+      within(page).getByRole("button", { name: "Conferir" })
+    );
+
+    expect(await within(page).findByRole("alert")).toHaveTextContent(
+      "Algo deu errado. Tente de novo."
+    );
+    const worksheet = within(page).getByRole("region", {
+      name: BLANK_INSTRUCTION,
+    });
+    expect(
+      within(worksheet).getByRole("textbox", { name: "Sua resposta" })
+    ).toHaveValue("of");
+    await userEvent.click(
+      within(worksheet).getByRole("button", { name: "Conferir" })
+    );
+    expect(client.attemptRequests).toEqual([
+      { answer: "of", exerciseId: "blank" },
+      { answer: "of", exerciseId: "blank" },
+    ]);
   });
 
   it("goes on to the next Exercise of the round", async () => {
@@ -349,6 +478,38 @@ describe("/exercises after an Attempt", () => {
     expect(
       [...page.querySelectorAll("ins")].map((part) => part.textContent)
     ).toEqual(["depend"]);
+  });
+
+  it("strikes the whole rewrite when only its punctuation is wrong", async () => {
+    const { page } = await renderExercises({
+      graded: {
+        rewrite: {
+          ...gradedRewrite,
+          exercise: {
+            ...gradedRewrite.exercise,
+            acceptableAnswers: ["However, I think we should wait."],
+          },
+        } as GradedAttempt,
+      },
+      pending: [rewrite],
+    });
+    await userEvent.type(
+      await within(page).findByRole("textbox", { name: "Sua resposta" }),
+      "However I think we should wait."
+    );
+    await userEvent.click(
+      within(page).getByRole("button", { name: "Conferir" })
+    );
+
+    await within(page).findByRole("region", {
+      name: "Quase! Veja a resposta certa.",
+    });
+    expect(
+      [...page.querySelectorAll("del")].map((part) => part.textContent)
+    ).toEqual(["However I think we should wait."]);
+    expect(
+      [...page.querySelectorAll("ins")].map((part) => part.textContent)
+    ).toEqual(["However, I think we should wait."]);
   });
 
   it("strikes a wrong choice through and shows the right one", async () => {
