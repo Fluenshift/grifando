@@ -110,7 +110,8 @@ describe("/mistakes", () => {
     expect(dependOn).toHaveTextContent(
       "Preposições · vem do português · última vez hoje"
     );
-    expect(dependOn).toHaveTextContent("2 vezes nos seus textos");
+    // The count reads "2×", and "2 vezes nos seus textos" to a screen reader.
+    expect(dependOn).toHaveTextContent(/2×\s*vezes nos seus textos/u);
     expect(itemsOf(within(rightPage()).getByRole("list"))).toStrictEqual([
       "Preposições66,7%",
       "Artigos33,3%",
