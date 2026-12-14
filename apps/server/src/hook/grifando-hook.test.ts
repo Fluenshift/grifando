@@ -80,16 +80,14 @@ const grifandoAnswering = async (status: number, delay = 0) => {
         : ""
     );
   });
-  return { received, url: await promise };
+  return { received, server, url: await promise };
 };
 
 // An address where nothing listens: a server started, then closed.
 const closedAddress = async () => {
-  const { url } = await grifandoAnswering(200);
-  const server = servers.pop();
-  if (server !== undefined) {
-    await closed(server);
-  }
+  const { server, url } = await grifandoAnswering(200);
+  servers.splice(servers.indexOf(server), 1);
+  await closed(server);
   return url;
 };
 
@@ -114,16 +112,10 @@ const hookEvent = (prompt: string) =>
   });
 
 // Runs the command as an agent or the Learner would, with `home` as the home directory.
-const run = async (
-  argv: readonly string[],
-  home: string,
-  env: Readonly<Record<string, string | undefined>>,
-  stdin = ""
-) => {
+const run = async (argv: readonly string[], home: string, stdin = "") => {
   const stdout = collector();
   const code = await main({
     argv,
-    env,
     home,
     nodePath: "/usr/bin/node",
     scriptPath: "/opt/grifando/apps/server/dist/grifando-hook.mjs",
@@ -236,9 +228,8 @@ describe("the command", () => {
     const grifando = await grifandoAnswering(200);
 
     const result = await run(
-      ["claude-code"],
+      ["claude-code", "--url", grifando.url],
       home,
-      { GRIFANDO_URL: grifando.url },
       hookEvent("Why does the build fail on CI?")
     );
 
@@ -251,12 +242,8 @@ describe("the command", () => {
     const queueDirectory = path.join(home, "queue");
 
     const result = await run(
-      ["codex"],
+      ["codex", "--url", await closedAddress(), "--queue", queueDirectory],
       home,
-      {
-        GRIFANDO_QUEUE_DIR: queueDirectory,
-        GRIFANDO_URL: await closedAddress(),
-      },
       hookEvent("Why does the build fail on CI?")
     );
 
@@ -264,25 +251,11 @@ describe("the command", () => {
     expect(await readdir(queueDirectory)).toHaveLength(1);
   });
 
-  it("takes --url over GRIFANDO_URL", async () => {
-    const home = await temporaryDirectory();
-    const grifando = await grifandoAnswering(200);
-
-    await run(
-      ["claude-code", "--url", grifando.url],
-      home,
-      { GRIFANDO_URL: await closedAddress() },
-      hookEvent("Why does the build fail on CI?")
-    );
-
-    expect(grifando.received).toHaveLength(1);
-  });
-
   it("exits 0 as a hook even for an agent it does not know", async () => {
     const home = await temporaryDirectory();
 
     expect(
-      await run(["cursor"], home, {}, hookEvent("Why does the build fail?"))
+      await run(["cursor"], home, hookEvent("Why does the build fail?"))
     ).toStrictEqual({ code: 0, stdout: "" });
   });
 
@@ -300,14 +273,14 @@ describe("the command", () => {
     };
     await writeFile(settingsPath, `${JSON.stringify(before, null, 2)}\n`);
 
-    const installed = await run(["install", "claude-code"], home, {});
+    const installed = await run(["install", "claude-code"], home);
     const withHook = JSON.parse(
       await readFile(settingsPath, "utf-8")
     ) as unknown;
     const backup = JSON.parse(
       await readFile(`${settingsPath}.before-grifando`, "utf-8")
     ) as unknown;
-    const uninstalled = await run(["uninstall", "claude-code"], home, {});
+    const uninstalled = await run(["uninstall", "claude-code"], home);
     const after = JSON.parse(await readFile(settingsPath, "utf-8")) as unknown;
 
     expect(installed.code).toBe(0);
@@ -337,7 +310,7 @@ describe("the command", () => {
   it("installs into Codex's hooks.json, with the URL it was given", async () => {
     const home = await temporaryDirectory();
 
-    await run(["install", "codex", "--url", "http://127.0.0.1:3005"], home, {});
+    await run(["install", "codex", "--url", "http://127.0.0.1:3005"], home);
     const hooks = JSON.parse(
       await readFile(path.join(home, ".codex", "hooks.json"), "utf-8")
     ) as unknown;
@@ -363,7 +336,7 @@ describe("the command", () => {
   it("refuses to install for an agent it does not know", async () => {
     const home = await temporaryDirectory();
 
-    const result = await run(["install", "cursor"], home, {});
+    const result = await run(["install", "cursor"], home);
 
     expect(result.code).toBe(1);
   });
