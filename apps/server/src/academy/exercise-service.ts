@@ -2,7 +2,12 @@
 // src/server/domain/exercises/exerciseService.ts (74dbb9f): generation needs a Trainer, grading
 // an Attempt is deterministic and does not, and the explanation of an Attempt never changes its
 // grade.
-import type { ExercisePattern, GeneratedExercise } from "@grifando/contract";
+import type {
+  ExercisePattern,
+  GeneratedExercise,
+  OccurrenceSentence,
+  PatternOccurrence,
+} from "@grifando/contract";
 import { evaluateExerciseAnswer } from "@grifando/core/answer-checking";
 import {
   DEFAULT_ABILITY,
@@ -15,6 +20,7 @@ import {
   selectPatternsForPractice,
   selectReviewSet,
 } from "@grifando/core/selection";
+import { sentenceAround, sentenceAroundBytes } from "@grifando/core/sentence";
 import { Effect } from "effect";
 
 import {
@@ -37,6 +43,14 @@ import {
   recordAttempt,
 } from "./mistake-pattern-repository";
 import type { MistakePattern } from "./mistake-pattern-repository";
+import {
+  findWritingSamples,
+  listOccurrencesOfPatterns,
+} from "./occurrence-repository";
+import type {
+  PatternOccurrenceRow,
+  WritingSampleSpans,
+} from "./occurrence-repository";
 import type { TrainerMethods } from "./trainer/trainer-model";
 
 export type { Exercise } from "./exercise-repository";
@@ -54,12 +68,88 @@ export interface ExerciseWithPattern extends Exercise {
   readonly pattern: ExercisePattern | null;
 }
 
+// How many of a pattern's newest Occurrences the Exercise's notes show: the one they quote, and
+// three more under Onde ele apareceu, as H lays them out (#424).
+const OCCURRENCES_SHOWN = 4;
+
+/** Where a pattern appeared in the Learner's texts. */
+interface PatternTexts {
+  readonly occurrences: readonly PatternOccurrence[];
+  readonly sentence: OccurrenceSentence | null;
+}
+
+// The sentence of its Writing Sample around an Occurrence's span. A Finding's Occurrence finds it
+// by the Finding's byte range. A Naturalness Note's has no Finding, so it takes the first place
+// its Writing Sample holds the note's span: the Trainer quotes the span from that text, and a
+// span it did not quote verbatim leaves no sentence, only the span.
+const sentenceOf = (
+  occurrence: PatternOccurrenceRow,
+  samples: ReadonlyMap<string, WritingSampleSpans>
+): OccurrenceSentence | null => {
+  const sample = samples.get(occurrence.evaluationId);
+  if (sample === undefined) {
+    return null;
+  }
+  if (occurrence.findingPosition !== null) {
+    const range = sample.findings.get(occurrence.findingPosition);
+    return range === undefined
+      ? null
+      : (sentenceAroundBytes(sample.text, range.byteStart, range.byteEnd) ??
+          null);
+  }
+  const start = sample.text.indexOf(occurrence.originalSpan);
+  return start === -1
+    ? null
+    : sentenceAround(
+        sample.text,
+        start,
+        start + occurrence.originalSpan.length
+      );
+};
+
+// The newest Occurrences of each pattern, and the sentence around the newest one (#424).
+const readPatternTexts = Effect.fn("ExerciseService.readPatternTexts")(
+  function* (patternIds: readonly string[]) {
+    const rows = yield* listOccurrencesOfPatterns(patternIds);
+    const newestFirst = new Map<string, PatternOccurrenceRow[]>();
+    for (const row of rows) {
+      const shown = newestFirst.get(row.patternId) ?? [];
+      if (shown.length < OCCURRENCES_SHOWN) {
+        newestFirst.set(row.patternId, [...shown, row]);
+      }
+    }
+    const samples = yield* findWritingSamples(
+      [...newestFirst.values()].flatMap((shown) =>
+        shown.slice(0, 1).map((row) => row.evaluationId)
+      )
+    );
+    return new Map(
+      [...newestFirst].map(([patternId, shown]): [string, PatternTexts] => {
+        const [newest] = shown;
+        return [
+          patternId,
+          {
+            occurrences: shown.map((row) => ({
+              correction: row.correctedSpan,
+              evaluatedAt: row.evaluatedAt.toISOString(),
+              original: row.originalSpan,
+              textKind: row.textKind,
+            })),
+            sentence: newest === undefined ? null : sentenceOf(newest, samples),
+          },
+        ];
+      })
+    );
+  }
+);
+
 // The view of each Mistake Pattern an Exercise may practice, as the Exercise's notes show it
 // (docs/adr/0054): its example, its Mistake Category, whether an Occurrence of it carries L1
-// Transfer, as the Mistake Notebook reads it, and how many times it came back.
+// Transfer, as the Mistake Notebook reads it, how many times it came back, and where (#424).
 const patternViews = (
   patterns: readonly MistakePattern[],
-  l1TransferIds: ReadonlySet<string>
+  l1TransferIds: ReadonlySet<string>,
+  texts: ReadonlyMap<string, PatternTexts>
 ): ReadonlyMap<string, ExercisePattern> =>
   new Map(
     patterns.map((pattern) => [
@@ -70,8 +160,8 @@ const patternViews = (
         exampleOriginal: pattern.exampleOriginal,
         l1Transfer: l1TransferIds.has(pattern.id),
         occurrenceCount: pattern.occurrenceCount,
-        occurrences: [],
-        sentence: null,
+        occurrences: texts.get(pattern.id)?.occurrences ?? [],
+        sentence: texts.get(pattern.id)?.sentence ?? null,
       },
     ])
   );
@@ -106,9 +196,18 @@ export const listPendingWithPatterns = Effect.fn(
   if (pending.length === 0) {
     return [];
   }
+  const patternIds = new Set(
+    pending.flatMap(({ sourcePatternId }) =>
+      sourcePatternId === null ? [] : [sourcePatternId]
+    )
+  );
   return withPatterns(
     pending,
-    patternViews(yield* listPatterns(), yield* listL1TransferIds())
+    patternViews(
+      yield* listPatterns(),
+      yield* listL1TransferIds(),
+      yield* readPatternTexts([...patternIds])
+    )
   );
 });
 
@@ -143,7 +242,11 @@ export const generatePracticeSet = Effect.fn(
 
   // Read before the Trainer is called: once the Exercises are saved, the round only needs to be
   // answered.
-  const views = patternViews(allPatterns, yield* listL1TransferIds());
+  const views = patternViews(
+    allPatterns,
+    yield* listL1TransferIds(),
+    yield* readPatternTexts(selected.map((pattern) => pattern.id))
+  );
   const abilities = yield* getCategoryAbilities();
   const targets = selected.map((pattern, index) => ({
     category: pattern.category,
