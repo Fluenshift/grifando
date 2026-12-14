@@ -17,6 +17,14 @@ export const TEXT_KIND_WORDS: Readonly<Record<TextKind, string>> = {
   "pull-request": "Pull request",
 };
 
+/** Where a Learner's text sits, by its Text Kind: "No seu pull request de hoje" (#424). */
+export const IN_TEXT_KIND_WORDS: Readonly<Record<TextKind, string>> = {
+  issue: "Na sua issue",
+  other: "No seu texto",
+  prompt: "No seu prompt",
+  "pull-request": "No seu pull request",
+};
+
 export const ERROR_CATEGORY_WORDS: Readonly<Record<ErrorCategory, string>> = {
   Article: "Artigo",
   Clarity: "Clareza",
