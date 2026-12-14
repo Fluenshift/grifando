@@ -1,8 +1,11 @@
-// Ported from Grifando's characterization of its /write page (74dbb9f,
+// /write in Caderno grifado (docs/adr/0054, #406): a Practice Prompt on the Treino's notebook, the
+// prompt and its sheet on the left page and the Treino on the right, then the text's results on the
+// same page. Ported from Grifando's characterization of its /write page (74dbb9f,
 // migration/characterization/grifando/files/src/app/pages.characterization.test.ts), which takes
 // its challenge and heading from the query. Under docs/adr/0025 the SPA reads `promptId` and
 // `mode` from its own URL: a technical prompt comes from the bank of packages/core, and the daily
-// challenge from the Academy client, whose route test covers /today.
+// challenge from the Academy client, whose route test covers /today. The screen tests assert
+// roles, labels and the Portuguese copy (docs/adr/0049).
 import type {
   DeployProfile,
   Evaluation,
@@ -15,84 +18,120 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
 import { AcademyRequestError } from "../features/academy/academy-client";
-import { createInMemoryAcademyClient } from "../features/academy/in-memory-academy-client";
 import { createInMemoryEvaluationClient } from "../features/evaluations/in-memory-evaluation-client";
 import { createAppRouter } from "../router";
+import { TREINO_CHALLENGE, treinoAcademyClient } from "./-treino.fixtures";
 
-// The page's heading, what its sheet's aside shows, and the challenge the route hands
-// PracticeWriting (the characterization's initialChallenge prop).
-const read = async (url: string) => {
+const CHALLENGE = TREINO_CHALLENGE;
+
+// An Academy client that answers what the page loads: the prompt and the Treino's right page.
+const academyClientFor = ({
+  practiceWriting,
+  sampleLimits,
+}: {
+  readonly practiceWriting?: PracticeWritingResult | AcademyRequestError;
+  readonly sampleLimits?: SampleLimits;
+} = {}) =>
+  treinoAcademyClient({
+    ...(practiceWriting ? { practiceWriting } : {}),
+    ...(sampleLimits ? { sampleLimits } : {}),
+  });
+
+// Opens a URL once its route has loaded.
+const renderAt = async (
+  url: string,
+  {
+    academyClient = academyClientFor(),
+    deployProfile = "local",
+  }: {
+    readonly academyClient?: ReturnType<typeof academyClientFor>;
+    readonly deployProfile?: DeployProfile;
+  } = {}
+) => {
   const router = createAppRouter({
-    academyClient: createInMemoryAcademyClient({
-      dailyChallenge: {
-        promptText:
-          "Explain what an API is to someone with no programming background.",
-        promptType: "DAILY_CHALLENGE",
-      },
-    }),
+    academyClient,
+    deployProfile,
     evaluationClient: createInMemoryEvaluationClient(),
     history: createMemoryHistory({ initialEntries: [url] }),
   });
-  const view = render(<RouterProvider router={router} />);
-  const page = await screen.findByRole("main");
-  const aside = within(page).queryByRole("complementary");
-  const seen = {
-    challenge:
-      aside === null ||
-      within(aside).queryByRole("heading", { name: "Prompt" }) === null
-        ? undefined
-        : within(aside).getByRole("paragraph").textContent,
-    initialChallenge: router.state.matches.find(
-      (match) => match.routeId === "/write"
-    )?.loaderData,
+  await router.load();
+  render(<RouterProvider router={router} />);
+  return router;
+};
+
+// The page's heading, where the URL led, and what the route loaded.
+const read = async (url: string) => {
+  const router = await renderAt(url);
+  return {
+    loaderData: router.state.matches.find((match) => match.routeId === "/write")
+      ?.loaderData,
     path: router.state.location.pathname,
-    title: within(page).queryByRole("heading", { level: 1 })?.textContent,
+    title: screen.getByRole("heading", { level: 1 }).textContent,
   };
-  view.unmount();
-  return seen;
 };
 
 describe("/write", () => {
   // Free writing merged into the Writing Desk, which marks a text as practice (ADR 0046, #401).
   it("leads free writing, with no Practice Prompt, to the Writing Desk", async () => {
     expect(await read("/write")).toEqual({
-      challenge: undefined,
-      initialChallenge: undefined,
-      path: "/",
-      title: "Novo texto",
-    });
-    expect(await read("/write?promptId=missing")).toEqual({
-      challenge: undefined,
-      initialChallenge: undefined,
+      loaderData: undefined,
       path: "/",
       title: "Novo texto",
     });
   });
 
-  it("takes its challenge and heading from the query", async () => {
-    expect(await read("/write?promptId=backend-1")).toEqual({
-      challenge:
-        "Explain the difference between synchronous and asynchronous request handling.",
-      initialChallenge: {
-        promptText:
-          "Explain the difference between synchronous and asynchronous request handling.",
-        promptType: "TECHNICAL",
-        technicalCategory: "BACKEND",
+  it("leads an unknown technical prompt to the Writing Desk", async () => {
+    expect(await read("/write?promptId=missing")).toMatchObject({
+      path: "/",
+      title: "Novo texto",
+    });
+  });
+
+  it("lays a technical prompt and its sheet on the left page, and the Treino on the right", async () => {
+    expect(await read("/write?promptId=backend-1")).toMatchObject({
+      loaderData: {
+        practicePrompt: {
+          promptText:
+            "Explain the difference between synchronous and asynchronous request handling.",
+          promptType: "TECHNICAL",
+          technicalCategory: "BACKEND",
+        },
       },
       path: "/write",
-      title: "Technical English",
+      title: "Tema técnico",
     });
-    expect(await read("/write?mode=daily")).toEqual({
-      challenge:
-        "Explain what an API is to someone with no programming background.",
-      initialChallenge: {
-        promptText:
-          "Explain what an API is to someone with no programming background.",
-        promptType: "DAILY_CHALLENGE",
-      },
+    const left = screen.getByRole("region", { name: "Tema técnico" });
+    expect(within(left).getByText("Treino · Backend")).toBeInTheDocument();
+    expect(
+      within(left).getByText(
+        "Explain the difference between synchronous and asynchronous request handling."
+      )
+    ).toHaveAttribute("lang", "en");
+    expect(
+      within(left).getByRole("textbox", { name: "Sua resposta" })
+    ).toHaveAttribute("lang", "en");
+    expect(
+      within(left).getByRole("button", { name: "Avaliar" })
+    ).toBeDisabled();
+    expect(
+      screen.getByRole("region", { name: "Exercícios" })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("region", { name: "Outros treinos" })
+    ).toBeInTheDocument();
+  });
+
+  it("takes the daily challenge from the Academy client", async () => {
+    expect(await read("/write?mode=daily")).toMatchObject({
+      loaderData: { practicePrompt: CHALLENGE },
       path: "/write",
-      title: "Today’s challenge",
+      title: "Desafio de hoje",
     });
+    expect(
+      within(screen.getByRole("region", { name: "Desafio de hoje" })).getByText(
+        CHALLENGE.promptText
+      )
+    ).toHaveAttribute("lang", "en");
   });
 });
 
@@ -145,57 +184,60 @@ const evaluated: PracticeWritingResult = {
   status: "evaluated",
 };
 
+// Opens a technical prompt and answers it.
 const renderWrite = async (
   practiceWriting: PracticeWritingResult | AcademyRequestError,
   deployProfile: DeployProfile = "local"
 ) => {
-  const client = createInMemoryAcademyClient({ practiceWriting });
-  render(
-    <RouterProvider
-      router={createAppRouter({
-        academyClient: client,
-        deployProfile,
-        evaluationClient: createInMemoryEvaluationClient(),
-        history: createMemoryHistory({ initialEntries: [PROMPT_URL] }),
-      })}
-    />
-  );
-  const page = await screen.findByRole("main");
+  const client = academyClientFor({ practiceWriting });
+  await renderAt(PROMPT_URL, { academyClient: client, deployProfile });
+  const page = screen.getByRole("main");
   await userEvent.type(
-    within(page).getByRole("textbox", { name: "Your answer" }),
+    within(page).getByRole("textbox", { name: "Sua resposta" }),
     "I goed home."
   );
+  await userEvent.click(within(page).getByRole("button", { name: "Avaliar" }));
   return { client, page };
 };
 
+// The notes under the results: one per Error, Suggestion and Dica de naturalidade.
+const notesOf = (page: HTMLElement) =>
+  within(
+    within(page).getByRole("list", { name: "Erros e sugestões" })
+  ).getAllByRole("listitem");
+
 // Grifando's WritingCoach and WritingResults (74dbb9f), ported from source under docs/adr/0025,
-// decision 5, onto a practice Evaluation as docs/adr/0026 decides.
+// decision 5, onto a practice Evaluation as docs/adr/0026 decides, on the notebook (#406).
 describe("/write practice writing", () => {
-  it("evaluates the text and shows Grifando's results on the Evaluation", async () => {
+  it("evaluates the answer and shows its results on the same page", async () => {
     const { client, page } = await renderWrite(evaluated);
-    await userEvent.click(
-      within(page).getByRole("button", { name: "Get feedback" })
-    );
 
     const results = await within(page).findByRole("region", {
-      name: "Your writing",
+      name: "Seu texto",
     });
     expect(client.writeRequests).toEqual(["I goed home."]);
-    expect(results).toHaveTextContent("1 mark");
-    expect(results).toHaveTextContent("I goed home.");
-    expect(results).toHaveTextContent("One verb form mistake.");
-    const notes = within(page).getByRole("region", { name: "Notes" });
-    expect(notes).toHaveTextContent(
-      "IncorrectVerb tenseFrom Portuguesegoed → corrected towent'Go' has an irregular past: 'went'.“I went home early.”"
-    );
     expect(
-      within(page).getByRole("region", { name: "Corrected version" })
+      within(results).getByText("1 erro · 0 sugestões")
+    ).toBeInTheDocument();
+    expect(
+      within(results).getByText("Nota 76 de 100, faixa Claro")
+    ).toBeInTheDocument();
+    expect(within(results).getByTestId("marked-text")).toHaveTextContent(
+      /^I goed.*home\.$/u
+    );
+    expect(results).toHaveTextContent("One verb form mistake.");
+    const [note] = notesOf(page);
+    expect(note).toHaveTextContent("Erro 1");
+    expect(note).toHaveTextContent("'Go' has an irregular past: 'went'.");
+    expect(note).toHaveTextContent("Exemplo: I went home early.");
+    expect(
+      within(note as HTMLElement).getByText("Vem do português")
+    ).toBeInTheDocument();
+    expect(
+      within(page).getByRole("region", { name: "Versão corrigida" })
     ).toHaveTextContent("I went home.");
     expect(
-      within(page).getByRole("region", { name: "Score" })
-    ).toHaveTextContent("76Clear");
-    expect(
-      within(page).getByRole("link", { name: "Open the Evaluation" })
+      within(page).getByRole("link", { name: "Abrir avaliação" })
     ).toHaveAttribute("href", "/evaluations/practice-1");
   });
 
@@ -219,47 +261,45 @@ describe("/write practice writing", () => {
       occurrences: [],
       status: "evaluated",
     });
-    await userEvent.click(
-      within(page).getByRole("button", { name: "Get feedback" })
-    );
+    await within(page).findByRole("region", { name: "Seu texto" });
 
-    const notes = await within(page).findByRole("region", { name: "Notes" });
-    expect(notes).toHaveTextContent(
-      "IncorrectClaritygoed → corrected towentSay what happened plainly."
-    );
-    expect(notes).not.toHaveTextContent("Nothing to correct here");
+    const [note] = notesOf(page);
+    expect(note).toHaveTextContent("Say what happened plainly.");
+    expect(
+      within(note as HTMLElement).getByText("Clareza")
+    ).toBeInTheDocument();
+    expect(note).not.toHaveTextContent("Exemplo");
   });
 
-  it("shows the natural version beside the corrected version, as Grifando did", async () => {
+  it("shows the Trainer's natural version under the corrected version", async () => {
     const { page } = await renderWrite(evaluated);
-    await userEvent.click(
-      within(page).getByRole("button", { name: "Get feedback" })
-    );
+    await within(page).findByRole("region", { name: "Seu texto" });
 
-    await within(page).findByRole("region", { name: "Corrected version" });
-    expect(
-      within(page).queryByRole("region", { name: "Natural version" })
-        ?.textContent
-    ).toBe(
-      "Natural versionHow a fluent speaker might phrase the same idea — one option, not the only correct way to say it.I went back home."
+    const natural = within(page).getByRole("region", {
+      name: "Versão natural",
+    });
+    expect(natural).toHaveTextContent(
+      "Como um falante fluente diria a mesma ideia: uma opção, não a única certa."
+    );
+    expect(within(natural).getByText("I went back home.")).toHaveAttribute(
+      "lang",
+      "en"
     );
   });
 
   it("leaves out the natural version when the Enrichment recorded none", async () => {
     const { page } = await renderWrite({ ...evaluated, naturalVersion: null });
-    await userEvent.click(
-      within(page).getByRole("button", { name: "Get feedback" })
-    );
+    await within(page).findByRole("region", { name: "Seu texto" });
 
     expect(
-      await within(page).findByRole("region", { name: "Corrected version" })
+      within(page).getByRole("region", { name: "Versão corrigida" })
     ).toBeVisible();
     expect(
-      within(page).queryByRole("region", { name: "Natural version" })
+      within(page).queryByRole("region", { name: "Versão natural" })
     ).toBeNull();
   });
 
-  it("notes each Naturalness Note as unnatural, after the Findings' notes", async () => {
+  it("writes each Naturalness Note as a Dica de naturalidade, after the Errors", async () => {
     const { page } = await renderWrite({
       ...evaluated,
       occurrences: [
@@ -277,75 +317,56 @@ describe("/write practice writing", () => {
         },
       ],
     });
-    await userEvent.click(
-      within(page).getByRole("button", { name: "Get feedback" })
-    );
+    await within(page).findByRole("region", { name: "Seu texto" });
 
-    const notes = await within(page).findByRole("region", { name: "Notes" });
-    expect(notes).toHaveTextContent(
-      "“I went home early.”2UnnaturalUnnatural phrasingI goed home → corrected toI got home'Got home' is what a fluent speaker would say.“I got home late.”"
+    const [, tip] = notesOf(page);
+    expect(tip).toHaveTextContent("Dica de naturalidade");
+    expect(tip).toHaveTextContent("I goed home");
+    expect(tip).toHaveTextContent("I got home");
+    expect(tip).toHaveTextContent(
+      "'Got home' is what a fluent speaker would say."
     );
+    expect(tip).toHaveTextContent("Exemplo: I got home late.");
   });
 
   it("starts over on the same page with an empty sheet", async () => {
     const { page } = await renderWrite(evaluated);
     await userEvent.click(
-      within(page).getByRole("button", { name: "Get feedback" })
-    );
-    await userEvent.click(
-      await within(page).findByRole("button", { name: "Write something else" })
+      await within(page).findByRole("button", {
+        name: "Escrever outro texto",
+      })
     );
 
     expect(
-      within(page).getByRole("textbox", { name: "Your answer" })
+      within(page).getByRole("textbox", { name: "Sua resposta" })
     ).toHaveValue("");
   });
 
   // Vocabulary left the product (ADR 0046), and with it the only link a note held.
-  it("links nowhere from a note, an Occurrence's or a Finding's", async () => {
-    const { page } = await renderWrite({
-      ...evaluated,
-      evaluation: {
-        ...evaluation,
-        findings: [
-          ...evaluation.findings,
-          {
-            byteEnd: 11,
-            byteStart: 7,
-            category: "Clarity",
-            correction: "house",
-            explanation: "Say where you went plainly.",
-            originalText: "home",
-            severity: "Minor",
-          },
-        ],
-      },
-    });
-    await userEvent.click(
-      within(page).getByRole("button", { name: "Get feedback" })
-    );
+  it("links nowhere from a note", async () => {
+    const { page } = await renderWrite(evaluated);
+    await within(page).findByRole("region", { name: "Seu texto" });
 
-    const notes = await within(page).findByRole("region", { name: "Notes" });
-    expect(within(notes).getAllByRole("article")).toHaveLength(2);
-    expect(within(notes).queryAllByRole("link")).toStrictEqual([]);
+    expect(
+      within(
+        within(page).getByRole("list", { name: "Erros e sugestões" })
+      ).queryAllByRole("link")
+    ).toStrictEqual([]);
   });
 
-  it("keeps the text and shows the route's message when the Enrichment fails", async () => {
+  it("keeps the text and says so in Portuguese when the Enrichment fails", async () => {
     const { page } = await renderWrite({
       evaluationId: "practice-1",
       message:
         "We couldn't analyze this writing right now. Your text has not been lost — you can try again.",
       status: "failed",
     });
-    await userEvent.click(
-      within(page).getByRole("button", { name: "Get feedback" })
-    );
 
     expect(await within(page).findByRole("alert")).toHaveTextContent(
-      "We couldn't analyze this writing right now. Your text has not been lost — you can try again."
+      "Não deu para analisar este texto agora. Seu texto continua aqui: tente de novo."
     );
     expect(
-      within(page).getByRole("textbox", { name: "Your answer" })
+      within(page).getByRole("textbox", { name: "Sua resposta" })
     ).toHaveValue("I goed home.");
   });
 
@@ -356,12 +377,12 @@ describe("/write practice writing", () => {
         error: "Set up your AI key to get feedback.",
       })
     );
-    await userEvent.click(
-      within(page).getByRole("button", { name: "Get feedback" })
-    );
 
+    expect(await within(page).findByRole("alert")).toHaveTextContent(
+      "Para receber correções, falta uma chave de IA."
+    );
     expect(
-      await within(page).findByRole("link", { name: "Set up a key" })
+      within(page).getByRole("link", { name: "Configurar uma chave" })
     ).toHaveAttribute("href", "/setup");
   });
 
@@ -375,45 +396,33 @@ describe("/write practice writing", () => {
       }),
       "hosted"
     );
-    await userEvent.click(
-      within(page).getByRole("button", { name: "Get feedback" })
-    );
 
     expect(
-      await within(page).findByRole("link", { name: "Set up a key" })
+      await within(page).findByRole("link", { name: "Configurar uma chave" })
     ).toHaveAttribute("href", "/settings");
   });
 
-  it("keeps the text and shows Grifando's generic message for any other failure", async () => {
+  it("keeps the text and says so in Portuguese for any other failure", async () => {
     const { page } = await renderWrite(new AcademyRequestError(503));
-    await userEvent.click(
-      within(page).getByRole("button", { name: "Get feedback" })
-    );
 
     expect(await within(page).findByRole("alert")).toHaveTextContent(
-      "We couldn't analyze this writing right now. Your text has not been lost."
+      "Não deu para avaliar este texto agora. Seu texto continua aqui."
     );
     expect(
-      within(page).getByRole("textbox", { name: "Your answer" })
+      within(page).getByRole("textbox", { name: "Sua resposta" })
     ).toHaveValue("I goed home.");
   });
 });
 
 // The sheet a /write page offers under a Deploy Profile with these caps.
 const sheetUnder = async (limits: SampleLimits) => {
-  render(
-    <RouterProvider
-      router={createAppRouter({
-        academyClient: createInMemoryAcademyClient({ sampleLimits: limits }),
-        evaluationClient: createInMemoryEvaluationClient(),
-        history: createMemoryHistory({ initialEntries: [PROMPT_URL] }),
-      })}
-    />
-  );
-  const page = await screen.findByRole("main");
+  await renderAt(PROMPT_URL, {
+    academyClient: academyClientFor({ sampleLimits: limits }),
+  });
+  const page = screen.getByRole("main");
   return {
     page,
-    sheet: within(page).getByRole("textbox", { name: "Your answer" }),
+    sheet: within(page).getByRole("textbox", { name: "Sua resposta" }),
   };
 };
 
@@ -440,6 +449,6 @@ describe("/write sheet caps", () => {
     await userEvent.type(sheet, "I goed home.");
 
     expect(sheet).not.toHaveAttribute("maxlength");
-    expect(within(page).getByText("12 characters")).toBeVisible();
+    expect(within(page).getByText("12 caracteres")).toBeVisible();
   });
 });

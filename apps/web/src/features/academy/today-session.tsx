@@ -104,8 +104,6 @@ export const TodaySession = ({
       left={
         <ChallengePage challenge={challenge} step="write">
           <PracticeWriting
-            initialPracticePrompt={challenge}
-            promptShown
             sampleLimits={sampleLimits}
             nextStep={{
               label: "Ir para a revisão",

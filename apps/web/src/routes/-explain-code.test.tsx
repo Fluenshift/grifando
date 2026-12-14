@@ -147,13 +147,15 @@ describe("/explain-code", () => {
     );
 
     const results = await within(page).findByRole("region", {
-      name: "Your writing",
+      name: "Seu texto",
     });
     expect(client.writeRequests).toStrictEqual([EXPLANATION]);
     expect(client.codeSnippets).toStrictEqual([SNIPPET]);
-    expect(results).toHaveTextContent(EXPLANATION);
+    expect(within(results).getByTestId("marked-text")).toHaveTextContent(
+      /^This function/u
+    );
     expect(
-      within(page).getByRole("region", { name: "Corrected version" })
+      within(page).getByRole("region", { name: "Versão corrigida" })
     ).toHaveTextContent("This function went through every user.");
   });
 
@@ -165,7 +167,7 @@ describe("/explain-code", () => {
     );
     await userEvent.click(
       await within(page).findByRole("button", {
-        name: "Write something else",
+        name: "Escrever outro texto",
       })
     );
 
@@ -189,7 +191,7 @@ describe("/explain-code", () => {
     );
 
     expect(await within(page).findByRole("alert")).toHaveTextContent(
-      "We couldn't analyze this writing right now. Your text has not been lost."
+      "Não deu para avaliar este texto agora. Seu texto continua aqui."
     );
     expect(code).toHaveValue(SNIPPET);
     expect(explanation).toHaveValue(EXPLANATION);
@@ -208,10 +210,10 @@ describe("/explain-code", () => {
     );
 
     expect(await within(page).findByRole("alert")).toHaveTextContent(
-      "Set up your AI key to get feedback."
+      "Para receber correções, falta uma chave de IA."
     );
     expect(
-      within(page).getByRole("link", { name: "Set up a key" })
+      within(page).getByRole("link", { name: "Configurar uma chave" })
     ).toHaveAttribute("href", "/setup");
   });
 
@@ -223,6 +225,6 @@ describe("/explain-code", () => {
     });
 
     expect(code).not.toHaveAttribute("maxlength");
-    expect(within(page).getAllByText("0 characters")).toHaveLength(2);
+    expect(within(page).getAllByText("0 caracteres")).toHaveLength(2);
   });
 });

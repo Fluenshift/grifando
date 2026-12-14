@@ -3,11 +3,12 @@
 import { cn } from "@grifando/ui/utils";
 import { useEffect, useState } from "react";
 
+// Practice writing's steps, in Portuguese with its screen (docs/adr/0048, #406).
 export const WRITING_STEPS = [
-  "Reading your text…",
-  "Marking mistakes…",
-  "Writing explanations…",
-  "Almost there — long texts take up to a minute",
+  "Lendo seu texto…",
+  "Marcando os erros…",
+  "Escrevendo as explicações…",
+  "Quase lá: textos longos levam até um minuto",
 ];
 
 export const INTERVIEW_STEPS = [

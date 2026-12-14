@@ -1,18 +1,37 @@
-// A practice Writing Sample's results. Ported from Grifando
-// src/components/writing/WritingResults.tsx (74dbb9f) onto its Evaluation (docs/adr/0026): PE's
-// localized marks replace Grifando's highlights (docs/adr/0004), the Overall Score and its band
-// replace the four model scores (docs/adr/0002), and the natural version comes from the
-// Enrichment (docs/adr/0028).
-import type {
-  Evaluation,
-  EvaluationFinding,
-  PracticeOccurrence,
-} from "@grifando/contract";
-import { Button } from "@grifando/ui/components/button";
+// A practice Writing Sample's results on the notebook's page that holds its prompt (docs/adr/0054,
+// #406): the text with each Finding under the highlighter and its Correction in pen, the Nota, one
+// note per Error, Suggestion and Dica de naturalidade, the corrected version and the Trainer's
+// natural version. Hovering or focusing a mark lights its note, and the other way round. Ported
+// from Grifando src/components/writing/WritingResults.tsx (74dbb9f) onto its Evaluation
+// (docs/adr/0026): the Overall Score and its band replace the four model scores (docs/adr/0002),
+// and the natural version comes from the Enrichment (docs/adr/0028).
+import type { Evaluation, PracticeOccurrence } from "@grifando/contract";
 import { Link } from "@tanstack/react-router";
+import { useId, useState } from "react";
 
-import { SpellChecker } from "../evaluations/spell-checker";
-import { FindingNote, OccurrenceNote } from "./occurrence-note";
+import { MarkedText } from "../../components/notebook/marked-text";
+import {
+  FindingNote,
+  NaturalnessNoteItem,
+  SuggestionNote,
+  Tag,
+} from "../../components/notebook/notes";
+import { ScoreLoop } from "../../components/notebook/score";
+import { countLabel } from "../progress/series-parts";
+import { SECONDARY_BUTTON } from "./exercise-result";
+import { BUTTON } from "./treino-notebook";
+
+const SECTION_HEADING = "eyebrow text-pen-green";
+
+/** An Occurrence's example, which the Trainer writes in English. */
+const Example = ({ example }: { readonly example: string }) => (
+  <p className="text-ink-3 mb-2 text-[13px]">
+    Exemplo:{" "}
+    <span className="font-serif italic" lang="en">
+      {example}
+    </span>
+  </p>
+);
 
 export const PracticeEvaluation = ({
   evaluation,
@@ -29,143 +48,170 @@ export const PracticeEvaluation = ({
   readonly occurrences: readonly PracticeOccurrence[];
   readonly onWriteAnother: () => void;
 }) => {
-  const markCount = evaluation.findings.length;
-  // One note per Finding, from its Occurrence when the Enrichment recorded one (Clarity and Other
-  // take no Mistake Category), then the Naturalness Notes, which have no Finding.
-  const notes: readonly (
-    | { readonly occurrence: PracticeOccurrence }
-    | { readonly finding: EvaluationFinding; readonly position: number }
-  )[] = [
-    ...evaluation.findings.map((finding, position) => {
-      const occurrence = occurrences.find(
-        (candidate) => candidate.findingPosition === position
-      );
-      return occurrence === undefined ? { finding, position } : { occurrence };
-    }),
-    ...occurrences
-      .filter((occurrence) => occurrence.findingPosition === null)
-      .map((occurrence) => ({ occurrence })),
-  ];
+  const [activeMarkId, setActiveMarkId] = useState<string | null>(null);
+  const idPrefix = useId();
+  const textHeadingId = useId();
+  const correctedHeadingId = useId();
+  const naturalHeadingId = useId();
+  const { findings, suggestions } = evaluation;
+  // The Naturalness Notes have no Finding, so no mark: they come after the Errors' notes.
+  const naturalnessNotes = occurrences.filter(
+    (occurrence) => occurrence.findingPosition === null
+  );
+
+  // A note lights its mark while hovered or focused; leaving it puts out only its own light.
+  const lightWhile = (markId: string) => (active: boolean) => {
+    setActiveMarkId((current) => {
+      if (active) {
+        return markId;
+      }
+      return current === markId ? null : current;
+    });
+  };
 
   return (
-    <div className="space-y-20">
-      <div className="grid gap-x-16 gap-y-12 lg:grid-cols-[minmax(0,1fr)_400px]">
-        <section aria-labelledby="proof-title" className="space-y-6">
-          <div className="flex flex-wrap items-baseline justify-between gap-4">
-            <h2 className="text-heading" id="proof-title">
-              Your writing
-            </h2>
-            <span className="label-mono text-muted-foreground">
-              {markCount === 0
-                ? "No marks"
-                : `${String(markCount)} mark${markCount === 1 ? "" : "s"}`}
-            </span>
-          </div>
-          <div className="rounded-card bg-card ring-border p-6 ring-1 md:p-10">
-            <SpellChecker
-              findings={evaluation.findings}
-              readOnly={true}
-              suggestions={evaluation.suggestions}
-              text={evaluation.originalText}
-            />
-          </div>
-          <p className="prose-serif text-iron text-lg">{evaluation.summary}</p>
-        </section>
-
-        <section aria-labelledby="notes-title">
-          <h2 className="text-heading mb-6" id="notes-title">
-            Notes
-          </h2>
-          {notes.length > 0 ? (
-            <div className="border-border border-b">
-              {notes.map((note, index) =>
-                "occurrence" in note ? (
-                  <OccurrenceNote
-                    index={index}
-                    key={note.occurrence.id}
-                    occurrence={note.occurrence}
-                  />
-                ) : (
-                  <FindingNote
-                    finding={note.finding}
-                    index={index}
-                    key={`finding-${String(note.position)}`}
-                  />
-                )
-              )}
-            </div>
-          ) : (
-            <p className="prose-serif text-iron text-lg">
-              Nothing to correct here — clean, natural English.
+    <div className="space-y-7">
+      <section aria-labelledby={textHeadingId}>
+        <div className="border-rule flex items-start justify-between gap-4 border-b pb-2">
+          <div>
+            <p className="eyebrow">
+              {`${countLabel(findings.length, "erro", "erros")} · ${countLabel(suggestions.length, "sugestão", "sugestões")}`}
             </p>
-          )}
-        </section>
-      </div>
+            <h2 className="text-heading-sm text-ink mt-1" id={textHeadingId}>
+              Seu texto
+            </h2>
+          </div>
+          <ScoreLoop band={evaluation.band} score={evaluation.score} />
+        </div>
+        <MarkedText
+          activeMarkId={activeMarkId}
+          className="text-ink mt-4 text-[19px]"
+          findings={findings}
+          idPrefix={idPrefix}
+          onActiveMarkChange={setActiveMarkId}
+          suggestions={suggestions}
+          text={evaluation.originalText}
+        />
+        <p className="text-ink-2 mt-3 text-sm">{evaluation.summary}</p>
+      </section>
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <section
-          aria-labelledby="corrected-title"
-          className="rounded-card bg-linen space-y-4 p-6 md:p-10"
+      {findings.length + suggestions.length + naturalnessNotes.length > 0 ? (
+        <ol
+          aria-label="Erros e sugestões"
+          className="grid list-none gap-y-3 p-0 wrap-anywhere"
         >
-          <h2 className="text-heading-sm" id="corrected-title">
-            Corrected version
-          </h2>
-          <p className="prose-serif text-lg leading-relaxed whitespace-pre-wrap">
-            {evaluation.correctedText}
+          {findings.map((finding, position) => {
+            const markId = `finding-${position}`;
+            // Clarity and Other take no Mistake Category, so the Enrichment may record none.
+            const occurrence = occurrences.find(
+              (candidate) => candidate.findingPosition === position
+            );
+            return (
+              <FindingNote
+                active={activeMarkId === markId}
+                finding={finding}
+                id={`${idPrefix}-${markId}`}
+                key={markId}
+                number={position + 1}
+                onActiveChange={lightWhile(markId)}
+                tags={
+                  occurrence?.l1Transfer === true ? (
+                    <Tag>Vem do português</Tag>
+                  ) : null
+                }
+              >
+                {occurrence === undefined ? null : (
+                  <Example example={occurrence.example} />
+                )}
+              </FindingNote>
+            );
+          })}
+          {suggestions.map((suggestion, index) => {
+            const markId = `suggestion-${index}`;
+            return (
+              <SuggestionNote
+                active={activeMarkId === markId}
+                id={`${idPrefix}-${markId}`}
+                key={markId}
+                onActiveChange={lightWhile(markId)}
+                suggestion={suggestion}
+              />
+            );
+          })}
+          {naturalnessNotes.map((note) => (
+            <NaturalnessNoteItem
+              explanation={note.explanation}
+              key={note.id}
+              natural={note.correctedSpan}
+              original={note.originalSpan}
+            >
+              <Example example={note.example} />
+            </NaturalnessNoteItem>
+          ))}
+        </ol>
+      ) : (
+        <p className="text-ink-2 text-sm">Nenhum erro neste texto.</p>
+      )}
+
+      <section aria-labelledby={correctedHeadingId}>
+        <h3 className={SECTION_HEADING} id={correctedHeadingId}>
+          Versão corrigida
+        </h3>
+        <p
+          className="prose-serif text-ink-2 mt-2 text-[15.5px] break-words whitespace-pre-wrap"
+          lang="en"
+        >
+          {evaluation.correctedText}
+        </p>
+      </section>
+      {naturalVersion === null ? null : (
+        <section aria-labelledby={naturalHeadingId}>
+          <h3 className={SECTION_HEADING} id={naturalHeadingId}>
+            Versão natural
+          </h3>
+          <p className="text-ink-3 mt-1 text-[13px]">
+            Como um falante fluente diria a mesma ideia: uma opção, não a única
+            certa.
+          </p>
+          <p
+            className="prose-serif text-ink-2 mt-2 text-[15.5px] break-words whitespace-pre-wrap"
+            lang="en"
+          >
+            {naturalVersion}
           </p>
         </section>
-        {naturalVersion === null ? null : (
-          <section
-            aria-labelledby="natural-title"
-            className="rounded-card bg-linen space-y-4 p-6 md:p-10"
-          >
-            <h2 className="text-heading-sm" id="natural-title">
-              Natural version
-            </h2>
-            <p className="text-muted-foreground text-sm">
-              How a fluent speaker might phrase the same idea — one option, not
-              the only correct way to say it.
-            </p>
-            <p className="prose-serif text-lg leading-relaxed whitespace-pre-wrap">
-              {naturalVersion}
-            </p>
-          </section>
-        )}
-        <section
-          aria-labelledby="score-title"
-          className="rounded-card bg-linen space-y-4 p-6 md:p-10"
-        >
-          <h2 className="text-heading-sm" id="score-title">
-            Score
-          </h2>
-          <p className="text-display tabular-nums">{evaluation.score}</p>
-          <p className="text-iron">{evaluation.band}</p>
-          <Link
-            className="text-sm underline"
-            params={{ evaluationId: evaluation.id }}
-            to="/evaluations/$evaluationId"
-          >
-            Open the Evaluation
-          </Link>
-        </section>
-      </div>
+      )}
 
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
         {nextStep === undefined ? null : (
-          <Button
+          <button
+            className={`${BUTTON} cursor-pointer`}
             onClick={() => {
               nextStep.onClick();
             }}
+            type="button"
           >
             {nextStep.label}
-          </Button>
+          </button>
         )}
-        <Button
+        <button
+          className={
+            nextStep === undefined
+              ? `${BUTTON} cursor-pointer`
+              : SECONDARY_BUTTON
+          }
           onClick={onWriteAnother}
-          variant={nextStep === undefined ? "default" : "ghost"}
+          type="button"
         >
-          Write something else
-        </Button>
+          Escrever outro texto
+        </button>
+        <Link
+          className="text-ink-2 hover:text-ink focus-visible:outline-pen-blue text-[13px] font-medium underline underline-offset-4 focus-visible:outline-2"
+          params={{ evaluationId: evaluation.id }}
+          to="/evaluations/$evaluationId"
+        >
+          Abrir avaliação
+        </Link>
       </div>
     </div>
   );
