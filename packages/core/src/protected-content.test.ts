@@ -60,7 +60,7 @@ describe("Protected Technical Content", () => {
     expect(protectedText(sample)).toEqual([]);
   });
 
-  it("protects file names, flags, domains, assignments, packages, hashes and directories inside prose", () => {
+  it("protects file names, flags, domains, emails, assignments, packages, hashes and directories inside prose", () => {
     const tokens = [
       "local.db.bak",
       "run.jsonl",
@@ -69,12 +69,14 @@ describe("Protected Technical Content", () => {
       "--ff-only",
       "fly.io",
       "gov.br",
+      "dev@example.com",
       "timeout=180s",
       "@scope/name",
       "2ad2091",
       "modules/dataset/",
     ];
-    const prose = "A -- B, end-to-end, e.g. defaced 1234567 and/or x = 1.";
+    const prose =
+      "A -- B, end-to-end, e.g. defaced 1234567 and/or x = 1. Stop./";
     const sample = `Check ${tokens.join(" and ")} now.\n${prose}`;
 
     expect(protectedText(sample)).toEqual(tokens);
