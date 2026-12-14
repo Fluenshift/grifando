@@ -224,7 +224,8 @@ const GRADED_DEPEND_BLANK: GradedAttempt = {
   isCorrect: false,
 };
 
-// Writes today's challenge and goes on to its review.
+// Writes today's challenge and goes on to its review. The review lays a new spread, whose
+// challenge page it returns.
 const reviewTodaysWriting = async (page: HTMLElement) => {
   await userEvent.type(
     within(page).getByRole("textbox", { name: "Your answer" }),
@@ -236,6 +237,7 @@ const reviewTodaysWriting = async (page: HTMLElement) => {
   await userEvent.click(
     await within(page).findByRole("button", { name: "Ir para a revisão" })
   );
+  return challengePage();
 };
 
 describe("/today review", () => {
@@ -245,8 +247,7 @@ describe("/today review", () => {
       practiceWriting: TODAY_WRITING,
     });
     renderToday(client);
-    const page = await challengePage();
-    await reviewTodaysWriting(page);
+    const page = await reviewTodaysWriting(await challengePage());
 
     const [, review] = within(
       within(page).getByRole("list", { name: "Etapas do treino" })
@@ -274,11 +275,11 @@ describe("/today review", () => {
         practiceWriting: TODAY_WRITING,
       })
     );
-    const page = await challengePage();
+    const writing = await challengePage();
     expect(
       await screen.findByRole("region", { name: "Para revisar" })
     ).toHaveTextContent("depend on");
-    await reviewTodaysWriting(page);
+    const page = await reviewTodaysWriting(writing);
     await within(page).findByRole("textbox", { name: "Sua resposta" });
 
     expect(
@@ -314,8 +315,7 @@ describe("/today review", () => {
       practiceWriting: TODAY_WRITING,
     });
     renderToday(client);
-    const page = await challengePage();
-    await reviewTodaysWriting(page);
+    const page = await reviewTodaysWriting(await challengePage());
 
     expect(await within(page).findByRole("alert")).toHaveTextContent(
       "O provedor de IA está ocupado agora. Tente de novo em um minuto."
