@@ -134,9 +134,119 @@ const hasCommandEvidence = (
   return /(?:^|\s)\S+[./\\]\S*(?:\s|$)/u.test(argumentsText);
 };
 
+// English words that a command's arguments hardly ever hold outside quotes. Arguments with two of
+// them are English prose about the command, as in "ssh build-box will run the jobs", and the
+// line's English Passage reaches the Judge (#430).
+const PROSE_WORDS = new Set([
+  "a",
+  "about",
+  "also",
+  "an",
+  "and",
+  "are",
+  "at",
+  "be",
+  "because",
+  "been",
+  "but",
+  "can",
+  "could",
+  "from",
+  "has",
+  "have",
+  "how",
+  "i",
+  "is",
+  "it",
+  "its",
+  "just",
+  "may",
+  "might",
+  "must",
+  "my",
+  "need",
+  "needs",
+  "not",
+  "of",
+  "on",
+  "our",
+  "should",
+  "so",
+  "that",
+  "the",
+  "their",
+  "them",
+  "there",
+  "these",
+  "they",
+  "this",
+  "those",
+  "to",
+  "was",
+  "we",
+  "were",
+  "what",
+  "when",
+  "where",
+  "which",
+  "who",
+  "why",
+  "will",
+  "with",
+  "would",
+  "you",
+  "your",
+]);
+
+// Verbs that make a command's name the subject of a sentence when they follow it: "docker is not
+// running", "npm can't reach the registry".
+const SUBJECT_VERBS = new Set([
+  "are",
+  "can",
+  "can't",
+  "cannot",
+  "could",
+  "did",
+  "didn't",
+  "does",
+  "doesn't",
+  "has",
+  "have",
+  "is",
+  "isn't",
+  "keeps",
+  "may",
+  "might",
+  "must",
+  "needs",
+  "seems",
+  "should",
+  "was",
+  "wasn't",
+  "will",
+  "won't",
+  "would",
+]);
+
+// A shell argument in quotes, which holds a message or a pattern rather than prose about the
+// command: `git commit -m "fix the parser"`.
+const QUOTED_ARGUMENT = /(?<=^|[\s=])(?:"(?:\\.|[^"\\])*"|'[^']*')(?=\s|$)/gu;
+
+const argumentWord = (token: string): string =>
+  token.toLowerCase().replaceAll(/^\(+|[)!,.:;?]+$/gu, "");
+
+const readsAsProse = (argumentsText: string): boolean => {
+  const tokens = argumentsText.replaceAll(QUOTED_ARGUMENT, " ").split(/\s+/u);
+  const [first = ""] = argumentsText.trim().split(/\s+/u);
+  const proseWords = tokens
+    .map(argumentWord)
+    .filter((word) => PROSE_WORDS.has(word)).length;
+  return SUBJECT_VERBS.has(argumentWord(first)) || proseWords >= 2;
+};
+
 const startsWithShellCommand = (line: string): boolean => {
   const shellLine = readShellLine(line);
-  if (shellLine === undefined) {
+  if (shellLine === undefined || readsAsProse(shellLine.arguments ?? "")) {
     return false;
   }
   const executable = shellLine.command;
