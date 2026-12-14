@@ -10,16 +10,16 @@ import type {
   SampleLimits,
   StartedInterview,
 } from "@grifando/contract";
-import { cn } from "@grifando/ui/utils";
 import { useRouteContext } from "@tanstack/react-router";
 import { useState } from "react";
 
-import { isKeyRequired } from "./academy-client";
-import { academyFailureMessage } from "./academy-failure";
+import {
+  SECONDARY_BUTTON,
+  SUBMIT_BUTTON,
+} from "../../components/notebook/buttons";
+import { academyFailureNotice } from "./academy-failure";
 import { BusyStatus, ButtonSpinner, INTERVIEW_STEPS } from "./busy-status";
-import { SECONDARY_BUTTON } from "./exercise-result";
 import { KeyRequiredNotice } from "./key-required-notice";
-import { BUTTON } from "./treino-notebook";
 import { TurnFeedback } from "./turn-feedback";
 import type { CompletedTurn } from "./turn-feedback";
 import { WritingSheet } from "./writing-sheet";
@@ -28,18 +28,7 @@ const GENERIC_ERROR = "Não deu certo agora. Tente de novo em um instante.";
 
 // The answer's Evaluation was saved but the Enrichment failed (docs/adr/0024): it can go again.
 const ENRICHMENT_FAILURE =
-  "Não deu para analisar esta resposta agora. Ela continua aqui: tente de novo.";
-
-const PRIMARY = cn(
-  BUTTON,
-  "cursor-pointer items-center gap-2 disabled:cursor-not-allowed disabled:opacity-55"
-);
-
-// A failed request as the screen shows it: the key notice, or its words in Portuguese.
-const failureOf = (error: unknown) =>
-  isKeyRequired(error)
-    ? { keyRequired: true }
-    : { errorMessage: academyFailureMessage(error, GENERIC_ERROR) };
+  "Não deu para terminar a avaliação desta resposta agora. Ela continua aqui: tente de novo.";
 
 interface Interviewing {
   readonly currentTurn: InterviewTurnRef;
@@ -70,7 +59,7 @@ const startState = async (
     const { sessionId, turn } = await request;
     return { currentTurn: turn, history: [], kind: "active", sessionId };
   } catch (error) {
-    return { ...failureOf(error), kind: "idle" };
+    return { ...academyFailureNotice(error, GENERIC_ERROR), kind: "idle" };
   }
 };
 
@@ -118,7 +107,7 @@ const answerState = async (
       answered: false,
       state: {
         ...interviewing,
-        ...failureOf(error),
+        ...academyFailureNotice(error, GENERIC_ERROR),
         kind: "active",
       },
     };
@@ -205,7 +194,7 @@ export const InterviewPractice = ({
           </p>
         ) : null}
         <button
-          className={PRIMARY}
+          className={SUBMIT_BUTTON}
           disabled={state.kind === "starting"}
           onClick={() => {
             void handleStart();
@@ -280,7 +269,7 @@ export const InterviewPractice = ({
         ) : null}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <button
-            className={PRIMARY}
+            className={SUBMIT_BUTTON}
             disabled={isSubmitting || answer.trim().length === 0}
             onClick={() => {
               void handleSubmit();

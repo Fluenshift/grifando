@@ -12,8 +12,10 @@ import type {
 import { Link, createFileRoute, getRouteApi } from "@tanstack/react-router";
 import { useId, useState } from "react";
 
+import { BUTTON } from "../components/notebook/buttons";
 import { Page, Spread } from "../components/notebook/spread";
-import { BUTTON, PatternItem } from "../features/academy/treino-notebook";
+import { PatternItem } from "../features/academy/treino-notebook";
+import { countLabel } from "../features/progress/series-parts";
 import { MISTAKE_CATEGORY_WORDS } from "../words";
 
 interface MistakesSearch {
@@ -27,8 +29,7 @@ const percentFormatter = new Intl.NumberFormat("pt-BR", {
   maximumFractionDigits: 1,
 });
 
-const patternsWord = (count: number) =>
-  `${count} ${count === 1 ? "padrão" : "padrões"}`;
+const patternsWord = (count: number) => countLabel(count, "padrão", "padrões");
 
 // The search of a /mistakes link, keeping the other filter when one is toggled.
 const mistakesSearch = (filters: {
@@ -206,7 +207,7 @@ const MostCommonPage = ({
 
   return (
     <Page aria-labelledby={headingId} className="min-w-0" side="right">
-      <p className="eyebrow">Categorias de erro</p>
+      <p className="eyebrow">Caderno de erros</p>
       <h2 className="text-heading text-ink mt-1" id={headingId}>
         Mais comuns
       </h2>

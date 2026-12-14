@@ -37,18 +37,25 @@ describe("/technical", () => {
       "Backend",
       "Frontend",
       "DevOps",
-      "Databases",
+      "Bancos de dados",
       "Cloud",
-      "Architecture",
-      "Algorithms",
-      "Testing",
+      "Arquitetura",
+      "Algoritmos",
+      "Testes",
       "Git",
       "GitHub",
       "Code Review",
-      "Security",
-      "AI",
+      "Segurança",
+      "IA",
       "System Design",
     ]);
+    // The names a developer says in English are marked so (docs/adr/0054).
+    expect(
+      screen.getByRole("heading", { level: 2, name: "Backend" })
+    ).toHaveAttribute("lang", "en");
+    expect(
+      screen.getByRole("heading", { level: 2, name: "Segurança" })
+    ).not.toHaveAttribute("lang");
     expect(TECHNICAL_CATEGORIES).toHaveLength(14);
     expect(
       within(left).getByRole("heading", { level: 2, name: "Backend" })

@@ -10,6 +10,7 @@ import type { Evaluation, TextKind } from "@grifando/contract";
 import type { ReactNode, Ref } from "react";
 import { useId, useState } from "react";
 
+import { useLitMark } from "../../components/notebook/lit-mark";
 import { MarkedText } from "../../components/notebook/marked-text";
 import { FindingNote, SuggestionNote } from "../../components/notebook/notes";
 import { BandList, ScoreLoop } from "../../components/notebook/score";
@@ -118,22 +119,12 @@ const EvaluatedSpread = ({
   practice = false,
   rightPageAction,
 }: EvaluationNotebookProps & { readonly evaluation: Evaluation }) => {
-  const [activeMarkId, setActiveMarkId] = useState<string | null>(null);
+  const { activeMarkId, lightWhile, setActiveMarkId } = useLitMark();
   const [copied, setCopied] = useState(false);
   const leftHeadingId = useId();
   const rightHeadingId = useId();
   const correctedHeadingId = useId();
   const { findings, suggestions } = evaluation;
-
-  // A note lights its mark while hovered or focused; leaving it puts out only its own light.
-  const lightWhile = (markId: string) => (active: boolean) => {
-    setActiveMarkId((current) => {
-      if (active) {
-        return markId;
-      }
-      return current === markId ? null : current;
-    });
-  };
 
   const copyCorrectedText = async () => {
     try {

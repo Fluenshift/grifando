@@ -5,20 +5,32 @@
 // the bank of packages/core, and the daily challenge from the server (docs/adr/0025). Free
 // writing, with no Practice Prompt, merged into the Writing Desk, which marks a text as practice
 // (ADR 0046, decision 3.3; #401), so /write without one leads there.
+import type { DailyChallenge, TechnicalCategory } from "@grifando/contract";
 import { findTechnicalPromptById } from "@grifando/core/technical-prompts";
 import { createFileRoute, getRouteApi, redirect } from "@tanstack/react-router";
 import { useId } from "react";
 
 import { Page, Spread } from "../components/notebook/spread";
 import { PracticeWriting } from "../features/academy/practice-writing";
-import type { InitialPracticePrompt } from "../features/academy/practice-writing";
 import { sampleLimitsFor } from "../features/academy/sample-limits";
-import { TECHNICAL_CATEGORY_LABELS } from "../features/academy/technical-category-labels";
 import {
   TreinoDateline,
   TreinoRightPage,
-  loadTreino,
+  loadTreinoIfAvailable,
 } from "../features/academy/treino-notebook";
+import {
+  ENGLISH_TECHNICAL_CATEGORIES,
+  TECHNICAL_CATEGORY_WORDS,
+} from "../words";
+
+/** The Practice Prompt a /write page answers: today's challenge or a technical prompt. */
+type PracticePrompt =
+  | DailyChallenge
+  | {
+      readonly promptText: string;
+      readonly promptType: "TECHNICAL";
+      readonly technicalCategory: TechnicalCategory;
+    };
 
 interface WriteSearch {
   readonly mode?: "daily";
@@ -37,13 +49,22 @@ const technicalPromptOf = (search: WriteSearch) =>
 const PromptDateline = ({
   practicePrompt,
 }: {
-  readonly practicePrompt: InitialPracticePrompt;
+  readonly practicePrompt: PracticePrompt;
 }) =>
   practicePrompt.promptType === "DAILY_CHALLENGE" ? (
     <TreinoDateline />
   ) : (
     <p className="eyebrow">
-      {`Treino · ${TECHNICAL_CATEGORY_LABELS[practicePrompt.technicalCategory]}`}
+      {"Treino · "}
+      <span
+        lang={
+          ENGLISH_TECHNICAL_CATEGORIES.has(practicePrompt.technicalCategory)
+            ? "en"
+            : undefined
+        }
+      >
+        {TECHNICAL_CATEGORY_WORDS[practicePrompt.technicalCategory]}
+      </span>
     </p>
   );
 
@@ -81,8 +102,8 @@ const WritePage = () => {
 // The Practice Prompt the search names: a technical one from the bank, or today's challenge.
 const practicePromptFor = (
   search: WriteSearch,
-  readDailyChallenge: () => Promise<InitialPracticePrompt>
-): Promise<InitialPracticePrompt> => {
+  readDailyChallenge: () => Promise<DailyChallenge>
+): Promise<PracticePrompt> => {
   const technicalPrompt = technicalPromptOf(search);
   return technicalPrompt === undefined
     ? readDailyChallenge()
@@ -108,9 +129,9 @@ export const Route = createFileRoute("/write")({
     return sampleLimitsFor(context.academyClient);
   },
   loader: async ({ context, deps }) => {
-    const [practicePrompt, { treino }] = await Promise.all([
+    const [practicePrompt, treino] = await Promise.all([
       practicePromptFor(deps, () => context.academyClient.getDailyChallenge()),
-      loadTreino(context.academyClient),
+      loadTreinoIfAvailable(context.academyClient),
     ]);
     return { practicePrompt, treino };
   },

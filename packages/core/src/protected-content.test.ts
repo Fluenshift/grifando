@@ -304,6 +304,8 @@ describe("Protected Technical Content", () => {
     const sample = [
       "NameError: name 'pritn' is not defined. Did you mean: 'print'?",
       "TypeError: Cannot read properties of undefined (reading 'map'). at render",
+      // A stack trace pasted on one line: its frames are no prose, "at" and all.
+      "TypeError: x is not a function. at Object.<anonymous> (index.js:3:5) at Module._compile (node:internal/modules/cjs/loader:1256:14)",
     ];
 
     expect(protectedText(sample.join("\n"))).toEqual(sample);

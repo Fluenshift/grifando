@@ -9,6 +9,7 @@ import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { useId } from "react";
 
+import { BUTTON } from "../../components/notebook/buttons";
 import { Page } from "../../components/notebook/spread";
 import { MISTAKE_CATEGORY_WORDS } from "../../words";
 import type { AcademyClient } from "./academy-client";
@@ -19,6 +20,21 @@ export interface Treino {
   readonly exercisesReady: number;
   readonly patterns: readonly NotebookPattern[];
 }
+
+/**
+ * The Treino for a page that does not depend on it, such as a writing page's right page: null
+ * when it cannot be read, so the page still lets the Learner write (#446).
+ */
+export const loadTreinoIfAvailable = async (
+  academyClient: AcademyClient
+): Promise<Treino | null> => {
+  try {
+    const { treino } = await loadTreino(academyClient);
+    return treino;
+  } catch {
+    return null;
+  }
+};
 
 /** Reads what the Treino's notebook shows, with today's challenge from the dashboard. */
 export const loadTreino = async (
@@ -47,11 +63,13 @@ const DAY = 24 * 60 * 60 * 1000;
 const startOfDay = (date: Date) =>
   new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
 
+/** Whole days from a moment to today, in the browser's days. */
+export const daysSince = (moment: string) =>
+  Math.round((startOfDay(new Date()) - startOfDay(new Date(moment))) / DAY);
+
 /** When a pattern last came back, in the browser's days: hoje, ontem or há N dias. */
 export const lastSeenWords = (lastSeenAt: string) => {
-  const days = Math.round(
-    (startOfDay(new Date()) - startOfDay(new Date(lastSeenAt))) / DAY
-  );
+  const days = daysSince(lastSeenAt);
   if (days <= 0) {
     return "hoje";
   }
@@ -77,9 +95,6 @@ const todayDateline = () => `Treino · ${datelineFormatter.format(new Date())}`;
 export const TreinoDateline = () => (
   <p className="eyebrow">{todayDateline()}</p>
 );
-
-export const BUTTON =
-  "bg-ink text-paper hover:bg-black focus-visible:outline-pen-blue inline-flex rounded px-5 py-2.5 text-sm font-semibold no-underline focus-visible:outline-2 focus-visible:outline-offset-2";
 
 const SECTION_LABEL = "eyebrow";
 
@@ -254,14 +269,40 @@ const OtherModes = () => {
   );
 };
 
-/** The Treino's right page: the Exercises, the patterns to review and the other modes. */
-export const TreinoRightPage = ({ treino }: { readonly treino: Treino }) => (
+/** The right page of a writing page whose Treino could not be read: the way to the Treino. */
+const TreinoUnavailable = () => (
   <Page className="min-w-0" side="right">
-    <ExercisesBox
-      exercisesDone={treino.exercisesDone}
-      exercisesReady={treino.exercisesReady}
-    />
-    <ToReview patterns={treino.patterns} />
-    <OtherModes />
+    <p className={SECTION_LABEL}>Treino</p>
+    <p className="text-ink-2 mt-2 text-sm">
+      Não deu para carregar o Treino agora.
+    </p>
+    <Link
+      className="text-pen hover:text-ink mt-3 inline-flex text-sm font-semibold underline underline-offset-4"
+      to="/academy"
+    >
+      Abrir o Treino
+    </Link>
   </Page>
 );
+
+/**
+ * The Treino's right page: the Exercises, the patterns to review and the other modes; the way to
+ * the Treino when it could not be read.
+ */
+export const TreinoRightPage = ({
+  treino,
+}: {
+  readonly treino: Treino | null;
+}) =>
+  treino === null ? (
+    <TreinoUnavailable />
+  ) : (
+    <Page className="min-w-0" side="right">
+      <ExercisesBox
+        exercisesDone={treino.exercisesDone}
+        exercisesReady={treino.exercisesReady}
+      />
+      <ToReview patterns={treino.patterns} />
+      <OtherModes />
+    </Page>
+  );

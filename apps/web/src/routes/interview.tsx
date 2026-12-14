@@ -10,7 +10,7 @@ import { InterviewPractice } from "../features/academy/interview-practice";
 import { sampleLimitsFor } from "../features/academy/sample-limits";
 import {
   TreinoRightPage,
-  loadTreino,
+  loadTreinoIfAvailable,
 } from "../features/academy/treino-notebook";
 
 const routeApi = getRouteApi("/interview");
@@ -40,6 +40,8 @@ const InterviewPage = () => {
 
 export const Route = createFileRoute("/interview")({
   beforeLoad: ({ context }) => sampleLimitsFor(context.academyClient),
-  loader: ({ context }) => loadTreino(context.academyClient),
+  loader: async ({ context }) => ({
+    treino: await loadTreinoIfAvailable(context.academyClient),
+  }),
   component: InterviewPage,
 });

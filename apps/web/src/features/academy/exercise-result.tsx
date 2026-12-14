@@ -8,6 +8,7 @@ import { matchingAnswer } from "@grifando/core/answer-checking";
 import { useRouteContext } from "@tanstack/react-router";
 import { useEffect, useId, useRef, useState } from "react";
 
+import { SECONDARY_BUTTON } from "../../components/notebook/buttons";
 import { Tag } from "../../components/notebook/notes";
 import { PenTick } from "../../components/notebook/pen-tick";
 import { MISTAKE_CATEGORY_WORDS } from "../../words";
@@ -16,9 +17,6 @@ import { academyFailureMessage } from "./academy-failure";
 import { closestAnswer, splitTemplate } from "./attempt-form";
 import { BusyStatus, ButtonSpinner, EXPLAIN_STEPS } from "./busy-status";
 import { ExerciseKeyNotice } from "./exercise-key-notice";
-
-export const SECONDARY_BUTTON =
-  "border-ink-3/60 text-ink hover:border-ink focus-visible:outline-pen-blue inline-flex cursor-pointer items-center gap-2 rounded border bg-transparent px-4 py-2 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-45";
 
 type ExplanationState =
   | { readonly kind: "idle" }

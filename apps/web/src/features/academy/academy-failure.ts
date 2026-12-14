@@ -2,7 +2,7 @@
 // messages in English (apps/server/src/academy/trainer/credentials.ts and the hosted session
 // gate), so a screen in Portuguese reads the failure's status and code instead, and keeps its own
 // words for anything else.
-import { AcademyRequestError } from "./academy-client";
+import { AcademyRequestError, isKeyRequired } from "./academy-client";
 
 // What each coded failure asks of the Learner: the hosted session gate's (docs/adr/0032), which
 // no retry passes, and those of the Trainer's key.
@@ -45,3 +45,15 @@ export const academyFailureMessage = (
   }
   return error.status === 429 ? RATE_LIMITED : fallback;
 };
+
+/**
+ * A failed Academy request as a screen shows it: the key notice when the Trainer has no key,
+ * otherwise its words in Portuguese, or the screen's own `fallback`.
+ */
+export const academyFailureNotice = (
+  error: unknown,
+  fallback: string
+): { readonly keyRequired: true } | { readonly errorMessage: string } =>
+  isKeyRequired(error)
+    ? { keyRequired: true }
+    : { errorMessage: academyFailureMessage(error, fallback) };

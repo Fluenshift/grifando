@@ -9,7 +9,10 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useId } from "react";
 
 import { Page, Spread } from "../components/notebook/spread";
-import { TECHNICAL_CATEGORY_LABELS } from "../features/academy/technical-category-labels";
+import {
+  ENGLISH_TECHNICAL_CATEGORIES,
+  TECHNICAL_CATEGORY_WORDS,
+} from "../words";
 
 // The left page takes the first half of the categories, the right page the rest.
 const HALF = Math.ceil(TECHNICAL_CATEGORIES.length / 2);
@@ -23,8 +26,12 @@ const CategoryPrompts = ({
 
   return (
     <section aria-labelledby={headingId} className="mt-7 first-of-type:mt-6">
-      <h2 className="eyebrow m-0" id={headingId}>
-        {TECHNICAL_CATEGORY_LABELS[category]}
+      <h2
+        className="eyebrow m-0"
+        id={headingId}
+        lang={ENGLISH_TECHNICAL_CATEGORIES.has(category) ? "en" : undefined}
+      >
+        {TECHNICAL_CATEGORY_WORDS[category]}
       </h2>
       <ul className="mt-1 list-none p-0">
         {getTechnicalPromptsByCategory(category).map((practicePrompt) => (

@@ -10,7 +10,7 @@ import { ExplainCodePractice } from "../features/academy/explain-code-practice";
 import { sampleLimitsFor } from "../features/academy/sample-limits";
 import {
   TreinoRightPage,
-  loadTreino,
+  loadTreinoIfAvailable,
 } from "../features/academy/treino-notebook";
 
 const routeApi = getRouteApi("/explain-code");
@@ -44,6 +44,8 @@ const ExplainCodePage = () => {
 
 export const Route = createFileRoute("/explain-code")({
   beforeLoad: ({ context }) => sampleLimitsFor(context.academyClient),
-  loader: ({ context }) => loadTreino(context.academyClient),
+  loader: async ({ context }) => ({
+    treino: await loadTreinoIfAvailable(context.academyClient),
+  }),
   component: ExplainCodePage,
 });

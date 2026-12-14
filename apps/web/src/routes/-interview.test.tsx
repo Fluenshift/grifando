@@ -16,6 +16,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
 import { AcademyRequestError } from "../features/academy/academy-client";
+import { createInMemoryAcademyClient } from "../features/academy/in-memory-academy-client";
 import { createInMemoryEvaluationClient } from "../features/evaluations/in-memory-evaluation-client";
 import { createAppRouter } from "../router";
 import { treinoAcademyClient } from "./-treino.fixtures";
@@ -117,6 +118,26 @@ describe("/interview", () => {
         name: "Tell me about a project you worked on recently.",
       })
     ).toHaveAttribute("lang", "en");
+  });
+
+  // ADR 0046 defers the interview: a Treino that cannot load must not keep it from starting.
+  it("starts the interview when the Treino cannot load", async () => {
+    const router = createAppRouter({
+      academyClient: createInMemoryAcademyClient({
+        interview: { started: { sessionId: "session-1", turn: firstTurn } },
+      }),
+      evaluationClient: createInMemoryEvaluationClient(),
+      history: createMemoryHistory({ initialEntries: ["/interview"] }),
+    });
+    await router.load();
+    render(<RouterProvider router={router} />);
+
+    expect(
+      screen.getByRole("button", { name: "Começar a entrevista" })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Não deu para carregar o Treino agora.")
+    ).toBeInTheDocument();
   });
 
   it("answers a turn, shows its Evaluation and asks the next question", async () => {
@@ -262,7 +283,7 @@ describe("/interview", () => {
     );
 
     expect(await within(page).findByRole("alert")).toHaveTextContent(
-      "Não deu para analisar esta resposta agora. Ela continua aqui: tente de novo."
+      "Não deu para terminar a avaliação desta resposta agora. Ela continua aqui: tente de novo."
     );
     expect(
       within(page).getByRole("textbox", { name: "Sua resposta" })
