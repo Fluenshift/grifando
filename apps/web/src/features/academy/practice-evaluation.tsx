@@ -7,8 +7,10 @@
 // and the natural version comes from the Enrichment (docs/adr/0028).
 import type { Evaluation, PracticeOccurrence } from "@grifando/contract";
 import { Link } from "@tanstack/react-router";
-import { useId, useState } from "react";
+import { useId } from "react";
 
+import { BUTTON, SECONDARY_BUTTON } from "../../components/notebook/buttons";
+import { useLitMark } from "../../components/notebook/lit-mark";
 import { MarkedText } from "../../components/notebook/marked-text";
 import {
   FindingNote,
@@ -18,8 +20,6 @@ import {
 } from "../../components/notebook/notes";
 import { ScoreLoop } from "../../components/notebook/score";
 import { countLabel } from "../progress/series-parts";
-import { SECONDARY_BUTTON } from "./exercise-result";
-import { BUTTON } from "./treino-notebook";
 
 const SECTION_HEADING = "eyebrow text-pen-green";
 
@@ -48,7 +48,7 @@ export const PracticeEvaluation = ({
   readonly occurrences: readonly PracticeOccurrence[];
   readonly onWriteAnother: () => void;
 }) => {
-  const [activeMarkId, setActiveMarkId] = useState<string | null>(null);
+  const { activeMarkId, lightWhile, setActiveMarkId } = useLitMark();
   const idPrefix = useId();
   const textHeadingId = useId();
   const correctedHeadingId = useId();
@@ -58,16 +58,6 @@ export const PracticeEvaluation = ({
   const naturalnessNotes = occurrences.filter(
     (occurrence) => occurrence.findingPosition === null
   );
-
-  // A note lights its mark while hovered or focused; leaving it puts out only its own light.
-  const lightWhile = (markId: string) => (active: boolean) => {
-    setActiveMarkId((current) => {
-      if (active) {
-        return markId;
-      }
-      return current === markId ? null : current;
-    });
-  };
 
   return (
     <div className="space-y-7">

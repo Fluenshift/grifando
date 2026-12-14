@@ -21,10 +21,16 @@ const BAND_RANGES = PROFICIENCY_BANDS.map((band) => {
 // The band's word in the loop: the pen's full size for a short word (Claro, Natural), smaller and
 // on two lines at most for a long one (Compreensível, Precisa de revisão), so it stays inside the
 // loop (#441).
-const BAND_WORD_CLASS = (word: string) =>
-  word.length > 8
-    ? "max-w-[80px] text-[14px] leading-[1.05] text-balance"
-    : "text-[22px] leading-none";
+const LONG_BAND_WORD = "max-w-[80px] text-[14px] leading-[1.05] text-balance";
+
+const SHORT_BAND_WORD = "text-[22px] leading-none";
+
+const BAND_WORD_SIZE: Readonly<Record<ProficiencyBand, string>> = {
+  Clear: SHORT_BAND_WORD,
+  "Needs revision": LONG_BAND_WORD,
+  Natural: SHORT_BAND_WORD,
+  Understandable: LONG_BAND_WORD,
+};
 
 export const ScoreLoop = ({
   band,
@@ -53,10 +59,7 @@ export const ScoreLoop = ({
     </b>
     <span
       aria-hidden="true"
-      className={cn(
-        "font-pen mx-auto font-bold",
-        BAND_WORD_CLASS(PROFICIENCY_BAND_WORDS[band])
-      )}
+      className={cn("font-pen mx-auto font-bold", BAND_WORD_SIZE[band])}
     >
       {PROFICIENCY_BAND_WORDS[band]}
     </span>

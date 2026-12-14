@@ -5,16 +5,15 @@
 // retried, as on /write (docs/adr/0024). The Deploy Profile's caps size both sheets
 // (docs/adr/0006).
 import type { SampleLimits } from "@grifando/contract";
-import { cn } from "@grifando/ui/utils";
 import { useRouteContext } from "@tanstack/react-router";
 import { useState } from "react";
 
+import { SUBMIT_BUTTON } from "../../components/notebook/buttons";
 import { BusyStatus, ButtonSpinner, WRITING_STEPS } from "./busy-status";
 import { KeyRequiredNotice } from "./key-required-notice";
 import { PracticeEvaluation } from "./practice-evaluation";
 import { submitState } from "./practice-writing";
 import type { ViewState } from "./practice-writing";
-import { BUTTON } from "./treino-notebook";
 import { WritingSheet } from "./writing-sheet";
 
 export const ExplainCodePractice = ({
@@ -83,10 +82,7 @@ export const ExplainCodePractice = ({
       ) : null}
       <div className="flex flex-wrap items-center gap-4">
         <button
-          className={cn(
-            BUTTON,
-            "cursor-pointer items-center gap-2 disabled:cursor-not-allowed disabled:opacity-55"
-          )}
+          className={SUBMIT_BUTTON}
           disabled={isSubmitting || !canSubmit}
           onClick={() => {
             void handleSubmit();

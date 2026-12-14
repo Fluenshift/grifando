@@ -7,12 +7,13 @@
 import { cn } from "@grifando/ui/utils";
 import { useId } from "react";
 
-const characterCount = (length: number, maxLength: number | null) => {
-  if (maxLength !== null) {
-    return `${String(length)} / ${String(maxLength)}`;
-  }
-  return `${String(length)} ${length === 1 ? "caractere" : "caracteres"}`;
-};
+import { countLabel } from "../progress/series-parts";
+
+// The sheet's count: up to its cap ("0 / 4000"), or the characters so far ("12 caracteres").
+const characterCount = (length: number, maxLength: number | null) =>
+  maxLength === null
+    ? countLabel(length, "caractere", "caracteres")
+    : `${String(length)} / ${String(maxLength)}`;
 
 export const WritingSheet = ({
   disabled,

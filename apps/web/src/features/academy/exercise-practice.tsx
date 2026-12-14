@@ -11,6 +11,7 @@ import { useRouteContext } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 
+import { BUTTON, SECONDARY_BUTTON } from "../../components/notebook/buttons";
 import { PenTick } from "../../components/notebook/pen-tick";
 import { EXERCISE_TYPE_WORDS } from "../../words";
 import { AcademyRequestError, isKeyRequired } from "./academy-client";
@@ -19,8 +20,7 @@ import { academyFailureMessage } from "./academy-failure";
 import { AttemptForm, GradedAnswer } from "./attempt-form";
 import { BusyStatus, EXERCISE_STEPS } from "./busy-status";
 import { ExerciseKeyNotice } from "./exercise-key-notice";
-import { ExerciseResult, SECONDARY_BUTTON } from "./exercise-result";
-import { BUTTON } from "./treino-notebook";
+import { ExerciseResult } from "./exercise-result";
 
 /** A round: the Exercises the Learner works through, and whether each answer so far was right. */
 export interface Round {

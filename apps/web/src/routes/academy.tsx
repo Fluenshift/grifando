@@ -6,9 +6,9 @@
 import { createFileRoute, getRouteApi, Link } from "@tanstack/react-router";
 import { useId } from "react";
 
+import { BUTTON } from "../components/notebook/buttons";
 import { Page, Spread } from "../components/notebook/spread";
 import {
-  BUTTON,
   TreinoDateline,
   TreinoRightPage,
   loadTreino,

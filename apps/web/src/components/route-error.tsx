@@ -7,7 +7,7 @@ import { Link, useRouter } from "@tanstack/react-router";
 import { useId } from "react";
 
 import { academyFailureMessage } from "../features/academy/academy-failure";
-import { BUTTON } from "../features/academy/treino-notebook";
+import { BUTTON } from "./notebook/buttons";
 import { Page } from "./notebook/spread";
 
 const GENERIC_FAILURE =

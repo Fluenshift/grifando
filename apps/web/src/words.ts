@@ -7,6 +7,7 @@ import type {
   FindingSeverity,
   MistakeCategory,
   ProficiencyBand,
+  TechnicalCategory,
   TextKind,
 } from "@grifando/contract";
 
@@ -17,13 +18,53 @@ export const TEXT_KIND_WORDS: Readonly<Record<TextKind, string>> = {
   "pull-request": "Pull request",
 };
 
-/** Where a Learner's text sits, by its Text Kind: "No seu pull request de hoje" (#424). */
-export const IN_TEXT_KIND_WORDS: Readonly<Record<TextKind, string>> = {
-  issue: "Na sua issue",
-  other: "No seu texto",
-  prompt: "No seu prompt",
-  "pull-request": "No seu pull request",
+/**
+ * Where a Learner's text sits, by its Text Kind, as "No seu pull request de hoje" says it (#424):
+ * the words before the kind, and the kind, which is English except for a text of other kind.
+ */
+export const IN_TEXT_KIND_WORDS: Readonly<
+  Record<TextKind, readonly [string, string]>
+> = {
+  issue: ["Na sua", "issue"],
+  other: ["No seu", "texto"],
+  prompt: ["No seu", "prompt"],
+  "pull-request": ["No seu", "pull request"],
 };
+
+/**
+ * Each Technical Category's word: Portuguese where Portuguese has one, and the name a Brazilian
+ * developer says in English otherwise, which `ENGLISH_TECHNICAL_CATEGORIES` lists (#446).
+ */
+export const TECHNICAL_CATEGORY_WORDS: Readonly<
+  Record<TechnicalCategory, string>
+> = {
+  AI: "IA",
+  ALGORITHMS: "Algoritmos",
+  ARCHITECTURE: "Arquitetura",
+  BACKEND: "Backend",
+  CLOUD: "Cloud",
+  CODE_REVIEW: "Code Review",
+  DATABASES: "Bancos de dados",
+  DEVOPS: "DevOps",
+  FRONTEND: "Frontend",
+  GIT: "Git",
+  GITHUB: "GitHub",
+  SECURITY: "Segurança",
+  SYSTEM_DESIGN: "System Design",
+  TESTING: "Testes",
+};
+
+export const ENGLISH_TECHNICAL_CATEGORIES: ReadonlySet<TechnicalCategory> =
+  new Set<TechnicalCategory>([
+    "BACKEND",
+    "CLOUD",
+    "CODE_REVIEW",
+    "DEVOPS",
+    "FRONTEND",
+    "GIT",
+    "GITHUB",
+    "SYSTEM_DESIGN",
+  ]);
 
 export const ERROR_CATEGORY_WORDS: Readonly<Record<ErrorCategory, string>> = {
   Article: "Artigo",

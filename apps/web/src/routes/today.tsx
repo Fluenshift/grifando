@@ -6,7 +6,7 @@ import { createFileRoute, getRouteApi } from "@tanstack/react-router";
 
 import { sampleLimitsFor } from "../features/academy/sample-limits";
 import { TodaySession } from "../features/academy/today-session";
-import { loadTreino } from "../features/academy/treino-notebook";
+import { loadTreinoIfAvailable } from "../features/academy/treino-notebook";
 
 const routeApi = getRouteApi("/today");
 
@@ -28,9 +28,9 @@ const TodayPage = () => {
 export const Route = createFileRoute("/today")({
   beforeLoad: ({ context }) => sampleLimitsFor(context.academyClient),
   loader: async ({ context }) => {
-    const [challenge, { treino }] = await Promise.all([
+    const [challenge, treino] = await Promise.all([
       context.academyClient.getDailyChallenge(),
-      loadTreino(context.academyClient),
+      loadTreinoIfAvailable(context.academyClient),
     ]);
     return { challenge, treino };
   },

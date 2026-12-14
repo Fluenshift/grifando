@@ -95,7 +95,7 @@ export const TodaySession = ({
 }: {
   readonly challenge: DailyChallenge;
   readonly sampleLimits: SampleLimits;
-  readonly treino: Treino;
+  readonly treino: Treino | null;
 }) => {
   const [step, setStep] = useState<Step>({ kind: "write" });
 

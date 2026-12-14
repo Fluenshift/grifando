@@ -102,8 +102,9 @@ describe("/write", () => {
       title: "Tema técnico",
     });
     const left = screen.getByRole("region", { name: "Tema técnico" });
-    expect(within(left).getByText("Treino · Backend")).toBeInTheDocument();
-    expect(within(left).getByText("Backend")).toHaveAttribute("lang", "en");
+    const topic = within(left).getByText("Backend");
+    expect(topic).toHaveAttribute("lang", "en");
+    expect(topic.closest("p")).toHaveTextContent("Treino · Backend");
     expect(
       within(left).getByText(
         "Explain the difference between synchronous and asynchronous request handling."

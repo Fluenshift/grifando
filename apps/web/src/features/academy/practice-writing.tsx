@@ -8,18 +8,15 @@ import type {
   Evaluation,
   PracticeOccurrence,
   SampleLimits,
-  TechnicalCategory,
 } from "@grifando/contract";
-import { cn } from "@grifando/ui/utils";
 import { useRouteContext } from "@tanstack/react-router";
 import { useState } from "react";
 
-import { isKeyRequired } from "./academy-client";
-import { academyFailureMessage } from "./academy-failure";
+import { SUBMIT_BUTTON } from "../../components/notebook/buttons";
+import { academyFailureNotice } from "./academy-failure";
 import { BusyStatus, ButtonSpinner, WRITING_STEPS } from "./busy-status";
 import { KeyRequiredNotice } from "./key-required-notice";
 import { PracticeEvaluation } from "./practice-evaluation";
-import { BUTTON } from "./treino-notebook";
 import { WritingSheet } from "./writing-sheet";
 
 const GENERIC_FAILURE_MESSAGE =
@@ -27,15 +24,7 @@ const GENERIC_FAILURE_MESSAGE =
 
 // The Evaluation was saved but the Enrichment failed (docs/adr/0026): the text can go again.
 const ENRICHMENT_FAILURE_MESSAGE =
-  "Não deu para analisar este texto agora. Seu texto continua aqui: tente de novo.";
-
-export type InitialPracticePrompt =
-  | { readonly promptText: string; readonly promptType: "DAILY_CHALLENGE" }
-  | {
-      readonly promptText: string;
-      readonly promptType: "TECHNICAL";
-      readonly technicalCategory: TechnicalCategory;
-    };
+  "Não deu para terminar a avaliação deste texto agora. Seu texto continua aqui: tente de novo.";
 
 export type ViewState =
   | {
@@ -74,12 +63,10 @@ export const submitState = async (
           occurrences: result.occurrences,
         };
   } catch (error) {
-    return isKeyRequired(error)
-      ? { keyRequired: true, kind: "editing" }
-      : {
-          errorMessage: academyFailureMessage(error, GENERIC_FAILURE_MESSAGE),
-          kind: "editing",
-        };
+    return {
+      ...academyFailureNotice(error, GENERIC_FAILURE_MESSAGE),
+      kind: "editing",
+    };
   }
 };
 
@@ -153,10 +140,7 @@ export const PracticeWriting = ({
       ) : null}
       <div className="flex flex-wrap items-center gap-4">
         <button
-          className={cn(
-            BUTTON,
-            "cursor-pointer items-center gap-2 disabled:cursor-not-allowed disabled:opacity-55"
-          )}
+          className={SUBMIT_BUTTON}
           disabled={isSubmitting || text.trim().length === 0}
           onClick={() => {
             void handleSubmit();

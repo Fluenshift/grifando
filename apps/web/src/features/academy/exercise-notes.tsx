@@ -5,6 +5,7 @@
 // sentence where it last appeared and the other texts where it did (#424).
 import type {
   ExercisePattern,
+  MistakeCategory,
   OccurrenceSentence,
   PatternOccurrence,
 } from "@grifando/contract";
@@ -17,17 +18,39 @@ import {
   EXERCISE_TYPE_WORDS,
   IN_TEXT_KIND_WORDS,
   MISTAKE_CATEGORY_WORDS,
-  TEXT_KIND_WORDS,
 } from "../../words";
+import { KindWord } from "../evaluations/evaluation-notebook";
 import { positionOf, roundOf } from "./exercise-practice";
 import type { ExercisePracticeModel, Round } from "./exercise-practice";
-import { lastSeenWords } from "./treino-notebook";
+import { daysSince, lastSeenWords } from "./treino-notebook";
 
 const SECTION =
   "border-rule mt-6 border-t border-dashed pt-5 first-of-type:mt-5";
 
 const timesWords = (count: number) =>
   `${count} ${count === 1 ? "vez" : "vezes"} nos seus textos`;
+
+// What a screen reader hears before a span and its rewriting: an Error and its Correction, or,
+// for a Naturalness Note's pattern, which is no Error (CONTEXT.md), how the Learner wrote it and
+// how it reads more naturally (#446).
+const SPAN_LABELS = {
+  error: { original: "Erro:", rewritten: "Correção:" },
+  natural: { original: "Como você escreveu:", rewritten: "Mais natural:" },
+} as const;
+
+const SpanLabel = ({
+  category,
+  part,
+}: {
+  readonly category: MistakeCategory;
+  readonly part: "original" | "rewritten";
+}) => (
+  <span className="sr-only" lang="pt-BR">
+    {
+      SPAN_LABELS[category === "UNNATURAL_PHRASING" ? "natural" : "error"][part]
+    }{" "}
+  </span>
+);
 
 const PatternNote = ({
   pattern,
@@ -45,15 +68,11 @@ const PatternNote = ({
       </h3>
       {showExample ? (
         <p className="m-0 mt-2 font-serif text-lg leading-snug" lang="en">
-          <span className="sr-only" lang="pt-BR">
-            Erro:{" "}
-          </span>
+          <SpanLabel category={pattern.category} part="original" />
           <s className="text-ink-3 decoration-pen decoration-[1.5px]">
             {pattern.exampleOriginal}
           </s>{" "}
-          <span className="sr-only" lang="pt-BR">
-            Correção:{" "}
-          </span>
+          <SpanLabel category={pattern.category} part="rewritten" />
           <span className="pen text-[1.3em]">{pattern.exampleCorrection}</span>
         </p>
       ) : null}
@@ -71,20 +90,27 @@ const PatternNote = ({
 };
 
 // Where the Learner's sentence sits: "No seu pull request de hoje", "Na sua issue de ontem",
-// "No seu prompt, há 4 dias".
-const originWords = ({ evaluatedAt, textKind }: PatternOccurrence) => {
-  const day = lastSeenWords(evaluatedAt);
-  return day.startsWith("há")
-    ? `${IN_TEXT_KIND_WORDS[textKind]}, ${day}`
-    : `${IN_TEXT_KIND_WORDS[textKind]} de ${day}`;
+// "No seu prompt, há 4 dias", the English kind marked as English.
+const OriginWords = ({ evaluatedAt, textKind }: PatternOccurrence) => {
+  const [place, kind] = IN_TEXT_KIND_WORDS[textKind];
+  const days = daysSince(evaluatedAt);
+  return (
+    <>
+      {`${place} `}
+      {textKind === "other" ? kind : <span lang="en">{kind}</span>}
+      {days < 2 ? ` de ${lastSeenWords(evaluatedAt)}` : `, há ${days} dias`}
+    </>
+  );
 };
 
 // The Learner's own sentence where the pattern last appeared: the span under the highlighter and
 // its Correction in pen; the span alone when its sentence was not found.
 const OriginNote = ({
+  category,
   newest,
   sentence,
 }: {
+  readonly category: MistakeCategory;
   readonly newest: PatternOccurrence;
   readonly sentence: OccurrenceSentence | null;
 }) => {
@@ -93,22 +119,18 @@ const OriginNote = ({
   return (
     <section aria-labelledby={headingId} className={SECTION}>
       <h3 className="eyebrow m-0" id={headingId}>
-        {originWords(newest)}
+        <OriginWords {...newest} />
       </h3>
       <blockquote
         className="text-ink m-0 mt-2 font-serif text-lg leading-relaxed"
         lang="en"
       >
         {sentence?.before}
-        <span className="sr-only" lang="pt-BR">
-          Erro:{" "}
-        </span>
+        <SpanLabel category={category} part="original" />
         <mark className="highlighter text-ink">
           {sentence?.span ?? newest.original}
         </mark>{" "}
-        <span className="sr-only" lang="pt-BR">
-          Correção:{" "}
-        </span>
+        <SpanLabel category={category} part="rewritten" />
         <span className="pen text-[1.3em]">{newest.correction}</span>
         {sentence?.after}
       </blockquote>
@@ -139,8 +161,8 @@ const WhereNote = ({
               {occurrence.original}
             </span>{" "}
             <span className="text-ink-3 text-[12.5px]">
-              {TEXT_KIND_WORDS[occurrence.textKind]} ·{" "}
-              {lastSeenWords(occurrence.evaluatedAt)}
+              <KindWord kind={occurrence.textKind} />
+              {` · ${lastSeenWords(occurrence.evaluatedAt)}`}
             </span>
           </li>
         ))}
@@ -213,7 +235,11 @@ const PatternTextsNotes = ({
   return (
     <>
       {answered && newest !== undefined ? (
-        <OriginNote newest={newest} sentence={pattern.sentence} />
+        <OriginNote
+          category={pattern.category}
+          newest={newest}
+          sentence={pattern.sentence}
+        />
       ) : null}
       <div
         className={cn(
