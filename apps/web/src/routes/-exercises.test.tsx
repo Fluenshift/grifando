@@ -342,8 +342,18 @@ describe("/exercises after an Attempt", () => {
   });
 
   it("writes a right answer back as the answer key spells it", async () => {
+    // "on" is the second acceptable answer: the one the Learner's answer matched comes back.
     const { page } = await renderExercises({
-      graded: { blank: { ...gradedBlank, isCorrect: true } },
+      graded: {
+        blank: {
+          ...gradedBlank,
+          exercise: {
+            ...gradedBlank.exercise,
+            acceptableAnswers: ["upon", "on"],
+          },
+          isCorrect: true,
+        } as GradedAttempt,
+      },
       pending: [fillBlank],
     });
     const answer = await within(page).findByRole("textbox", {
