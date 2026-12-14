@@ -18,6 +18,14 @@ const BAND_RANGES = PROFICIENCY_BANDS.map((band) => {
   return { band, from: Math.min(...scores), to: Math.max(...scores) };
 });
 
+// The band's word in the loop: the pen's full size for a short word (Claro, Natural), smaller and
+// on two lines at most for a long one (Compreensível, Precisa de revisão), so it stays inside the
+// loop (#441).
+const BAND_WORD_CLASS = (word: string) =>
+  word.length > 8
+    ? "max-w-[80px] text-[14px] leading-[1.05] text-balance"
+    : "text-[22px] leading-none";
+
 export const ScoreLoop = ({
   band,
   score,
@@ -45,7 +53,10 @@ export const ScoreLoop = ({
     </b>
     <span
       aria-hidden="true"
-      className="font-pen text-[22px] leading-none font-bold"
+      className={cn(
+        "font-pen mx-auto font-bold",
+        BAND_WORD_CLASS(PROFICIENCY_BAND_WORDS[band])
+      )}
     >
       {PROFICIENCY_BAND_WORDS[band]}
     </span>
