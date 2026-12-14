@@ -113,8 +113,8 @@ const httpServer = <R>(profile: Effect.Effect<ProfileServer, never, R>) =>
           ),
         listEvaluations: () => listEvaluations(),
         listPendingExercises: listPendingWithPatterns,
-        // The event carries codes, timings and the model, never the Writing Sample.
         removeCapturedPrompt,
+        // The event carries codes, timings and the model, never the Writing Sample.
         logEvaluation: (event) => {
           Effect.runSyncWith(services)(
             Effect.logInfo("writing-evaluation").pipe(

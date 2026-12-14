@@ -211,6 +211,10 @@ export const LocalPrivacy = ({ setup }: { readonly setup: SetupStatus }) => (
         As chaves dos provedores ficam no servidor. Depois do envio, vale a
         política de dados do provedor.
       </li>
+      <li>
+        Os prompts coletados dos seus agentes de código ficam neste computador
+        até você avaliar ou deixar cada um de lado.
+      </li>
       <li>Este app funciona só em localhost e não tem autenticação.</li>
     </ul>
   </PrivacyPage>

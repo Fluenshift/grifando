@@ -221,6 +221,43 @@ describe("Captured Prompts", () => {
     ]);
   });
 
+  it("keeps the newest time of a prompt typed twice", async () => {
+    const run = await withHistories({
+      claudeCode: await historyFile([
+        claudeCode("Why does the build fail on CI?", 1000),
+        claudeCode("Why does the build fail on CI?", 5000),
+      ]),
+    });
+
+    const listed = await run(listCapturedPrompts());
+
+    expect(summary(listed.prompts)).toStrictEqual([
+      [
+        "claude-code",
+        "en",
+        "Why does the build fail on CI?",
+        new Date(5000).toISOString(),
+      ],
+    ]);
+  });
+
+  // Postgres refuses a NUL character in text; the import keeps the rest of the prompt (#456).
+  it("goes on past a prompt with a character the database refuses", async () => {
+    const run = await withHistories({
+      claudeCode: await historyFile([
+        claudeCode("Please fix\u0000 the failing test", 1000),
+        claudeCode("Why does the build fail on CI?", 2000),
+      ]),
+    });
+
+    const listed = await run(listCapturedPrompts());
+
+    expect(listed.prompts.map(({ text }) => text)).toStrictEqual([
+      "Why does the build fail on CI?",
+      "Please fix the failing test",
+    ]);
+  });
+
   it("brings no prompt back once the Learner set it aside", async () => {
     const run = await withHistories({
       claudeCode: await historyFile(CLAUDE_CODE_HISTORY),

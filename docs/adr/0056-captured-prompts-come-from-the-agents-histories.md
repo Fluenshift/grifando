@@ -39,8 +39,10 @@
 2. Only what the Learner typed is captured: slash commands, `!` shell lines and `#` memory lines
    are skipped, pasted-text and image placeholders are removed, and a prompt keeps its place only
    with at least three words left. Pasted text is often a log or an AI's answer, and the
-   placeholders are what lets the history tell it apart. Only Claude Code's history has them:
-   a text pasted into Codex or Antigravity CLI counts as typed.
+   placeholders are what lets the history tell it apart. Only Claude Code's history has them,
+   and since 2026-12-03 it keeps a short paste inside the text and lists it in `inlinePastes`,
+   which the import removes too (#456): a text pasted into Codex or Antigravity CLI counts as
+   typed.
 3. A Captured Prompt waits in the Learner's database, and no model reads it. The Learner either
    evaluates it, as a work Writing Sample of Text Kind prompt through the Writing Desk's endpoint,
    or sets it aside. Either takes it off the list and erases its text, keeping a hash so that the

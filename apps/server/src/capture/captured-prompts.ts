@@ -36,27 +36,34 @@ const isCaptureAgent = Schema.is(CaptureAgent);
 const hashOf = (text: string) =>
   createHash("sha256").update(text, "utf-8").digest("hex");
 
-// The typed prompts of a history file, once each, or nothing when the file cannot be read.
-const readHistory = (agent: CaptureAgent, file: string) =>
-  Effect.tryPromise({
-    catch: () => "unreadable" as const,
-    try: () => readFile(file, "utf-8"),
-  }).pipe(
-    Effect.match({
-      onFailure: () => Option.none<ReadonlyMap<string, TypedPrompt>>(),
-      onSuccess: (content) => {
-        const prompts = new Map<string, TypedPrompt>();
-        for (const line of content.split("\n")) {
-          const prompt = typedPromptOf(agent, line);
-          const textHash = prompt === undefined ? "" : hashOf(prompt.text);
-          if (prompt !== undefined && !prompts.has(textHash)) {
-            prompts.set(textHash, prompt);
+// The typed prompts of a history file, once each at its newest time, or nothing when the file
+// cannot be read.
+const readHistory = Effect.fn("CapturedPrompts.readHistory")(
+  (agent: CaptureAgent, file: string) =>
+    Effect.tryPromise({
+      catch: () => "unreadable" as const,
+      try: () => readFile(file, "utf-8"),
+    }).pipe(
+      Effect.match({
+        onFailure: () => Option.none<ReadonlyMap<string, TypedPrompt>>(),
+        onSuccess: (content) => {
+          const prompts = new Map<string, TypedPrompt>();
+          for (const line of content.split("\n")) {
+            const prompt = typedPromptOf(agent, line);
+            const textHash = prompt === undefined ? "" : hashOf(prompt.text);
+            const held = prompts.get(textHash);
+            if (
+              prompt !== undefined &&
+              (held === undefined || held.writtenAt < prompt.writtenAt)
+            ) {
+              prompts.set(textHash, prompt);
+            }
           }
-        }
-        return Option.some<ReadonlyMap<string, TypedPrompt>>(prompts);
-      },
-    })
-  );
+          return Option.some<ReadonlyMap<string, TypedPrompt>>(prompts);
+        },
+      })
+    )
+);
 
 const chunksOf = <A>(items: readonly A[], size: number): A[][] =>
   Array.from({ length: Math.ceil(items.length / size) }, (_, index) =>

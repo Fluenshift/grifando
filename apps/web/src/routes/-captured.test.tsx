@@ -140,7 +140,7 @@ describe("Coletados", () => {
     renderCaptured();
 
     const others = await screen.findByText(
-      "Em português ou sem idioma claro (1)"
+      "Em português (1) ou sem idioma claro (0)"
     );
     const portuguese = screen.getByText(
       "Corrige o teste que está falhando por favor."
@@ -365,6 +365,90 @@ describe("Coletados", () => {
     expect(
       await screen.findByRole("region", { name: "Em inglês" })
     ).toHaveTextContent("1.585 esperando; aqui estão os mais recentes.");
+  });
+
+  // The Evaluation is stored and paid for: a failed removal must not hide it, nor invite a second
+  // Evaluation of the same prompt (#456).
+  it("opens the Evaluation even when the prompt cannot be taken off the list", async () => {
+    const inMemory = createInMemoryEvaluationClient({
+      capturedPrompts: WAITING,
+      setupStatus: CONFIGURED,
+    });
+    const router = createAppRouter({
+      deployProfile: "local",
+      evaluationClient: {
+        ...inMemory,
+        removeCapturedPrompt: () =>
+          Promise.reject(new TypeError("Failed to fetch")),
+      },
+      history: createMemoryHistory({ initialEntries: ["/captured"] }),
+    });
+    render(<RouterProvider router={router} />);
+    const [first] = await englishItems();
+
+    await userEvent.click(
+      within(first ?? document.body).getByRole("button", { name: "Avaliar" })
+    );
+
+    await waitFor(() => {
+      expect(router.state.location.pathname).toMatch(/^\/evaluations\/.+/u);
+    });
+  });
+
+  it("only refreshes the list when a prompt set aside was already gone", async () => {
+    const { client } = renderCaptured();
+    const [first] = await englishItems();
+    await client.removeCapturedPrompt("captured-1");
+
+    await userEvent.click(
+      within(first ?? document.body).getByRole("button", {
+        name: "Deixar de lado",
+      })
+    );
+
+    await waitFor(async () => {
+      expect(itemTexts(await englishItems())).toStrictEqual([
+        "rode o build e see if the tests pass",
+      ]);
+    });
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  // Turning capture off keeps what was stored; the Learner still evaluates or sets it aside.
+  it("shows the prompts already stored while capture is off", async () => {
+    renderCaptured({
+      capturedPrompts: {
+        ...WAITING,
+        agents: [
+          { agent: "claude-code", state: "off" },
+          { agent: "codex", state: "off" },
+          { agent: "antigravity", state: "off" },
+        ],
+      },
+    });
+
+    expect(
+      await screen.findByRole("region", { name: "A coleta está desligada" })
+    ).toBeVisible();
+    expect(itemTexts(await englishItems())).toStrictEqual([
+      "Why does the build fail on CI?",
+      "rode o build e see if the tests pass",
+    ]);
+  });
+
+  it("counts the Portuguese and the unknown prompts apart, and says it lists the newest", async () => {
+    renderCaptured({
+      capturedPrompts: {
+        ...WAITING,
+        counts: { en: 1, mixed: 1, pt: 1200, unknown: 30 },
+      },
+    });
+
+    await userEvent.click(
+      await screen.findByText("Em português (1.200) ou sem idioma claro (30)")
+    );
+
+    expect(screen.getByText("Aqui estão os mais recentes.")).toBeVisible();
   });
 
   // The hosted profile captures nothing (docs/adr/0056).

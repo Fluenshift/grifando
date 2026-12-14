@@ -1,8 +1,21 @@
 // The coding agents' histories the local profile imports Captured Prompts from (docs/adr/0056).
-// Each agent is off until its variable names a file; the hosted profile reads neither. An empty
-// variable reads as missing, so it leaves its agent off.
+// Each agent is off until its variable names a file; the hosted profile reads none. An empty
+// variable reads as missing, so it leaves its agent off, and a leading `~/` is the home
+// directory, as a shell reads it (#456).
+import { homedir } from "node:os";
+import path from "node:path";
+
 import { Config, Context, Effect, Layer } from "effect";
 import type { Option } from "effect";
+
+const historyPath = (name: string) =>
+  Config.option(
+    Config.NonEmptyString(name).pipe(
+      Config.map((file) =>
+        file.startsWith("~/") ? path.join(homedir(), file.slice(2)) : file
+      )
+    )
+  );
 
 export class CaptureConfig extends Context.Service<
   CaptureConfig,
@@ -20,9 +33,9 @@ export class CaptureConfig extends Context.Service<
     Effect.gen(function* () {
       const [antigravityHistory, claudeCodeHistory, codexHistory] =
         yield* Config.all([
-          Config.option(Config.NonEmptyString("ANTIGRAVITY_HISTORY")),
-          Config.option(Config.NonEmptyString("CLAUDE_CODE_HISTORY")),
-          Config.option(Config.NonEmptyString("CODEX_HISTORY")),
+          historyPath("ANTIGRAVITY_HISTORY"),
+          historyPath("CLAUDE_CODE_HISTORY"),
+          historyPath("CODEX_HISTORY"),
         ]);
       return CaptureConfig.of({
         antigravityHistory,
