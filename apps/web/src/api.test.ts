@@ -164,6 +164,59 @@ describe("HTTP Evaluation client", () => {
     ]);
   });
 
+  // The local profile's Captured Prompts (docs/adr/0056).
+  test("lists the Captured Prompts the server imported", async () => {
+    const captured = {
+      agents: [
+        { agent: "claude-code", state: "ready" },
+        { agent: "codex", state: "off" },
+      ],
+      counts: { en: 1, mixed: 0, pt: 0, unknown: 0 },
+      prompts: [
+        {
+          agent: "claude-code",
+          id: "captured-1",
+          language: "en",
+          text: "Why does the build fail on CI?",
+          writtenAt: "2026-12-14T18:36:15.000Z",
+        },
+      ],
+    };
+    const client = createHttpEvaluationClient({
+      fetch: (input) => {
+        expect(input).toBe("/api/captured-prompts");
+        return Promise.resolve(Response.json(captured));
+      },
+    });
+
+    expect(await client.listCapturedPrompts()).toStrictEqual(captured);
+  });
+
+  test("sets aside exactly one encoded Captured Prompt", async () => {
+    const requests: string[] = [];
+    const client = createHttpEvaluationClient({
+      fetch: (input, init) => {
+        requests.push(`${init?.method ?? "GET"} ${String(input)}`);
+        return Promise.resolve(new Response(null, { status: 204 }));
+      },
+    });
+
+    await client.removeCapturedPrompt("a/b");
+
+    expect(requests).toStrictEqual(["DELETE /api/captured-prompts/a%2Fb"]);
+  });
+
+  test("fails to set aside a Captured Prompt that is not waiting", async () => {
+    const client = createHttpEvaluationClient({
+      fetch: () =>
+        Promise.resolve(Response.json({ error: "Not found" }, { status: 404 })),
+    });
+
+    await expect(client.removeCapturedPrompt("gone")).rejects.toBeInstanceOf(
+      EvaluationRequestError
+    );
+  });
+
   test("deletes exactly one encoded Evaluation identity", async () => {
     const client = createHttpEvaluationClient({
       fetch: (input, init) => {

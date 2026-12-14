@@ -297,8 +297,20 @@ export const createHttpEvaluationClient = ({
       return requireJson(await api.setup.$get(), decodeSetupStatus);
     },
 
+    listCapturedPrompts() {
+      return Promise.resolve({
+        agents: [],
+        counts: { en: 0, mixed: 0, pt: 0, unknown: 0 },
+        prompts: [],
+      });
+    },
+
     async listEvaluations() {
       return requireJson(await api.evaluations.$get(), decodeSummaries);
+    },
+
+    removeCapturedPrompt() {
+      return Promise.resolve();
     },
   };
 };

@@ -1,0 +1,371 @@
+// Coletados, the local profile's Captured Prompts (docs/adr/0056, #450): the prompts the Learner
+// typed into a coding agent, which no model reads until the Learner evaluates one. In Portuguese
+// (docs/adr/0048), the prompts themselves marked as the language they are in.
+import type {
+  CapturedPrompts,
+  DeployProfile,
+  EvaluationSubmissionResult,
+  SetupStatus,
+  TextKind,
+} from "@grifando/contract";
+import { RouterProvider, createMemoryHistory } from "@tanstack/react-router";
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it } from "vitest";
+
+import type { EvaluationClient } from "../features/evaluations/evaluation-client";
+import { createInMemoryEvaluationClient } from "../features/evaluations/in-memory-evaluation-client";
+import type { InMemoryEvaluationScenario } from "../features/evaluations/in-memory-evaluation-client";
+import { createAppRouter } from "../router";
+
+const WAITING: CapturedPrompts = {
+  agents: [
+    { agent: "claude-code", state: "ready" },
+    { agent: "codex", state: "off" },
+  ],
+  counts: { en: 1, mixed: 1, pt: 1, unknown: 0 },
+  prompts: [
+    {
+      agent: "claude-code",
+      id: "captured-1",
+      language: "en",
+      text: "Why does the build fail on CI?",
+      writtenAt: "2026-12-14T18:36:15.000Z",
+    },
+    {
+      agent: "codex",
+      id: "captured-2",
+      language: "mixed",
+      text: "rode o build e see if the tests pass",
+      writtenAt: "2026-12-13T10:00:00.000Z",
+    },
+    {
+      agent: "claude-code",
+      id: "captured-3",
+      language: "pt",
+      text: "Corrige o teste que está falhando por favor.",
+      writtenAt: "2026-12-14T19:00:00.000Z",
+    },
+  ],
+};
+
+const CONFIGURED: SetupStatus = {
+  configured: true,
+  dataLocation: "./.data/pglite",
+  model: "openai/gpt-5.6-terra",
+  provider: "OpenRouter",
+  rubricVersion: "2-provisional",
+};
+
+interface Submission {
+  readonly text: string;
+  readonly textKind: TextKind;
+}
+
+const renderCaptured = ({
+  attempts = [],
+  capturedPrompts = WAITING,
+  deployProfile = "local",
+  evaluateWriting,
+  setupStatus = CONFIGURED,
+}: {
+  readonly attempts?: readonly InMemoryEvaluationScenario[];
+  readonly capturedPrompts?: CapturedPrompts;
+  readonly deployProfile?: DeployProfile;
+  readonly evaluateWriting?: () => Promise<EvaluationSubmissionResult>;
+  readonly setupStatus?: SetupStatus;
+} = {}) => {
+  const inMemory = createInMemoryEvaluationClient({
+    attempts,
+    capturedPrompts,
+    setupStatus,
+  });
+  const submissions: Submission[] = [];
+  const client: EvaluationClient = {
+    ...inMemory,
+    evaluateWriting: (text, textKind) => {
+      submissions.push({ text, textKind });
+      return evaluateWriting === undefined
+        ? inMemory.evaluateWriting(text, textKind)
+        : evaluateWriting();
+    },
+  };
+  const router = createAppRouter({
+    deployProfile,
+    evaluationClient: client,
+    history: createMemoryHistory({ initialEntries: ["/captured"] }),
+  });
+  render(<RouterProvider router={router} />);
+  return { client, router, submissions };
+};
+
+const englishItems = async () =>
+  within(await screen.findByRole("region", { name: "Em inglês" })).getAllByRole(
+    "listitem"
+  );
+
+const itemTexts = (items: readonly HTMLElement[]) =>
+  items.map((item) => within(item).getByTestId("prompt-text").textContent);
+
+describe("Coletados", () => {
+  it("lists the waiting English prompts newest first, with their agent and day", async () => {
+    renderCaptured();
+
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Coletados" })
+    ).toBeVisible();
+    expect(
+      screen.getByText(
+        "Os prompts que você digitou no Claude Code e no Codex, tirados do histórico de cada agente. Nenhum vai para um modelo até você pedir: Avaliar envia o prompt como um texto do tipo Prompt."
+      )
+    ).toBeVisible();
+    const items = await englishItems();
+    expect(itemTexts(items)).toStrictEqual([
+      "Why does the build fail on CI?",
+      "rode o build e see if the tests pass",
+    ]);
+    expect(
+      within(items[0] ?? document.body).getByTestId("prompt-text")
+    ).toHaveAttribute("lang", "en");
+    expect(items[0]).toHaveTextContent("Claude Code · 14 de dez. de 2026");
+    expect(items[1]).toHaveTextContent(
+      "Codex · 13 de dez. de 2026 · misturado"
+    );
+    const english = screen.getByRole("region", { name: "Em inglês" });
+    expect(english).toHaveTextContent("2 esperando");
+    expect(english).not.toHaveTextContent("mais recentes");
+  });
+
+  it("keeps the Portuguese and unknown prompts apart, out of sight until asked for", async () => {
+    renderCaptured();
+
+    const others = await screen.findByText(
+      "Em português ou sem idioma claro (1)"
+    );
+    const portuguese = screen.getByText(
+      "Corrige o teste que está falhando por favor."
+    );
+    expect(portuguese).not.toBeVisible();
+    expect(portuguese).toHaveAttribute("lang", "pt-BR");
+
+    await userEvent.click(others);
+
+    expect(portuguese).toBeVisible();
+  });
+
+  it("says which agents' histories it reads", async () => {
+    renderCaptured();
+
+    const agents = await screen.findByRole("list", { name: "Agentes" });
+    expect(
+      within(agents)
+        .getAllByRole("listitem")
+        .map((item) => item.textContent)
+    ).toStrictEqual(["Claude Code: lendo o histórico", "Codex: desligado"]);
+  });
+
+  it("says when an agent's history cannot be read", async () => {
+    renderCaptured({
+      capturedPrompts: {
+        ...WAITING,
+        agents: [
+          { agent: "claude-code", state: "unreadable" },
+          { agent: "codex", state: "ready" },
+        ],
+      },
+    });
+
+    const agents = await screen.findByRole("list", { name: "Agentes" });
+    expect(
+      within(agents)
+        .getAllByRole("listitem")
+        .map((item) => item.textContent)
+    ).toStrictEqual([
+      "Claude Code: não deu para ler o histórico",
+      "Codex: lendo o histórico",
+    ]);
+  });
+
+  it("evaluates a prompt as a Prompt, takes it off the list and opens its Evaluation", async () => {
+    const { client, router, submissions } = renderCaptured();
+    const [first] = await englishItems();
+
+    await userEvent.click(
+      within(first ?? document.body).getByRole("button", { name: "Avaliar" })
+    );
+
+    await waitFor(() => {
+      expect(router.state.location.pathname).toMatch(/^\/evaluations\/.+/u);
+    });
+    expect(submissions).toStrictEqual([
+      { text: "Why does the build fail on CI?", textKind: "prompt" },
+    ]);
+    const left = await client.listCapturedPrompts();
+    expect(left.prompts.map(({ id }) => id)).toStrictEqual([
+      "captured-2",
+      "captured-3",
+    ]);
+  });
+
+  it("holds every action while a prompt is evaluated", async () => {
+    const { promise } = Promise.withResolvers<EvaluationSubmissionResult>();
+    renderCaptured({ evaluateWriting: () => promise });
+    const [first, second] = await englishItems();
+
+    await userEvent.click(
+      within(first ?? document.body).getByRole("button", { name: "Avaliar" })
+    );
+
+    expect(
+      await within(first ?? document.body).findByRole("button", {
+        name: "Avaliando…",
+      })
+    ).toBeDisabled();
+    expect(
+      within(second ?? document.body).getByRole("button", { name: "Avaliar" })
+    ).toBeDisabled();
+    expect(
+      within(second ?? document.body).getByRole("button", {
+        name: "Deixar de lado",
+      })
+    ).toBeDisabled();
+  });
+
+  it("sets a prompt aside", async () => {
+    const { client } = renderCaptured();
+    const [first] = await englishItems();
+
+    await userEvent.click(
+      within(first ?? document.body).getByRole("button", {
+        name: "Deixar de lado",
+      })
+    );
+
+    await waitFor(async () => {
+      expect(itemTexts(await englishItems())).toStrictEqual([
+        "rode o build e see if the tests pass",
+      ]);
+    });
+    const left = await client.listCapturedPrompts();
+    expect(left.prompts.map(({ id }) => id)).toStrictEqual([
+      "captured-2",
+      "captured-3",
+    ]);
+  });
+
+  it("says why an evaluation failed, and keeps the prompt", async () => {
+    const { router } = renderCaptured({
+      evaluateWriting: () => Promise.reject(new TypeError("Failed to fetch")),
+    });
+    const [first] = await englishItems();
+
+    await userEvent.click(
+      within(first ?? document.body).getByRole("button", { name: "Avaliar" })
+    );
+
+    expect(
+      await within(first ?? document.body).findByRole("alert")
+    ).toHaveTextContent(
+      "Não foi possível falar com o servidor. Confira a conexão e tente de novo."
+    );
+    expect(router.state.location.pathname).toBe("/captured");
+    expect(itemTexts(await englishItems())).toHaveLength(2);
+  });
+
+  it("says when a prompt has no English to evaluate, and keeps it", async () => {
+    renderCaptured({ attempts: [{ kind: "no-english" }] });
+    const [first] = await englishItems();
+
+    await userEvent.click(
+      within(first ?? document.body).getByRole("button", { name: "Avaliar" })
+    );
+
+    expect(
+      await within(first ?? document.body).findByRole("alert")
+    ).toHaveTextContent("Não há inglês para avaliar neste prompt.");
+    expect(itemTexts(await englishItems())).toHaveLength(2);
+  });
+
+  it("asks for the provider's key before any evaluation", async () => {
+    renderCaptured({ setupStatus: { ...CONFIGURED, configured: false } });
+    const [first] = await englishItems();
+
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Falta configurar o provedor."
+    );
+    expect(
+      screen.getByRole("link", { name: "Abrir Configurações" })
+    ).toHaveAttribute("href", "/settings");
+    expect(
+      within(first ?? document.body).getByRole("button", { name: "Avaliar" })
+    ).toBeDisabled();
+    expect(
+      within(first ?? document.body).getByRole("button", {
+        name: "Deixar de lado",
+      })
+    ).toBeEnabled();
+  });
+
+  it("says how to turn capture on when no agent's history is named", async () => {
+    renderCaptured({
+      capturedPrompts: {
+        agents: [
+          { agent: "claude-code", state: "off" },
+          { agent: "codex", state: "off" },
+        ],
+        counts: { en: 0, mixed: 0, pt: 0, unknown: 0 },
+        prompts: [],
+      },
+    });
+
+    const off = await screen.findByRole("region", {
+      name: "A coleta está desligada",
+    });
+    expect(off).toHaveTextContent(
+      "Para ligar, diga ao servidor onde fica o histórico de cada agente e reinicie:"
+    );
+    expect(
+      within(off).getByText("CLAUDE_CODE_HISTORY=~/.claude/history.jsonl")
+        .tagName
+    ).toBe("CODE");
+    expect(
+      within(off).getByText("CODEX_HISTORY=~/.codex/history.jsonl").tagName
+    ).toBe("CODE");
+  });
+
+  it("says so when no English prompt is waiting", async () => {
+    renderCaptured({
+      capturedPrompts: {
+        ...WAITING,
+        counts: { en: 0, mixed: 0, pt: 0, unknown: 0 },
+        prompts: [],
+      },
+    });
+
+    expect(
+      await screen.findByRole("region", { name: "Em inglês" })
+    ).toHaveTextContent("Nenhum prompt em inglês esperando.");
+  });
+
+  it("says how many wait beyond the newest ones it shows", async () => {
+    renderCaptured({
+      capturedPrompts: {
+        ...WAITING,
+        counts: { en: 1498, mixed: 87, pt: 1, unknown: 0 },
+      },
+    });
+
+    expect(
+      await screen.findByRole("region", { name: "Em inglês" })
+    ).toHaveTextContent("1.585 esperando; aqui estão os mais recentes.");
+  });
+
+  // The hosted profile captures nothing (docs/adr/0056).
+  it("sends the hosted profile to the Writing Desk", async () => {
+    const { router } = renderCaptured({ deployProfile: "hosted" });
+
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe("/");
+    });
+  });
+});
