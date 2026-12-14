@@ -46,7 +46,7 @@ describe("Header", () => {
     ["/", "Escrever"],
     ["/evaluations", "Histórico"],
     ["/progress", "Progresso"],
-    ["/setup", "Configurações"],
+    ["/settings", "Configurações"],
   ])("marks only its own link at %s", async (url, label) => {
     expect(await currentPagesAt(url)).toStrictEqual([label]);
   });

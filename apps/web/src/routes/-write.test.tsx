@@ -392,7 +392,7 @@ describe("/write practice writing", () => {
     ).toHaveValue("I goed home.");
   });
 
-  it("points to setup when the Trainer has no key", async () => {
+  it("points to Configurações when the Trainer has no key", async () => {
     const { page } = await renderWrite(
       new AcademyRequestError(401, {
         code: "AI_KEY_REQUIRED",
@@ -405,7 +405,7 @@ describe("/write practice writing", () => {
     );
     expect(
       within(page).getByRole("link", { name: "Configurar uma chave" })
-    ).toHaveAttribute("href", "/setup");
+    ).toHaveAttribute("href", "/settings");
   });
 
   // The hosted Judge runs on the visitor's OpenRouter key (docs/adr/0035).

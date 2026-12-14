@@ -185,7 +185,7 @@ describe("the Writing Desk's notices", () => {
     );
     expect(
       screen.getByRole("link", { name: "Abrir configuração" })
-    ).toHaveAttribute("href", "/setup");
+    ).toHaveAttribute("href", "/settings");
     expect(evaluateWriting).not.toHaveBeenCalled();
   });
 

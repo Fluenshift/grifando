@@ -900,7 +900,7 @@ describe("/exercises with nothing pending", () => {
     );
   });
 
-  it("points to setup when the Trainer has no key", async () => {
+  it("points to Configurações when the Trainer has no key", async () => {
     const { page } = await renderExercises({
       generated: new AcademyRequestError(401, {
         code: "AI_KEY_REQUIRED",
@@ -917,7 +917,7 @@ describe("/exercises with nothing pending", () => {
     );
     expect(
       within(page).getByRole("link", { name: "Configurar uma chave" })
-    ).toHaveAttribute("href", "/setup");
+    ).toHaveAttribute("href", "/settings");
   });
 
   // In the hosted profile the browser holds the key, and the notice opens the key page

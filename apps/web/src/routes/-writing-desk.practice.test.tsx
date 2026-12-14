@@ -248,7 +248,7 @@ describe("practice on the Writing Desk", () => {
   test.each([
     {
       code: "AI_KEY_REQUIRED",
-      href: "/setup",
+      href: "/settings",
       profile: "local" as const,
     },
     {
