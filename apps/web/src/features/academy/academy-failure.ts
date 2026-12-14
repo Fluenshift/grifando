@@ -1,10 +1,13 @@
-// The Portuguese words for a failed Trainer request (docs/adr/0048). The server writes its
-// messages in English (apps/server/src/academy/trainer/credentials.ts), so a screen in Portuguese
-// reads the failure's status and code instead, and keeps its own words for anything else.
+// The Portuguese words for a failed Academy request (docs/adr/0048). The server writes its
+// messages in English (apps/server/src/academy/trainer/credentials.ts and the hosted session
+// gate), so a screen in Portuguese reads the failure's status and code instead, and keeps its own
+// words for anything else.
 import { AcademyRequestError } from "./academy-client";
 
-// What each failure of the Trainer's key asks of the Learner, by its code.
-const KEY_FAILURES = new Map([
+// What each coded failure asks of the Learner: the hosted session gate's (docs/adr/0032), which
+// no retry passes, and those of the Trainer's key.
+const CODED_FAILURES = new Map([
+  ["SESSION_REQUIRED", "Sua sessão expirou. Recarregue a página."],
   [
     "AI_KEY_INVALID",
     "Essa chave de IA não parece certa. Confira a chave nas Configurações.",
@@ -27,18 +30,18 @@ const KEY_FAILURES = new Map([
 const RATE_LIMITED =
   "Muitos pedidos em pouco tempo. Espere um pouco e tente de novo.";
 
-/** What a screen in Portuguese says for a failed Trainer request, or its own `fallback`. */
-export const trainerFailureMessage = (
+/** What a screen in Portuguese says for a failed Academy request, or its own `fallback`. */
+export const academyFailureMessage = (
   error: unknown,
   fallback: string
 ): string => {
   if (!(error instanceof AcademyRequestError)) {
     return fallback;
   }
-  const keyFailure =
-    error.code === undefined ? undefined : KEY_FAILURES.get(error.code);
-  if (keyFailure !== undefined) {
-    return keyFailure;
+  const codedFailure =
+    error.code === undefined ? undefined : CODED_FAILURES.get(error.code);
+  if (codedFailure !== undefined) {
+    return codedFailure;
   }
   return error.status === 429 ? RATE_LIMITED : fallback;
 };

@@ -453,10 +453,22 @@
     position: relative;
     display: inline-block;
     min-width: 3em;
+    max-width: 100%;
     padding: 0 0.2em;
     border-bottom: 2px solid var(--ink);
     line-height: 1.2;
     text-align: center;
+  }
+  /* The blank keeps the correction's width, unseen, so the pen above it stays on the page. */
+  .worksheet-blank[data-fix]::after {
+    content: attr(data-fix);
+    display: block;
+    height: 0;
+    overflow: hidden;
+    visibility: hidden;
+    font:
+      700 1.1em/1 var(--font-family-pen),
+      cursive;
   }
   .worksheet-student {
     font:
@@ -469,17 +481,18 @@
     text-decoration-color: var(--pen);
     text-decoration-thickness: 3px;
   }
-  /* The right answer in red pen, written just above the struck one. */
+  /* The right answer in red pen, written just above the struck one, across the blank's width. */
   .worksheet-fix {
     position: absolute;
+    right: 0;
     bottom: 72%;
-    left: 50%;
+    left: 0;
     font:
       700 1.1em/1 var(--font-family-pen),
       cursive;
     color: var(--pen);
-    white-space: nowrap;
-    transform: translateX(-10%) rotate(-6deg);
+    text-align: center;
+    transform: rotate(-6deg);
     pointer-events: none;
   }
 

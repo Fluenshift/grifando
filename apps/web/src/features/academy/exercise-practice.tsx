@@ -15,11 +15,11 @@ import { PenTick } from "../../components/notebook/pen-tick";
 import { EXERCISE_TYPE_WORDS } from "../../words";
 import { AcademyRequestError, isKeyRequired } from "./academy-client";
 import type { AcademyClient } from "./academy-client";
+import { academyFailureMessage } from "./academy-failure";
 import { AttemptForm, GradedAnswer } from "./attempt-form";
 import { BusyStatus, EXERCISE_STEPS } from "./busy-status";
 import { ExerciseKeyNotice } from "./exercise-key-notice";
 import { ExerciseResult, SECONDARY_BUTTON } from "./exercise-result";
-import { trainerFailureMessage } from "./trainer-failure";
 import { BUTTON } from "./treino-notebook";
 
 /** A round: the Exercises the Learner works through, and whether each answer so far was right. */
@@ -36,7 +36,12 @@ export type PracticeState =
   // Nothing to practice; `finished` is the round just done, if any.
   | { readonly finished: Round | null; readonly kind: "idle" }
   | { readonly kind: "generating" }
-  | { readonly kind: "answering"; readonly round: Round }
+  // `error`: why the last check of this Exercise failed; the round and the answer stay.
+  | {
+      readonly error?: string;
+      readonly kind: "answering";
+      readonly round: Round;
+    }
   | {
       readonly answer: string;
       readonly kind: "graded";
@@ -57,7 +62,7 @@ const failureOf = (error: unknown): Failure => {
   if (error instanceof AcademyRequestError && error.status === 422) {
     return { message: NO_PATTERNS };
   }
-  return { message: trainerFailureMessage(error, GENERIC_ERROR) };
+  return { message: academyFailureMessage(error, GENERIC_ERROR) };
 };
 
 // A set of Exercises as the next state: a new round, nothing to practice, or the failure.
@@ -74,7 +79,8 @@ const toRoundState = async (
   }
 };
 
-// One graded Attempt as the next state, its outcome added to the round, or the failure.
+// One graded Attempt as the next state, its outcome added to the round; a failure keeps the
+// Exercise on the page, to check again.
 const toGradedState = async (
   request: Promise<GradedAttempt>,
   round: Round,
@@ -90,8 +96,9 @@ const toGradedState = async (
     };
   } catch (error) {
     return {
-      failure: { message: trainerFailureMessage(error, GENERIC_ERROR) },
-      kind: "failed",
+      error: academyFailureMessage(error, GENERIC_ERROR),
+      kind: "answering",
+      round,
     };
   }
 };
@@ -119,8 +126,15 @@ export const positionOf = (state: PracticeState): number | null => {
   return state.kind === "graded" ? state.round.outcomes.length - 1 : null;
 };
 
-// afterEvaluationId: Today's review step. It generates a fresh round that mixes that
-// Evaluation's mistakes with due patterns, instead of resuming the pending Exercises.
+// The first round of the page: the pending Exercises, or in Today's review a fresh round for the
+// text just written.
+const firstRound = (client: AcademyClient, afterEvaluationId?: string) =>
+  afterEvaluationId === undefined
+    ? toRoundState(client.listPendingExercises())
+    : generate(client, afterEvaluationId);
+
+// afterEvaluationId: Today's review step. It generates a fresh round that mixes the patterns of
+// that Evaluation's Occurrences with due patterns, instead of resuming the pending Exercises.
 export const useExercisePractice = (afterEvaluationId?: string) => {
   const { academyClient } = useRouteContext({ from: "__root__" });
   const [state, setState] = useState<PracticeState>({
@@ -132,9 +146,7 @@ export const useExercisePractice = (afterEvaluationId?: string) => {
   useEffect(() => {
     let cancelled = false;
     const load = async () => {
-      const next = await (afterEvaluationId === undefined
-        ? toRoundState(academyClient.listPendingExercises())
-        : generate(academyClient, afterEvaluationId));
+      const next = await firstRound(academyClient, afterEvaluationId);
       if (!cancelled) {
         setState(next);
       }
@@ -145,12 +157,17 @@ export const useExercisePractice = (afterEvaluationId?: string) => {
     };
   }, [academyClient, afterEvaluationId]);
 
+  // Tentar de novo loads the page's first round again; a new round starts with no answer.
   const handleRetry = async () => {
-    setState({ kind: "loading" });
-    setState(await toRoundState(academyClient.listPendingExercises()));
+    setAnswer("");
+    setState({
+      kind: afterEvaluationId === undefined ? "loading" : "generating",
+    });
+    setState(await firstRound(academyClient, afterEvaluationId));
   };
 
   const handleGenerate = async () => {
+    setAnswer("");
     setState({ kind: "generating" });
     setState(await generate(academyClient, afterEvaluationId));
   };
@@ -263,13 +280,16 @@ const SheetTop = ({
 const FOOT =
   "border-rule mt-8 flex flex-wrap items-center justify-end gap-4 border-t pt-5";
 
-// The Exercise before an Attempt: its question, and Conferir once there is an answer.
+// The Exercise before an Attempt: its question, and Conferir once there is an answer; `error`
+// says why the last check failed.
 const AnsweringSheet = ({
+  error,
   practice,
   round,
   title: Title,
   titleId,
 }: {
+  readonly error: string | undefined;
   readonly practice: ExercisePracticeModel;
   readonly round: Round;
   readonly title: TitleLevel;
@@ -297,6 +317,14 @@ const AnsweringSheet = ({
         onAnswerChange={practice.handleAnswerChange}
       />
       <div className={FOOT}>
+        {error === undefined ? null : (
+          <p
+            className="text-pen m-0 mr-auto text-sm font-semibold"
+            role="alert"
+          >
+            {error}
+          </p>
+        )}
         <button
           className={PRIMARY}
           disabled={practice.answer.trim().length === 0 || practice.checking}
@@ -411,6 +439,7 @@ export const ExerciseWorksheet = ({
   if (state.kind === "answering") {
     return (
       <AnsweringSheet
+        error={state.error}
         practice={practice}
         round={state.round}
         title={Title}

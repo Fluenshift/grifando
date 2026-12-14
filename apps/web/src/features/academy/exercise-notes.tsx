@@ -1,6 +1,7 @@
 // The Exercise's right page (docs/adr/0054, #405): the notes beside the worksheet, the Mistake
 // Pattern the Exercise practices and the round. The pattern shows how many times it came back,
-// never its Mastery Level or its Recall (ADR 0054, decision 6).
+// never its Mastery Level or its Recall (ADR 0054, decision 6), and its example only after the
+// Attempt, since the example is usually the Exercise's answer (AR-09).
 import type { ExercisePattern } from "@grifando/contract";
 import { useId } from "react";
 
@@ -16,7 +17,13 @@ const SECTION =
 const timesWords = (count: number) =>
   `${count} ${count === 1 ? "vez" : "vezes"} nos seus textos`;
 
-const PatternNote = ({ pattern }: { readonly pattern: ExercisePattern }) => {
+const PatternNote = ({
+  pattern,
+  showExample,
+}: {
+  readonly pattern: ExercisePattern;
+  readonly showExample: boolean;
+}) => {
   const headingId = useId();
 
   return (
@@ -24,12 +31,20 @@ const PatternNote = ({ pattern }: { readonly pattern: ExercisePattern }) => {
       <h3 className="eyebrow m-0" id={headingId}>
         O padrão
       </h3>
-      <p className="m-0 mt-2 font-serif text-lg leading-snug" lang="en">
-        <s className="text-ink-3 decoration-pen decoration-[1.5px]">
-          {pattern.exampleOriginal}
-        </s>{" "}
-        <span className="pen text-[1.3em]">{pattern.exampleCorrection}</span>
-      </p>
+      {showExample ? (
+        <p className="m-0 mt-2 font-serif text-lg leading-snug" lang="en">
+          <span className="sr-only" lang="pt-BR">
+            Erro:{" "}
+          </span>
+          <s className="text-ink-3 decoration-pen decoration-[1.5px]">
+            {pattern.exampleOriginal}
+          </s>{" "}
+          <span className="sr-only" lang="pt-BR">
+            Correção:{" "}
+          </span>
+          <span className="pen text-[1.3em]">{pattern.exampleCorrection}</span>
+        </p>
+      ) : null}
       <p className="text-ink-3 m-0 mt-1.5 text-[13px]">
         {[
           MISTAKE_CATEGORY_WORDS[pattern.category],
@@ -110,7 +125,12 @@ export const ExerciseNotes = ({
       <h2 className="text-heading text-ink m-0 mt-1" id={headingId}>
         Nos seus textos
       </h2>
-      {pattern === null ? null : <PatternNote pattern={pattern} />}
+      {pattern === null ? null : (
+        <PatternNote
+          pattern={pattern}
+          showExample={practice.state.kind === "graded"}
+        />
+      )}
       {round === null ? (
         <p className="text-ink-2 m-0 mt-4 max-w-[52ch] text-[15px] leading-relaxed">
           Cada exercício treina um padrão de erro dos seus textos. O padrão

@@ -4,6 +4,7 @@
 // src/components/exercises/ExerciseResult.tsx (74dbb9f). The explanation is the Trainer's text,
 // in Portuguese since #372; an Exercise generated before it keeps its English one.
 import type { ExercisePattern, GradedAttempt } from "@grifando/contract";
+import { matchingAnswer } from "@grifando/core/answer-checking";
 import { useRouteContext } from "@tanstack/react-router";
 import { useEffect, useId, useRef, useState } from "react";
 
@@ -11,10 +12,10 @@ import { Tag } from "../../components/notebook/notes";
 import { PenTick } from "../../components/notebook/pen-tick";
 import { MISTAKE_CATEGORY_WORDS } from "../../words";
 import { isKeyRequired } from "./academy-client";
+import { academyFailureMessage } from "./academy-failure";
 import { closestAnswer, splitTemplate } from "./attempt-form";
 import { BusyStatus, ButtonSpinner, EXPLAIN_STEPS } from "./busy-status";
 import { ExerciseKeyNotice } from "./exercise-key-notice";
-import { trainerFailureMessage } from "./trainer-failure";
 
 export const SECONDARY_BUTTON =
   "border-ink-3/60 text-ink hover:border-ink focus-visible:outline-pen-blue inline-flex cursor-pointer items-center gap-2 rounded border bg-transparent px-4 py-2 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-45";
@@ -40,7 +41,7 @@ const explanationState = async (
       ? { kind: "keyRequired" }
       : {
           kind: "error",
-          message: trainerFailureMessage(error, EXPLANATION_ERROR),
+          message: academyFailureMessage(error, EXPLANATION_ERROR),
         };
   }
 };
@@ -122,7 +123,8 @@ const Verdict = ({ result }: { readonly result: GradedAttempt }) => {
 };
 
 // The whole sentence, right: the blank filled in, the right option, or the right rewrite or
-// translation, closest to what the Learner wrote.
+// translation. A right answer comes back as the answer key spells it, since the grader forgives
+// case and a final period; a wrong one is shown the acceptable answer closest to it.
 const RightSentence = ({
   answer,
   result,
@@ -137,18 +139,22 @@ const RightSentence = ({
     const { after, before } = splitTemplate(exercise.template);
     return (
       <>
-        {before}{" "}
+        {before}
         <b className="font-semibold">
-          {isCorrect ? given : exercise.acceptableAnswers[0]}
+          {(isCorrect
+            ? matchingAnswer(given, exercise.acceptableAnswers)
+            : undefined) ?? exercise.acceptableAnswers[0]}
         </b>
-        {after === "" ? null : ` ${after}`}
+        {after}
       </>
     );
   }
   if (exercise.type === "MULTIPLE_CHOICE") {
     return exercise.options[exercise.correctOptionIndex] ?? null;
   }
-  return isCorrect ? given : closestAnswer(given, exercise.acceptableAnswers);
+  return isCorrect
+    ? (matchingAnswer(given, exercise.acceptableAnswers) ?? given)
+    : closestAnswer(given, exercise.acceptableAnswers);
 };
 
 const PatternTags = ({ pattern }: { readonly pattern: ExercisePattern }) => (

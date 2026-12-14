@@ -17,6 +17,7 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
+import { AcademyRequestError } from "../features/academy/academy-client";
 import { createInMemoryAcademyClient } from "../features/academy/in-memory-academy-client";
 import { createInMemoryEvaluationClient } from "../features/evaluations/in-memory-evaluation-client";
 import { createAppRouter } from "../router";
@@ -58,7 +59,7 @@ const academyClientFor = ({
   sampleLimits,
 }: {
   readonly dailyChallenge?: DailyChallenge;
-  readonly generated?: readonly [];
+  readonly generated?: readonly [] | AcademyRequestError;
   readonly practiceWriting?: PracticeWritingResult;
   readonly sampleLimits?: SampleLimits;
 } = {}) =>
@@ -142,44 +143,52 @@ describe("/today", () => {
 
 // Grifando's TodaySession (74dbb9f): after today's writing, the review opens a practice set that
 // starts with the patterns of that writing (docs/adr/0025, decision 5).
+// Today's writing, evaluated, as the review that follows it reads it.
+const TODAY_WRITING: PracticeWritingResult = {
+  evaluation: {
+    band: "Natural",
+    correctedText: "An API lets programs talk.",
+    evaluatedAt: "2026-03-05T12:00:00.000Z",
+    evaluatedEnglishWordCount: 5,
+    findings: [],
+    id: "today-1",
+    model: "judge-model",
+    originalText: "An API lets programs talk.",
+    provider: "test",
+    rubricVersion: "1",
+    score: 100,
+    suggestions: [],
+    summary: "No errors found.",
+    textKind: "other",
+  },
+  naturalVersion: null,
+  occurrences: [],
+  status: "evaluated",
+};
+
+// Writes today's challenge and goes on to its review.
+const reviewTodaysWriting = async (page: HTMLElement) => {
+  await userEvent.type(
+    within(page).getByRole("textbox", { name: "Your answer" }),
+    "An API lets programs talk."
+  );
+  await userEvent.click(
+    within(page).getByRole("button", { name: "Get feedback" })
+  );
+  await userEvent.click(
+    await within(page).findByRole("button", { name: "Ir para a revisão" })
+  );
+};
+
 describe("/today review", () => {
   it("goes on to a review that opens with the patterns of today's writing", async () => {
     const client = academyClientFor({
       generated: [],
-      practiceWriting: {
-        evaluation: {
-          band: "Natural",
-          correctedText: "An API lets programs talk.",
-          evaluatedAt: "2026-03-05T12:00:00.000Z",
-          evaluatedEnglishWordCount: 5,
-          findings: [],
-          id: "today-1",
-          model: "judge-model",
-          originalText: "An API lets programs talk.",
-          provider: "test",
-          rubricVersion: "1",
-          score: 100,
-          suggestions: [],
-          summary: "No errors found.",
-          textKind: "other",
-        },
-        naturalVersion: null,
-        occurrences: [],
-        status: "evaluated",
-      },
+      practiceWriting: TODAY_WRITING,
     });
     renderToday(client);
     const page = await challengePage();
-    await userEvent.type(
-      within(page).getByRole("textbox", { name: "Your answer" }),
-      "An API lets programs talk."
-    );
-    await userEvent.click(
-      within(page).getByRole("button", { name: "Get feedback" })
-    );
-    await userEvent.click(
-      await within(page).findByRole("button", { name: "Ir para a revisão" })
-    );
+    await reviewTodaysWriting(page);
 
     const [, review] = within(
       within(page).getByRole("list", { name: "Etapas do treino" })
@@ -192,6 +201,32 @@ describe("/today review", () => {
       })
     ).toBeVisible();
     expect(client.generationRequests).toEqual([
+      { afterEvaluationId: "today-1" },
+    ]);
+  });
+
+  it("retries the review of today's writing when its generation fails", async () => {
+    const client = academyClientFor({
+      generated: new AcademyRequestError(503, {
+        code: "AI_UNAVAILABLE",
+        error: "The AI provider is busy right now.",
+      }),
+      practiceWriting: TODAY_WRITING,
+    });
+    renderToday(client);
+    const page = await challengePage();
+    await reviewTodaysWriting(page);
+
+    expect(await within(page).findByRole("alert")).toHaveTextContent(
+      "O provedor de IA está ocupado agora. Tente de novo em um minuto."
+    );
+    await userEvent.click(
+      within(page).getByRole("button", { name: "Tentar de novo" })
+    );
+
+    await within(page).findByRole("alert");
+    expect(client.generationRequests).toEqual([
+      { afterEvaluationId: "today-1" },
       { afterEvaluationId: "today-1" },
     ]);
   });
