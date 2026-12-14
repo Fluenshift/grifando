@@ -291,10 +291,12 @@ describe("Protected Technical Content", () => {
     const sample = [
       "See this:",
       "  NameError: name 'x' is not defined. the workflows was copyed from the old data. Take a look at it.",
+      "AttributeError: module 'os.path' has no attribute 'joinn'. i think the import is wrong",
     ].join("\n");
 
     expect(protectedText(sample)).toEqual([
       "  NameError: name 'x' is not defined.",
+      "AttributeError: module 'os.path' has no attribute 'joinn'.",
     ]);
   });
 
