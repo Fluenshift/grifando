@@ -296,8 +296,9 @@ describe("/exercises after an Attempt", () => {
     expect(
       within(pattern).getByText("depend on").closest("[lang]")
     ).toHaveAttribute("lang", "en");
+    expect(pattern).toHaveTextContent("Erro: depend of Correção: depend on");
     expect(pattern).toHaveTextContent(
-      "Erro: depend of Correção: depend on Preposições · vem do português · 6 vezes nos seus textos"
+      "Preposições · vem do português · 6 vezes nos seus textos"
     );
   });
 

@@ -4,8 +4,10 @@
 // words for anything else.
 import { AcademyRequestError } from "./academy-client";
 
-// What each failure of the Trainer's key asks of the Learner, by its code.
-const KEY_FAILURES = new Map([
+// What each coded failure asks of the Learner: the hosted session gate's (docs/adr/0032), which
+// no retry passes, and those of the Trainer's key.
+const CODED_FAILURES = new Map([
+  ["SESSION_REQUIRED", "Sua sessão expirou. Recarregue a página."],
   [
     "AI_KEY_INVALID",
     "Essa chave de IA não parece certa. Confira a chave nas Configurações.",
@@ -36,10 +38,10 @@ export const academyFailureMessage = (
   if (!(error instanceof AcademyRequestError)) {
     return fallback;
   }
-  const keyFailure =
-    error.code === undefined ? undefined : KEY_FAILURES.get(error.code);
-  if (keyFailure !== undefined) {
-    return keyFailure;
+  const codedFailure =
+    error.code === undefined ? undefined : CODED_FAILURES.get(error.code);
+  if (codedFailure !== undefined) {
+    return codedFailure;
   }
   return error.status === 429 ? RATE_LIMITED : fallback;
 };

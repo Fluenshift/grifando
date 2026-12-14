@@ -2,7 +2,8 @@
 // teacher marks it (docs/adr/0054, decision 3.5): a wrong answer struck through in red with the
 // right one in pen above it. Ported from Grifando src/components/exercises/ExerciseQuestion.tsx
 // (74dbb9f). The Exercise stays in English (docs/adr/0048): its sentence, its options and the
-// answer carry lang="en", and only a translation's source sentence is Portuguese.
+// answer carry lang="en", only a translation's source sentence is Portuguese, and the
+// Portuguese words around them carry lang="pt-BR".
 import type { GradedAttempt, PublicExercise } from "@grifando/contract";
 import { diffWords, findClosestAnswer } from "@grifando/core/answer-diff";
 import { Fragment, useId } from "react";
@@ -12,20 +13,21 @@ import { PenTick } from "../../components/notebook/pen-tick";
 // The Trainer writes a fill-in-the-blank template's blank as a run of underscores ("______").
 const BLANK = /_{3,}/u;
 
-/** The words before and after a template's blank; a template without one has no words after. */
+/**
+ * The words before and after a template's blank, with the template's own spacing, so a blank
+ * that touches a word or a question mark stays touching it. A template without a blank keeps all
+ * its words before the answer, a space apart from it.
+ */
 export const splitTemplate = (template: string) => {
   const blank = BLANK.exec(template);
   if (blank === null) {
-    return { after: "", before: template.trim() };
+    return { after: "", before: `${template.trimEnd()} ` };
   }
   return {
-    after: template.slice(blank.index + blank[0].length).trim(),
-    before: template.slice(0, blank.index).trim(),
+    after: template.slice(blank.index + blank[0].length),
+    before: template.slice(0, blank.index),
   };
 };
-
-/** The words after a blank, with the space that separates them from it. */
-const afterBlank = (after: string) => (after === "" ? null : ` ${after}`);
 
 /** The right answer a wrong one is compared with: the acceptable answer closest to it. */
 export const closestAnswer = (
@@ -41,6 +43,14 @@ const letterOf = (index: number) => String.fromCodePoint(97 + index);
 
 const quoted = (sentence: string) => `“${sentence}”`;
 
+// The answer field's name, in Portuguese beside the English the field holds. Hidden, it names the
+// field without being read twice.
+const AnswerLabel = ({ id }: { readonly id: string }) => (
+  <span hidden id={id} lang="pt-BR">
+    Sua resposta
+  </span>
+);
+
 export const AttemptForm = ({
   answer,
   exercise,
@@ -51,6 +61,7 @@ export const AttemptForm = ({
   readonly onAnswerChange: (value: string) => void;
 }) => {
   const name = useId();
+  const labelId = useId();
 
   if (exercise.type === "MULTIPLE_CHOICE") {
     return (
@@ -85,19 +96,24 @@ export const AttemptForm = ({
   if (exercise.type === "FILL_BLANK") {
     const { after, before } = splitTemplate(exercise.template);
     return (
-      <p className="worksheet-sentence" lang="en">
-        {before}{" "}
-        <input
-          aria-label="Sua resposta"
-          autoComplete="off"
-          className="worksheet-blank-input"
-          onChange={(event) => {
-            onAnswerChange(event.target.value);
-          }}
-          value={answer}
-        />
-        {afterBlank(after)}
-      </p>
+      <>
+        <AnswerLabel id={labelId} />
+        <p className="worksheet-sentence" lang="en">
+          {before}
+          {/* A word in the middle of a sentence: a phone's keyboard leaves its first letter as typed. */}
+          <input
+            aria-labelledby={labelId}
+            autoCapitalize="none"
+            autoComplete="off"
+            className="worksheet-blank-input"
+            onChange={(event) => {
+              onAnswerChange(event.target.value);
+            }}
+            value={answer}
+          />
+          {after}
+        </p>
+      </>
     );
   }
 
@@ -110,8 +126,9 @@ export const AttemptForm = ({
       ) : (
         <p className="worksheet-sentence">{quoted(exercise.sourceText)}</p>
       )}
+      <AnswerLabel id={labelId} />
       <textarea
-        aria-label="Sua resposta"
+        aria-labelledby={labelId}
         className="worksheet-answer"
         lang="en"
         onChange={(event) => {
@@ -166,8 +183,38 @@ const GradedOptions = ({
   </ol>
 );
 
-// A rewrite or a translation after an Attempt: a right one as written, a wrong one compared word
-// by word with the closest acceptable answer, each wrong word struck and each missing one in pen.
+// A wrong rewrite or translation compared word by word with the closest acceptable answer, each
+// wrong word struck and each missing one in pen. The comparison skips case and punctuation, which
+// the grader keeps inside an answer, so an answer wrong only there is struck whole.
+const CorrectedSentence = ({
+  acceptableAnswers,
+  answer,
+}: {
+  readonly acceptableAnswers: readonly string[];
+  readonly answer: string;
+}) => {
+  const expected = closestAnswer(answer, acceptableAnswers);
+  const segments = diffWords(answer, expected);
+
+  if (segments.every((segment) => segment.kind === "same")) {
+    return (
+      <>
+        <del>{answer}</del> <ins>{expected}</ins>
+      </>
+    );
+  }
+  return segments.map((segment, index) => (
+    <Fragment key={`${String(index)}:${segment.kind}`}>
+      {index > 0 ? " " : null}
+      {segment.kind === "removed" ? <del>{segment.text}</del> : null}
+      {segment.kind === "added" ? <ins>{segment.text}</ins> : null}
+      {segment.kind === "same" ? segment.text : null}
+    </Fragment>
+  ));
+};
+
+// A rewrite or a translation after an Attempt: a right one as written, ticked; a wrong one
+// corrected.
 const GradedSentence = ({
   acceptableAnswers,
   answer,
@@ -180,23 +227,21 @@ const GradedSentence = ({
   <p className="worksheet-sentence" lang="en">
     {isCorrect ? (
       <>
-        <span className="sr-only">Sua resposta: </span>
+        <span className="sr-only" lang="pt-BR">
+          Sua resposta:{" "}
+        </span>
         <span className="text-pen-blue">{answer}</span>{" "}
         <PenTick className="inline-block size-[0.8em]" correct />
       </>
     ) : (
       <>
-        <span className="sr-only">Sua resposta, corrigida: </span>
-        {diffWords(answer, closestAnswer(answer, acceptableAnswers)).map(
-          (segment, index) => (
-            <Fragment key={`${String(index)}:${segment.kind}`}>
-              {index > 0 ? " " : null}
-              {segment.kind === "removed" ? <del>{segment.text}</del> : null}
-              {segment.kind === "added" ? <ins>{segment.text}</ins> : null}
-              {segment.kind === "same" ? segment.text : null}
-            </Fragment>
-          )
-        )}
+        <span className="sr-only" lang="pt-BR">
+          Sua resposta, corrigida:{" "}
+        </span>
+        <CorrectedSentence
+          acceptableAnswers={acceptableAnswers}
+          answer={answer}
+        />
       </>
     )}
   </p>
@@ -225,24 +270,32 @@ export const GradedAnswer = ({
 
   if (exercise.type === "FILL_BLANK") {
     const { after, before } = splitTemplate(exercise.template);
+    const expected = exercise.acceptableAnswers[0] ?? "";
     return (
       <p className="worksheet-sentence" lang="en">
-        {before}{" "}
-        <span className="worksheet-blank">
-          <span className="sr-only">Sua resposta: </span>
+        {before}
+        {/* data-fix keeps the blank as wide as the correction written above it. */}
+        <span
+          className="worksheet-blank"
+          data-fix={isCorrect ? undefined : expected}
+        >
+          <span className="sr-only" lang="pt-BR">
+            Sua resposta:{" "}
+          </span>
           {isCorrect ? (
             <span className="worksheet-student">{given}</span>
           ) : (
             <>
               <s className="worksheet-student">{given}</s>
-              <span className="sr-only"> Resposta certa: </span>
-              <span className="worksheet-fix">
-                {exercise.acceptableAnswers[0]}
+              <span className="sr-only" lang="pt-BR">
+                {" "}
+                Resposta certa:{" "}
               </span>
+              <span className="worksheet-fix">{expected}</span>
             </>
           )}
         </span>
-        {afterBlank(after)}
+        {after}
       </p>
     );
   }

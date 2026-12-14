@@ -10,6 +10,20 @@ const normalizeAnswer = (value: string): string =>
     .replaceAll(/[.!?]+$/gu, "")
     .replaceAll(/\s+/gu, " ");
 
+/**
+ * The acceptable answer a right one matched, as the grader matches it, so a screen can write the
+ * right answer back as the answer key spells it; undefined for a wrong answer.
+ */
+export const matchingAnswer = (
+  learnerAnswer: string,
+  acceptableAnswers: readonly string[]
+): string | undefined => {
+  const normalizedLearnerAnswer = normalizeAnswer(learnerAnswer);
+  return acceptableAnswers.find(
+    (answer) => normalizeAnswer(answer) === normalizedLearnerAnswer
+  );
+};
+
 // Deliberately simple, deterministic matching (no second AI call to grade free-text answers):
 // case, whitespace and trailing-punctuation insensitive against every acceptable answer the
 // generator provided. Known tradeoff: a valid rephrasing the generator didn't anticipate reads
@@ -17,21 +31,7 @@ const normalizeAnswer = (value: string): string =>
 export const isTextAnswerAcceptable = (
   learnerAnswer: string,
   acceptableAnswers: readonly string[]
-): boolean => {
-  const normalizedLearnerAnswer = normalizeAnswer(learnerAnswer);
-  return acceptableAnswers.some(
-    (answer) => normalizeAnswer(answer) === normalizedLearnerAnswer
-  );
-};
-
-/**
- * The acceptable answer a right one matched, as the grader matched it, so a screen can write the
- * right answer back as the answer key spells it; undefined for a wrong answer.
- */
-export const matchingAnswer = (
-  _learnerAnswer: string,
-  _acceptableAnswers: readonly string[]
-): string | undefined => undefined;
+): boolean => matchingAnswer(learnerAnswer, acceptableAnswers) !== undefined;
 
 // Grifando reads the answer with `Number.parseInt(userAnswer, 10)`, which lint rejects. This
 // reads it the same way: skip leading whitespace, then take an optional sign and the longest

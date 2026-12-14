@@ -36,6 +36,7 @@ import {
   listPatterns,
   recordAttempt,
 } from "./mistake-pattern-repository";
+import type { MistakePattern } from "./mistake-pattern-repository";
 import type { TrainerMethods } from "./trainer/trainer-model";
 
 export type { Exercise } from "./exercise-repository";
@@ -53,44 +54,60 @@ export interface ExerciseWithPattern extends Exercise {
   readonly pattern: ExercisePattern | null;
 }
 
-// Each Exercise with the Mistake Pattern it practices, as the Exercise's notes show it
+// The view of each Mistake Pattern an Exercise may practice, as the Exercise's notes show it
 // (docs/adr/0054): its example, its Mistake Category, whether an Occurrence of it carries L1
 // Transfer, as the Mistake Notebook reads it, and how many times it came back.
-const withPatterns = Effect.fn("ExerciseService.withPatterns")(function* (
-  exercises: readonly Exercise[]
-) {
-  const patterns = new Map(
-    (yield* listPatterns()).map((pattern) => [pattern.id, pattern])
+const patternViews = (
+  patterns: readonly MistakePattern[],
+  l1TransferIds: ReadonlySet<string>
+): ReadonlyMap<string, ExercisePattern> =>
+  new Map(
+    patterns.map((pattern) => [
+      pattern.id,
+      {
+        category: pattern.category,
+        exampleCorrection: pattern.exampleCorrection,
+        exampleOriginal: pattern.exampleOriginal,
+        l1Transfer: l1TransferIds.has(pattern.id),
+        occurrenceCount: pattern.occurrenceCount,
+      },
+    ])
   );
-  const l1TransferIds = new Set(
-    (yield* listPatterns({ l1TransferOnly: true })).map((pattern) => pattern.id)
-  );
-  return exercises.map((exercise): ExerciseWithPattern => {
-    const pattern =
-      exercise.sourcePatternId === null
-        ? undefined
-        : patterns.get(exercise.sourcePatternId);
-    return {
-      ...exercise,
-      pattern:
-        pattern === undefined
-          ? null
-          : {
-              category: pattern.category,
-              exampleCorrection: pattern.exampleCorrection,
-              exampleOriginal: pattern.exampleOriginal,
-              l1Transfer: l1TransferIds.has(pattern.id),
-              occurrenceCount: pattern.occurrenceCount,
-            },
-    };
-  });
-});
 
-// The Learner's Exercises without an Attempt, oldest first, each with its Mistake Pattern.
+// The ids of the Learner's patterns with an Occurrence that carries L1 Transfer.
+const listL1TransferIds = Effect.fn("ExerciseService.listL1TransferIds")(
+  function* () {
+    const patterns = yield* listPatterns({ l1TransferOnly: true });
+    return new Set(patterns.map((pattern) => pattern.id));
+  }
+);
+
+// Each Exercise with the Mistake Pattern it practices, or null once that pattern is gone.
+const withPatterns = (
+  exercises: readonly Exercise[],
+  views: ReadonlyMap<string, ExercisePattern>
+) =>
+  exercises.map((exercise): ExerciseWithPattern => ({
+    ...exercise,
+    pattern:
+      exercise.sourcePatternId === null
+        ? null
+        : (views.get(exercise.sourcePatternId) ?? null),
+  }));
+
+// The Learner's Exercises without an Attempt, oldest first, each with its Mistake Pattern. With
+// none pending, no pattern is read.
 export const listPendingWithPatterns = Effect.fn(
   "ExerciseService.listPendingWithPatterns"
 )(function* () {
-  return yield* withPatterns(yield* listPendingExercises());
+  const pending = yield* listPendingExercises();
+  if (pending.length === 0) {
+    return [];
+  }
+  return withPatterns(
+    pending,
+    patternViews(yield* listPatterns(), yield* listL1TransferIds())
+  );
 });
 
 const DEFAULT_PRACTICE_SET_SIZE = 4;
@@ -122,6 +139,9 @@ export const generatePracticeSet = Effect.fn(
     return [];
   }
 
+  // Read before the Trainer is called: once the Exercises are saved, the round only needs to be
+  // answered.
+  const views = patternViews(allPatterns, yield* listL1TransferIds());
   const abilities = yield* getCategoryAbilities();
   const targets = selected.map((pattern, index) => ({
     category: pattern.category,
@@ -150,7 +170,7 @@ export const generatePracticeSet = Effect.fn(
           ];
     })
   );
-  return yield* withPatterns(created);
+  return withPatterns(created, views);
 });
 
 // Grades one answer against its Exercise and moves the pattern's mastery, recall counters and
