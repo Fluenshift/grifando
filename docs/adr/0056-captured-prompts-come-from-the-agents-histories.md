@@ -7,6 +7,8 @@
   required, and amends FR-05 and the out-of-scope list of `REQUIREMENTS.md`.
 - Amended in #454: Antigravity CLI is a third agent, and decision 2 says which histories mark
   pasted text.
+- Superseded in part by ADR 0057 (#458): decisions 1, 2 and 7. Captured Prompts arrive from each
+  agent's hook as they are typed, and no history is read; decisions 3 to 6 stand.
 
 ## Context
 

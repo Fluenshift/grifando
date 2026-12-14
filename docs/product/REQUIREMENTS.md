@@ -18,7 +18,7 @@ The Profiles column names the Deploy Profiles a requirement binds (ADR 0003): `l
 | FR-02 | Inbound traffic is accepted through host loopback only. | local |
 | FR-03 | No sign-up, login, session, or user administration. | local |
 | FR-04 | Product data survives container restart or replacement. | both |
-| FR-05 | Only text the Learner submits is sent to a model. In the `local` profile, the prompts of the coding agents' histories the Learner names are stored on their machine as Captured Prompts until evaluated or set aside (ADR 0056); nothing else is captured. | both |
+| FR-05 | Only text the Learner submits is sent to a model. In the `local` profile, the prompts a coding agent's hook sends are stored on the Learner's machine as Captured Prompts until evaluated or set aside (ADR 0056, ADR 0057); nothing else is captured. | both |
 | FR-06 | The exact submitted bytes are stored and returned unnormalized. | both |
 | FR-07 | A stable content hash is computed; identical text may be submitted repeatedly. | both |
 | FR-08 | Evaluate spelling, grammar, articles, verb tense, word choice, punctuation, and clarity in English Passages only. | both |
@@ -134,7 +134,7 @@ migration.
 ## Out of scope
 
 Unless an accepted ADR brings it in: automatic capture or proxying of text from other tools,
-beyond the Captured Prompts of ADR 0056;
+beyond the Captured Prompts of ADR 0056 and ADR 0057;
 model-created or editable Error Categories; accounts, sign-up, login and cloud sync; export;
 search of History; goals; directional improvement claims; any advice about prompt quality; code
 review in Explain Code; voice, speech recognition and pronunciation scoring; social features

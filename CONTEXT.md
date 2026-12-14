@@ -46,10 +46,9 @@ Specified in [`docs/specs/2026-11-23-text-kinds.md`](./docs/specs/2026-11-23-tex
 _Not: type, category, origin._
 
 **Captured Prompt**: a prompt the Learner typed into a coding agent, such as Claude Code or Codex,
-that the `local` profile took from the agent's own history and keeps until the Learner evaluates
-it or sets it aside. Pasted text and images stay out where the history marks them. No model reads
-it before the Learner evaluates it, which makes it a work Writing Sample of Text Kind prompt
-(ADR 0056).
+that the agent's hook sent to the `local` profile as it was typed, and that waits until the
+Learner evaluates it or sets it aside. No model reads it before the Learner evaluates it, which
+makes it a work Writing Sample of Text Kind prompt (ADR 0056, ADR 0057).
 _Not: capture, draft, inbox item; nor a Writing Sample before it is evaluated._
 
 **English Passage**: a meaning-bearing span of natural-language English inside a Writing

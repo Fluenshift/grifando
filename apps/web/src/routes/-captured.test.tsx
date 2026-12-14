@@ -19,10 +19,6 @@ import type { InMemoryEvaluationScenario } from "../features/evaluations/in-memo
 import { createAppRouter } from "../router";
 
 const WAITING: CapturedPrompts = {
-  agents: [
-    { agent: "claude-code", state: "ready" },
-    { agent: "codex", state: "off" },
-  ],
   counts: { en: 1, mixed: 1, pt: 1, unknown: 0 },
   prompts: [
     {
@@ -116,7 +112,7 @@ describe("Coletados", () => {
     ).toBeVisible();
     expect(
       screen.getByText(
-        "Os prompts que você digitou nos seus agentes de código, tirados do histórico de cada um. Nenhum vai para um modelo até você pedir: Avaliar envia o prompt como um texto do tipo Prompt."
+        "Os prompts que você digita nos seus agentes de código chegam aqui pelo hook do Grifando, na hora em que você os envia. Nenhum vai para um modelo até você pedir: Avaliar envia o prompt como um texto do tipo Prompt."
       )
     ).toBeVisible();
     const items = await englishItems();
@@ -151,41 +147,6 @@ describe("Coletados", () => {
     await userEvent.click(others);
 
     expect(portuguese).toBeVisible();
-  });
-
-  it("says which agents' histories it reads", async () => {
-    renderCaptured();
-
-    const agents = await screen.findByRole("list", { name: "Agentes" });
-    expect(
-      within(agents)
-        .getAllByRole("listitem")
-        .map((item) => item.textContent)
-    ).toStrictEqual(["Claude Code: lendo o histórico", "Codex: desligado"]);
-  });
-
-  it("says when an agent's history cannot be read", async () => {
-    renderCaptured({
-      capturedPrompts: {
-        ...WAITING,
-        agents: [
-          { agent: "claude-code", state: "unreadable" },
-          { agent: "codex", state: "ready" },
-          { agent: "antigravity", state: "ready" },
-        ],
-      },
-    });
-
-    const agents = await screen.findByRole("list", { name: "Agentes" });
-    expect(
-      within(agents)
-        .getAllByRole("listitem")
-        .map((item) => item.textContent)
-    ).toStrictEqual([
-      "Claude Code: não deu para ler o histórico",
-      "Codex: lendo o histórico",
-      "Antigravity: lendo o histórico",
-    ]);
   });
 
   it("evaluates a prompt as a Prompt, takes it off the list and opens its Evaluation", async () => {
@@ -308,44 +269,35 @@ describe("Coletados", () => {
     ).toBeEnabled();
   });
 
-  it("says how to turn capture on when no agent's history is named", async () => {
+  it("says how to install the hook while nothing was captured", async () => {
     renderCaptured({
       capturedPrompts: {
-        agents: [
-          { agent: "claude-code", state: "off" },
-          { agent: "codex", state: "off" },
-        ],
         counts: { en: 0, mixed: 0, pt: 0, unknown: 0 },
         prompts: [],
       },
     });
 
-    const off = await screen.findByRole("region", {
-      name: "A coleta está desligada",
+    const empty = await screen.findByRole("region", {
+      name: "Nenhum prompt coletado ainda",
     });
-    expect(off).toHaveTextContent(
-      "Para ligar, diga ao servidor onde fica o histórico de cada agente e reinicie:"
+    expect(empty).toHaveTextContent(
+      "Instale o hook nos seus agentes. Na pasta do Grifando, depois de pnpm build:"
     );
     expect(
-      within(off).getByText("CLAUDE_CODE_HISTORY=~/.claude/history.jsonl")
-        .tagName
-    ).toBe("CODE");
-    expect(
-      within(off).getByText("CODEX_HISTORY=~/.codex/history.jsonl").tagName
-    ).toBe("CODE");
-    expect(
-      within(off).getByText(
-        "ANTIGRAVITY_HISTORY=~/.gemini/antigravity-cli/history.jsonl"
+      within(empty).getByText(
+        "node apps/server/dist/grifando-hook.mjs install claude-code"
       ).tagName
     ).toBe("CODE");
+    expect(
+      screen.queryByRole("region", { name: "Em inglês" })
+    ).not.toBeInTheDocument();
   });
 
   it("says so when no English prompt is waiting", async () => {
     renderCaptured({
       capturedPrompts: {
-        ...WAITING,
-        counts: { en: 0, mixed: 0, pt: 0, unknown: 0 },
-        prompts: [],
+        counts: { en: 0, mixed: 0, pt: 1, unknown: 0 },
+        prompts: WAITING.prompts.filter(({ language }) => language === "pt"),
       },
     });
 
@@ -415,27 +367,6 @@ describe("Coletados", () => {
   });
 
   // Turning capture off keeps what was stored; the Learner still evaluates or sets it aside.
-  it("shows the prompts already stored while capture is off", async () => {
-    renderCaptured({
-      capturedPrompts: {
-        ...WAITING,
-        agents: [
-          { agent: "claude-code", state: "off" },
-          { agent: "codex", state: "off" },
-          { agent: "antigravity", state: "off" },
-        ],
-      },
-    });
-
-    expect(
-      await screen.findByRole("region", { name: "A coleta está desligada" })
-    ).toBeVisible();
-    expect(itemTexts(await englishItems())).toStrictEqual([
-      "Why does the build fail on CI?",
-      "rode o build e see if the tests pass",
-    ]);
-  });
-
   it("counts the Portuguese and the unknown prompts apart, and says it lists the newest", async () => {
     renderCaptured({
       capturedPrompts: {
