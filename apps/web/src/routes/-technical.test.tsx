@@ -1,6 +1,8 @@
-// Grifando's /technical page (74dbb9f): the technical Practice Prompts by Technical Category,
-// each opening /write with its prompt. It reads no repository, so it ports from source under
-// docs/adr/0025, decision 5; the bank is packages/core's.
+// The Temas técnicos page (`/technical`) in Caderno grifado (docs/adr/0054, #406): the technical
+// Practice Prompts by Technical Category on the notebook's two pages, each opening /write with its
+// prompt. Grifando's /technical page (74dbb9f) reads no repository, so it ports from source under
+// docs/adr/0025, decision 5; the bank is packages/core's. The screen test asserts roles, labels
+// and the Portuguese copy (docs/adr/0049).
 import { TECHNICAL_CATEGORIES } from "@grifando/contract";
 import { TECHNICAL_PROMPTS } from "@grifando/core/technical-prompts";
 import { RouterProvider, createMemoryHistory } from "@tanstack/react-router";
@@ -10,25 +12,25 @@ import { describe, expect, it } from "vitest";
 import { createInMemoryEvaluationClient } from "../features/evaluations/in-memory-evaluation-client";
 import { createAppRouter } from "../router";
 
+const renderTechnical = async () => {
+  const router = createAppRouter({
+    evaluationClient: createInMemoryEvaluationClient(),
+    history: createMemoryHistory({ initialEntries: ["/technical"] }),
+  });
+  await router.load();
+  render(<RouterProvider router={router} />);
+};
+
 describe("/technical", () => {
-  it("lists every technical prompt under its category, each opening /write", async () => {
-    render(
-      <RouterProvider
-        router={createAppRouter({
-          evaluationClient: createInMemoryEvaluationClient(),
-          history: createMemoryHistory({ initialEntries: ["/technical"] }),
-        })}
-      />
-    );
-    const page = await screen.findByRole("main");
-    expect(page).toHaveTextContent(
-      "Practice writing about the topics developers actually explain. Pick a prompt to start."
+  it("lists every technical prompt under its category, across the notebook's two pages", async () => {
+    await renderTechnical();
+
+    const left = screen.getByRole("region", { name: "Temas técnicos" });
+    expect(left).toHaveTextContent(
+      "Escreva sobre os assuntos que desenvolvedores explicam no dia a dia. Escolha uma proposta para começar."
     );
     expect(
-      within(page).getByRole("heading", { level: 1, name: "Technical English" })
-    ).toBeVisible();
-    expect(
-      within(page)
+      screen
         .getAllByRole("heading", { level: 2 })
         .map((heading) => heading.textContent)
     ).toEqual([
@@ -48,18 +50,27 @@ describe("/technical", () => {
       "System Design",
     ]);
     expect(TECHNICAL_CATEGORIES).toHaveLength(14);
+    expect(
+      within(left).getByRole("heading", { level: 2, name: "Backend" })
+    ).toBeInTheDocument();
+    expect(
+      within(left).queryByRole("heading", { level: 2, name: "System Design" })
+    ).not.toBeInTheDocument();
+  });
 
-    // The Academy's own navigation links the screens; every other link opens a prompt.
-    const navigation = within(page).getByRole("navigation", {
-      name: "Academy",
-    });
-    const links = within(page)
-      .getAllByRole("link")
-      .filter((link) => !navigation.contains(link));
-    expect(links).toHaveLength(TECHNICAL_PROMPTS.length);
-    const backend = within(page).getByRole("link", {
+  it("opens /write with each prompt, written in English", async () => {
+    await renderTechnical();
+
+    const prompts = within(screen.getByRole("main")).getAllByRole("link");
+    expect(prompts).toHaveLength(TECHNICAL_PROMPTS.length);
+    const backend = screen.getByRole("link", {
       name: "Explain the difference between synchronous and asynchronous request handling.",
     });
     expect(backend).toHaveAttribute("href", "/write?promptId=backend-1");
+    expect(
+      within(backend).getByText(
+        "Explain the difference between synchronous and asynchronous request handling."
+      )
+    ).toHaveAttribute("lang", "en");
   });
 });
