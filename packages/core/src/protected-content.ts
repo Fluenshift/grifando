@@ -1073,6 +1073,9 @@ class ProtectedContentDetector {
     for (const pattern of [
       /\bhttps?:\/\/[^\s<>"']+/giu,
       /\b[A-Za-z]:\\[^\s<>"']+/gu,
+      // A long flag and a `key=value` assignment, written inside prose (#430).
+      /(?<![\w-])--[A-Za-z][\w-]*(?:=[^\s<>"']+)?/gu,
+      /(?<![\w.-])[A-Za-z_][\w.-]*=(?:"[^"\s]*"|'[^'\s]*'|[^\s<>"']+)/gu,
     ]) {
       for (const match of this.source.matchAll(pattern)) {
         this.#addRange(
@@ -1087,7 +1090,15 @@ class ProtectedContentDetector {
       /\b[0-9A-HJKMNP-TV-Z]{26}\b/gu,
       /\b[0-9a-f]{32,128}\b/giu,
       /\b(?:apps|assets|config|docs|e2e|migrations|node_modules|packages|public|scripts|src|test|tests)(?:\/[\w.@+-]+)+\b/gu,
-      /\b[A-Za-z0-9_][A-Za-z0-9_.-]*\.(?:astro|bash|c|cc|conf|cpp|css|csv|env|go|h|hpp|html|ini|java|js|json|jsx|log|md|mjs|mts|php|py|rb|rs|sh|sql|svg|toml|ts|tsx|txt|xml|yaml|yml)\b/giu,
+      /\b[A-Za-z0-9_][A-Za-z0-9_.-]*\.(?:astro|bak|bash|c|cc|conf|cpp|css|csv|db|env|go|gz|h|hpp|html|ini|java|jpeg|jpg|js|json|jsonl|jsx|lock|log|md|mjs|mts|pdf|php|png|py|rb|rs|sh|sql|sqlite|svg|tar|tgz|toml|ts|tsx|txt|webp|xml|xz|yaml|yml|zip)\b/giu,
+      // A bare domain, an email, a scoped package, a short commit hash and a directory written
+      // with its trailing slash (#430). Each starts only where its run of characters starts, so
+      // a long run is read once.
+      /(?<![\w.-])[A-Za-z0-9][A-Za-z0-9-]*(?:\.[A-Za-z0-9-]+)*\.(?:ai|app|br|cloud|com|dev|gg|io|net|org|xyz)\b(?![-.]?\w)/gu,
+      /(?<![\w.+-])[\w.+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+\b/gu,
+      /(?<![\w@.])@[a-z0-9][\w.-]*\/[\w.-]*\w/giu,
+      /\b(?=[0-9a-f]*\d)(?=[0-9a-f]*[a-f])[0-9a-f]{7,31}\b/gu,
+      /(?<![\w./@~-])(?:[\w@-]+(?:\.[\w@-]+)*\/)+(?=[\s!),:;?]|\.(?:\s|$)|$)/gu,
       /(?<![\w.])\.[A-Za-z][A-Za-z0-9_.-]*\b/gu,
       /\b(?:[\w@+.-]+\/)+(?:[\w@+-]+\.)+[A-Za-z0-9]+\b/gu,
       /(?<![\w])(?:\.{1,2}|~)?\/[\w.@~+\-/]+/gu,
