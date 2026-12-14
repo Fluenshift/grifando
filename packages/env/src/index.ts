@@ -1,3 +1,4 @@
+export { CaptureConfig } from "./capture";
 export { ClientIpConfig, MissingIpHashSaltError } from "./client-ip";
 export type { ClientIpSettings } from "./client-ip";
 export { JudgeConfig } from "./judge";

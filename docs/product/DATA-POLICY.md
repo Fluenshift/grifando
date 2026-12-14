@@ -38,6 +38,11 @@ When the Learner uses the Academy, it also stores:
   Interview, when it was answered, and the Evaluation of the answer;
 - a Category Ability estimate for each Mistake Category.
 
+When the server names a coding agent's history (ADR 0056), it also stores each Captured Prompt
+it imports from that file: the agent, the typed text, when it was typed, and a hash of the text.
+Evaluating a Captured Prompt or setting it aside erases its text and keeps the hash, so that a
+later import does not bring it back. The history files themselves are only read.
+
 ### Never stored
 
 API keys or other credentials, hidden model reasoning, raw HTTP request or response bodies,

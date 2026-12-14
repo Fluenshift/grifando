@@ -18,6 +18,7 @@ import {
 } from "@grifando/contract";
 import type {
   AcademyDashboard,
+  CapturedPrompts,
   DailyChallenge,
   DeployProfileStatus,
   KeyTestResult,
@@ -147,6 +148,19 @@ export interface AppBoundaries<R = never> {
   readonly deleteEvaluation?: (
     evaluationId: string
   ) => Effect.Effect<void, DatabaseError, R | CurrentLearner>;
+  /**
+   * The local profile's Captured Prompts: what the named agents' histories hold is imported
+   * first, then the waiting prompts are listed (docs/adr/0056).
+   */
+  readonly listCapturedPrompts?: () => Effect.Effect<
+    CapturedPrompts,
+    DatabaseError,
+    R | CurrentLearner
+  >;
+  /** Takes a waiting Captured Prompt off the list, evaluated or set aside, and erases its text. */
+  readonly removeCapturedPrompt?: (
+    capturedPromptId: string
+  ) => Effect.Effect<void, DatabaseError | NotFoundError, R | CurrentLearner>;
   /**
    * Counts a state-changing call against the hosted profile's rate limits, and fails when they
    * refuse it (docs/adr/0033). Without it, as in the local profile, nothing is limited.
@@ -1514,6 +1528,57 @@ export const createApp = <R = never>(options: AppOptions<R>) => {
                 { error: "Invalid request body", issues: result.issues },
                 { status: 400 }
               )
+        );
+      }
+    )
+    // The local profile's Captured Prompts (docs/adr/0056): reading the list imports what the named
+    // agents' histories hold first. The hosted profile captures nothing and has neither route.
+    .get("/api/captured-prompts", (context): Response | Promise<Response> => {
+      if (options.profile !== "local") {
+        return context.notFound();
+      }
+      const { listCapturedPrompts } = options;
+      if (listCapturedPrompts === undefined) {
+        return context.json(
+          notReady("Captured Prompts are not available"),
+          503
+        );
+      }
+      return edge(forLearner(context.req.raw, listCapturedPrompts()), {
+        errors: failedHistory,
+        success: (captured) => Response.json(captured),
+      });
+    })
+    .delete(
+      "/api/captured-prompts/:capturedPromptId",
+      (context): Response | Promise<Response> => {
+        if (options.profile !== "local") {
+          return context.notFound();
+        }
+        const { removeCapturedPrompt } = options;
+        if (removeCapturedPrompt === undefined) {
+          return context.json(
+            notReady("Captured Prompts are not available"),
+            503
+          );
+        }
+        return edge(
+          forLearner(
+            context.req.raw,
+            admitted(
+              context.req.raw,
+              "write",
+              removeCapturedPrompt(context.req.param("capturedPromptId"))
+            )
+          ),
+          {
+            errors: {
+              ...failedHistory,
+              NotFoundError: () => NOT_FOUND,
+              RateLimitedError: rateLimited,
+            },
+            success: () => context.body(null, 204),
+          }
         );
       }
     )

@@ -45,6 +45,13 @@ GitHub issue, a pull request description, or other. Practice Writing Samples are
 Specified in [`docs/specs/2026-11-23-text-kinds.md`](./docs/specs/2026-11-23-text-kinds.md).
 _Not: type, category, origin._
 
+**Captured Prompt**: a prompt the Learner typed into a coding agent, such as Claude Code or Codex,
+that the `local` profile took from the agent's own history and keeps until the Learner evaluates
+it or sets it aside. Only the typed text counts: pasted text and images stay out. No model reads
+it before the Learner evaluates it, which makes it a work Writing Sample of Text Kind prompt
+(ADR 0056).
+_Not: capture, draft, inbox item; nor a Writing Sample before it is evaluated._
+
 **English Passage**: a meaning-bearing span of natural-language English inside a Writing
 Sample. Non-English text and Protected Technical Content are excluded, even when the latter
 contains English words.
@@ -221,6 +228,7 @@ examples and the practice itself.
 | Overall Score | **Nota** | pontuação, which is an Error Category |
 | Proficiency Band | **Faixa**: Precisa de revisão, Compreensível, Claro, Natural | nível |
 | Text Kind | **Tipo de texto**: Prompt, Issue, Pull request, Outro | |
+| Captured Prompt | **prompt coletado**; their screen is **Coletados** | captura, rascunho |
 | Finding Rate | **Taxa de erros**, in **erros por 100 palavras** | |
 | Progress | **Progresso** | |
 | Progress Insight | **Observação** | |

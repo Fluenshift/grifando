@@ -3,6 +3,7 @@ import path from "node:path";
 import { NodeRuntime } from "@effect/platform-node";
 import { Database } from "@grifando/db";
 import {
+  CaptureConfig,
   ClientIpConfig,
   ServerConfig,
   SessionConfig,
@@ -27,6 +28,10 @@ import { mistakeNotebook } from "./academy/mistake-notebook";
 import { TrainerClient } from "./academy/trainer/trainer-client";
 import { createApp, serveApp } from "./app";
 import type { AppBoundaries, ProfileOptions } from "./app";
+import {
+  listCapturedPrompts,
+  removeCapturedPrompt,
+} from "./capture/captured-prompts";
 import { EvaluationModel } from "./evaluation/evaluation-model";
 import { OpenRouterEvaluationModelLive } from "./evaluation/openrouter-evaluation-model";
 import {
@@ -66,6 +71,7 @@ const httpServer = <R>(profile: Effect.Effect<ProfileServer, never, R>) =>
       yield* Database;
       const model = yield* EvaluationModel;
       const trainerSettings = yield* TrainerConfig;
+      const captureSettings = yield* CaptureConfig;
       const services = yield* Effect.context<
         | Database
         | EvaluationModel
@@ -101,9 +107,14 @@ const httpServer = <R>(profile: Effect.Effect<ProfileServer, never, R>) =>
         getProgressEvidence,
         getProgressSummary,
         limits: config.limits,
+        listCapturedPrompts: () =>
+          listCapturedPrompts().pipe(
+            Effect.provideService(CaptureConfig, captureSettings)
+          ),
         listEvaluations: () => listEvaluations(),
         listPendingExercises: listPendingWithPatterns,
         // The event carries codes, timings and the model, never the Writing Sample.
+        removeCapturedPrompt,
         logEvaluation: (event) => {
           Effect.runSyncWith(services)(
             Effect.logInfo("writing-evaluation").pipe(
@@ -189,6 +200,7 @@ const HttpServer = Layer.unwrap(
 ).pipe(
   Layer.provide(
     Layer.mergeAll(
+      CaptureConfig.layer,
       Database.layer,
       OpenRouterEvaluationModelLive,
       TrainerClient.layer.pipe(Layer.provideMerge(TrainerConfig.layer))

@@ -6,6 +6,7 @@ export {
   suggestionsView,
 } from "./evaluation-views";
 export {
+  capturedPrompts,
   categoryAbilities,
   enrichments,
   evaluations,

@@ -34,11 +34,13 @@ export const QUERY_KEYS: ReadonlySet<string> = new Set([
 ]);
 
 /**
- * The path parameters a URL may carry: the ID of an Evaluation, and the IDs of the Academy's
- * records, which the server generates and which hold nothing a Learner wrote (docs/adr/0023).
+ * The path parameters a URL may carry: the ID of an Evaluation, the IDs of the Academy's
+ * records (docs/adr/0023) and the ID of a Captured Prompt (docs/adr/0056), which the server
+ * generates and which hold nothing a Learner wrote.
  */
 export const PATH_PARAMETERS: ReadonlySet<string> = new Set([
   "attemptId",
+  "capturedPromptId",
   "evaluationId",
   "exerciseId",
   "sessionId",
