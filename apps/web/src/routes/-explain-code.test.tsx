@@ -1,8 +1,10 @@
-// Grifando's Explain code page, src/app/explain-code/page.tsx and
-// src/components/writing/ExplainCodeCoach.tsx (74dbb9f), ported from source under docs/adr/0025,
-// decision 5: no baseline test renders them, so these assert Grifando's copy, roles and calls.
-// The explanation goes to practice writing with its snippet, which only the Trainer receives
-// (docs/adr/0038), and the Deploy Profile's caps size both sheets (docs/adr/0006).
+// Explicar código (`/explain-code`) in Caderno grifado (docs/adr/0054, #406): the snippet and the
+// Learner's explanation on the Treino notebook's left page, the Treino on the right. Grifando's
+// Explain code page, src/app/explain-code/page.tsx and src/components/writing/ExplainCodeCoach.tsx
+// (74dbb9f), ported from source under docs/adr/0025, decision 5: no baseline test renders them,
+// so these assert the page's roles, calls and Portuguese copy (docs/adr/0049). The explanation
+// goes to practice writing with its snippet, which only the Trainer receives (docs/adr/0038), and
+// the Deploy Profile's caps size both sheets (docs/adr/0006).
 import type {
   Evaluation,
   PracticeWritingResult,
@@ -14,9 +16,9 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
 import { AcademyRequestError } from "../features/academy/academy-client";
-import { createInMemoryAcademyClient } from "../features/academy/in-memory-academy-client";
 import { createInMemoryEvaluationClient } from "../features/evaluations/in-memory-evaluation-client";
 import { createAppRouter } from "../router";
+import { treinoAcademyClient } from "./-treino.fixtures";
 
 const EXPLANATION = "This function goed through every user.";
 const SNIPPET = "export const users = load();";
@@ -65,25 +67,20 @@ const renderExplainCode = async (
   practiceWriting: PracticeWritingResult | AcademyRequestError = evaluated,
   sampleLimits: SampleLimits = HOSTED_LIMITS
 ) => {
-  const client = createInMemoryAcademyClient({
-    practiceWriting,
-    sampleLimits,
+  const client = treinoAcademyClient({ practiceWriting, sampleLimits });
+  const router = createAppRouter({
+    academyClient: client,
+    evaluationClient: createInMemoryEvaluationClient(),
+    history: createMemoryHistory({ initialEntries: ["/explain-code"] }),
   });
-  render(
-    <RouterProvider
-      router={createAppRouter({
-        academyClient: client,
-        evaluationClient: createInMemoryEvaluationClient(),
-        history: createMemoryHistory({ initialEntries: ["/explain-code"] }),
-      })}
-    />
-  );
-  const page = await screen.findByRole("main");
+  await router.load();
+  render(<RouterProvider router={router} />);
+  const page = screen.getByRole("main");
   return {
     client,
-    code: within(page).getByRole("textbox", { name: "Code snippet" }),
+    code: within(page).getByRole("textbox", { name: "Trecho de código" }),
     explanation: within(page).getByRole("textbox", {
-      name: "Your explanation, in English",
+      name: "Sua explicação, em inglês",
     }),
     page,
   };
@@ -98,17 +95,20 @@ const fillBoth = async (
 };
 
 describe("/explain-code", () => {
-  it("offers a code sheet and an explanation sheet under Grifando's heading, capped by the Deploy Profile", async () => {
+  it("offers a code sheet and an explanation sheet on the left page, capped by the Deploy Profile", async () => {
     const { code, explanation, page } = await renderExplainCode();
 
+    const left = within(page).getByRole("region", { name: "Explicar código" });
     expect(
-      within(page).getByRole("heading", { level: 1, name: "Explain code" })
-    ).toBeVisible();
-    expect(
-      within(page).getByText(
-        "Paste a small snippet and explain what it does in English — the way you would in a code review."
+      within(left).getByText(
+        "Cole um trecho pequeno de código e explique em inglês o que ele faz, como faria num code review."
       )
     ).toBeVisible();
+    expect(left).toContainElement(code);
+    expect(left).toContainElement(explanation);
+    expect(
+      within(page).getByRole("region", { name: "Exercícios" })
+    ).toBeInTheDocument();
     expect(code).toHaveAttribute(
       "placeholder",
       "export async function registerUser(...) { ... }"
@@ -125,7 +125,7 @@ describe("/explain-code", () => {
 
   it("waits for both a snippet and an explanation before it asks for feedback", async () => {
     const { code, explanation, page } = await renderExplainCode();
-    const submit = within(page).getByRole("button", { name: "Get feedback" });
+    const submit = within(page).getByRole("button", { name: "Avaliar" });
 
     expect(submit).toBeDisabled();
     await userEvent.type(explanation, EXPLANATION);
@@ -143,7 +143,7 @@ describe("/explain-code", () => {
     const { client, code, explanation, page } = await renderExplainCode();
     await fillBoth(code, explanation);
     await userEvent.click(
-      within(page).getByRole("button", { name: "Get feedback" })
+      within(page).getByRole("button", { name: "Avaliar" })
     );
 
     const results = await within(page).findByRole("region", {
@@ -163,7 +163,7 @@ describe("/explain-code", () => {
     const { code, explanation, page } = await renderExplainCode();
     await fillBoth(code, explanation);
     await userEvent.click(
-      within(page).getByRole("button", { name: "Get feedback" })
+      within(page).getByRole("button", { name: "Avaliar" })
     );
     await userEvent.click(
       await within(page).findByRole("button", {
@@ -172,11 +172,11 @@ describe("/explain-code", () => {
     );
 
     expect(
-      within(page).getByRole("textbox", { name: "Code snippet" })
+      within(page).getByRole("textbox", { name: "Trecho de código" })
     ).toHaveValue("");
     expect(
       within(page).getByRole("textbox", {
-        name: "Your explanation, in English",
+        name: "Sua explicação, em inglês",
       })
     ).toHaveValue("");
   });
@@ -187,7 +187,7 @@ describe("/explain-code", () => {
     );
     await fillBoth(code, explanation);
     await userEvent.click(
-      within(page).getByRole("button", { name: "Get feedback" })
+      within(page).getByRole("button", { name: "Avaliar" })
     );
 
     expect(await within(page).findByRole("alert")).toHaveTextContent(
@@ -206,7 +206,7 @@ describe("/explain-code", () => {
     );
     await fillBoth(code, explanation);
     await userEvent.click(
-      within(page).getByRole("button", { name: "Get feedback" })
+      within(page).getByRole("button", { name: "Avaliar" })
     );
 
     expect(await within(page).findByRole("alert")).toHaveTextContent(
