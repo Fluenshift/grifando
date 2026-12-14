@@ -48,7 +48,7 @@ const startOfDay = (date: Date) =>
   new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
 
 /** When a pattern last came back, in the browser's days: hoje, ontem or há N dias. */
-const lastSeenWords = (lastSeenAt: string) => {
+export const lastSeenWords = (lastSeenAt: string) => {
   const days = Math.round(
     (startOfDay(new Date()) - startOfDay(new Date(lastSeenAt))) / DAY
   );

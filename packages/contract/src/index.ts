@@ -29,6 +29,8 @@ export {
   MistakeSeveritySchema,
   mistakeCategoriesOf,
   NotebookPattern,
+  OccurrenceSentence,
+  PatternOccurrence,
   PendingExercise,
   PendingExerciseList,
   PracticeOccurrence,

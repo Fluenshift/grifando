@@ -202,6 +202,8 @@ const DEPEND_BLANK: PendingExercise = {
     exampleOriginal: "depend of",
     l1Transfer: true,
     occurrenceCount: 6,
+    occurrences: [],
+    sentence: null,
   },
   prompt: {
     instruction: "Complete the sentence with the missing word.",

@@ -21,12 +21,44 @@ import { createInMemoryEvaluationClient } from "../features/evaluations/in-memor
 import { MissingAIKeyError } from "../features/settings/ai-key-store";
 import { createAppRouter } from "../router";
 
+// A moment the given number of days before now, in the browser's days.
+const daysAgo = (days: number) => {
+  const date = new Date();
+  date.setDate(date.getDate() - days);
+  return date.toISOString();
+};
+
 const dependOn: ExercisePattern = {
   category: "PREPOSITIONS",
   exampleCorrection: "depend on",
   exampleOriginal: "depend of",
   l1Transfer: true,
   occurrenceCount: 6,
+  occurrences: [
+    {
+      correction: "depended on",
+      evaluatedAt: daysAgo(0),
+      original: "depended of",
+      textKind: "pull-request",
+    },
+    {
+      correction: "depends on",
+      evaluatedAt: daysAgo(4),
+      original: "depends of",
+      textKind: "prompt",
+    },
+    {
+      correction: "depending on",
+      evaluatedAt: daysAgo(9),
+      original: "depending of",
+      textKind: "issue",
+    },
+  ],
+  sentence: {
+    after: " the event bus.",
+    before: "Before, the profile service ",
+    span: "depended of",
+  },
 };
 
 const BLANK_INSTRUCTION = "Complete the sentence with the missing word.";
@@ -71,6 +103,8 @@ const multipleChoice: PendingExercise = {
     exampleOriginal: "I depend of this library.",
     l1Transfer: false,
     occurrenceCount: 1,
+    occurrences: [],
+    sentence: null,
   },
   prompt: {
     instruction: CHOICE_INSTRUCTION,
@@ -300,6 +334,90 @@ describe("/exercises after an Attempt", () => {
     expect(pattern).toHaveTextContent(
       "Preposições · vem do português · 6 vezes nos seus textos"
     );
+  });
+
+  // #424: the pattern in the Learner's own texts, after the Attempt only, as O padrão's example
+  // (AR-09): the sentence where it last appeared and the other texts where it did.
+  it("shows where the pattern appeared in the Learner's texts once the Exercise is answered", async () => {
+    const { page } = await renderExercises({
+      graded: { blank: gradedBlank },
+      pending: [fillBlank, rewrite],
+    });
+    const notes = await within(page).findByRole("region", {
+      name: "Nos seus textos",
+    });
+    expect(notes).not.toHaveTextContent("event bus");
+    expect(
+      within(notes).queryByRole("region", { name: "Onde ele apareceu" })
+    ).not.toBeInTheDocument();
+
+    await userEvent.type(
+      within(page).getByRole("textbox", { name: "Sua resposta" }),
+      "of"
+    );
+    await userEvent.click(
+      within(page).getByRole("button", { name: "Conferir" })
+    );
+    await within(page).findByRole("region", {
+      name: "Quase! A resposta certa é on.",
+    });
+
+    const origin = within(notes).getByRole("region", {
+      name: "No seu pull request de hoje",
+    });
+    const quote = within(origin).getByText("depended of").closest("blockquote");
+    expect(quote).toHaveAttribute("lang", "en");
+    expect(quote).toHaveTextContent(
+      "Before, the profile service Erro: depended of Correção: depended on the event bus."
+    );
+    expect(within(origin).getByText("depended of").tagName).toBe("MARK");
+    const where = within(notes).getByRole("region", {
+      name: "Onde ele apareceu",
+    });
+    expect(itemsOf(within(where).getByRole("list"))).toEqual([
+      "depends of Prompt · há 4 dias",
+      "depending of Issue · há 9 dias",
+    ]);
+  });
+
+  it("shows the span alone when its sentence is not found, under its Text Kind and day", async () => {
+    const issueOnly: PendingExercise = {
+      ...fillBlank,
+      pattern: {
+        ...dependOn,
+        occurrences: [
+          {
+            correction: "depending on",
+            evaluatedAt: daysAgo(1),
+            original: "depending of",
+            textKind: "issue",
+          },
+        ],
+        sentence: null,
+      },
+    };
+    const { page } = await renderExercises({
+      graded: { blank: gradedBlank },
+      pending: [issueOnly],
+    });
+    await userEvent.type(
+      await within(page).findByRole("textbox", { name: "Sua resposta" }),
+      "of"
+    );
+    await userEvent.click(
+      within(page).getByRole("button", { name: "Conferir" })
+    );
+    await within(page).findByRole("region", {
+      name: "Quase! A resposta certa é on.",
+    });
+    const notes = within(page).getByRole("region", { name: "Nos seus textos" });
+
+    expect(
+      within(notes).getByRole("region", { name: "Na sua issue de ontem" })
+    ).toHaveTextContent("Erro: depending of Correção: depending on");
+    expect(
+      within(notes).queryByRole("region", { name: "Onde ele apareceu" })
+    ).not.toBeInTheDocument();
   });
 
   it("keeps the template's own spacing around the blank", async () => {

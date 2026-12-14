@@ -6,7 +6,11 @@ import { randomUUID } from "node:crypto";
 import { rm } from "node:fs/promises";
 
 import { AIResponseValidationError } from "@grifando/contract";
-import type { GeneratedExercise, LearnerId } from "@grifando/contract";
+import type {
+  GeneratedExercise,
+  LearnerId,
+  TextKind,
+} from "@grifando/contract";
 import {
   Database,
   exerciseAttempts,
@@ -195,6 +199,8 @@ const DEPEND_ON = {
   exampleOriginal: "I depend of this library.",
   l1Transfer: false,
   occurrenceCount: 3,
+  occurrences: [],
+  sentence: null,
 };
 
 describe("GET /api/exercises", () => {
@@ -345,41 +351,69 @@ describe("POST /api/exercises", () => {
   });
 });
 
-// A practice Evaluation of the visitor with one Finding, and an Occurrence of `patternId` from it.
-const seedOccurrence = async (patternId: string, l1Transfer = false) => {
+interface OccurrenceSeed {
+  readonly correction?: string;
+  readonly evaluatedAt?: string;
+  readonly l1Transfer?: boolean;
+  /** A Naturalness Note's Occurrence: no Finding, the first place among the notes. */
+  readonly note?: boolean;
+  readonly span?: string;
+  readonly text?: string;
+  readonly textKind?: TextKind;
+}
+
+const utf8Length = (text: string) => new TextEncoder().encode(text).byteLength;
+
+// An Evaluation of the visitor, practice unless it declares a Text Kind, and an Occurrence of
+// `patternId` from it: from its one Finding on the span, or from a Naturalness Note.
+const seedOccurrence = async (
+  patternId: string,
+  {
+    correction = "worked on",
+    evaluatedAt = "2026-11-17T12:00:00.000Z",
+    l1Transfer = false,
+    note = false,
+    span = "work in",
+    text = "I work in a payments API.",
+    textKind = "other",
+  }: OccurrenceSeed = {}
+) => {
   const evaluationId = randomUUID();
+  const start = text.indexOf(span);
   await runtime.runPromise(
     persistEvaluation({
       contentHash: "hash",
       evaluation: {
         band: "Clear",
-        correctedText: "I worked on a payments API.",
-        evaluatedAt: "2026-11-17T12:00:00.000Z",
+        correctedText: text,
+        evaluatedAt,
         evaluatedEnglishWordCount: 5,
-        findings: [
-          {
-            byteEnd: 7,
-            byteStart: 2,
-            category: "Verb form/tense",
-            correction: "worked",
-            explanation: "Use the past tense.",
-            originalText: "work ",
-            severity: "Minor",
-          },
-        ],
+        findings: note
+          ? []
+          : [
+              {
+                byteEnd: utf8Length(text.slice(0, start + span.length)),
+                byteStart: utf8Length(text.slice(0, start)),
+                category: "Preposition",
+                correction,
+                explanation: "Use the right preposition.",
+                originalText: span,
+                severity: "Minor",
+              },
+            ],
         id: evaluationId,
         model: "judge-model",
-        originalText: "I work in a payments API.",
+        originalText: text,
         provider: "test",
         rubricVersion: "1-provisional",
         score: 80,
         suggestions: [],
-        summary: "One tense mistake.",
-        textKind: "other",
+        summary: "One mistake.",
+        textKind,
       },
       latencyMilliseconds: 1,
-      origin: "practice",
-      submittedAt: "2026-11-17T12:00:00.000Z",
+      origin: textKind === "other" ? "practice" : "work",
+      submittedAt: evaluatedAt,
     }).pipe(
       Effect.provideService(
         CurrentLearner,
@@ -389,33 +423,59 @@ const seedOccurrence = async (patternId: string, l1Transfer = false) => {
   );
   await query((client) =>
     client.insert(occurrences).values({
-      category: "PREPOSITIONS",
-      correctedSpan: "worked on",
+      category: note ? "UNNATURAL_PHRASING" : "PREPOSITIONS",
+      correctedSpan: correction,
       evaluationId,
       example: "I worked on a payments API.",
-      explanation: "Use the past tense.",
-      findingPosition: 0,
+      explanation: "Use the right preposition.",
+      findingPosition: note ? null : 0,
       id: randomUUID(),
       l1Transfer,
       learnerId: "visitor-1",
-      originalSpan: "work in",
+      notePosition: note ? 0 : null,
+      originalSpan: span,
       patternId,
       rubricVersion: "1-provisional",
-      severity: "ERROR",
+      severity: note ? "UNNATURAL" : "ERROR",
     })
   );
   return evaluationId;
 };
 
+// One Occurrence of `patternId` on each day of November 2026, one after the other.
+const seedDays = async (
+  patternId: string,
+  [day, ...later]: readonly string[]
+): Promise<void> => {
+  if (day === undefined) {
+    return;
+  }
+  await seedOccurrence(patternId, {
+    evaluatedAt: `2026-11-${day}T12:00:00.000Z`,
+  });
+  await seedDays(patternId, later);
+};
+
+// The visitor's one pending Exercise's pattern, as GET /api/exercises answers it.
+const pendingPattern = async () => {
+  const response = await GET();
+  const body = (await response.json()) as {
+    readonly exercises: readonly { readonly pattern: unknown }[];
+  };
+  return body.exercises[0]?.pattern;
+};
+
 describe("GET /api/exercises patterns", () => {
   it("shows L1 Transfer on the pattern when an Occurrence of it carries it", async () => {
     const pattern = await seedPattern("visitor-1");
-    await seedOccurrence(pattern.id, true);
+    await seedOccurrence(pattern.id, { l1Transfer: true });
     await seedExercise("visitor-1", pattern.id);
 
-    const response = await GET();
-    expect(await response.json()).toMatchObject({
-      exercises: [{ pattern: { ...DEPEND_ON, l1Transfer: true } }],
+    expect(await pendingPattern()).toMatchObject({
+      ...DEPEND_ON,
+      l1Transfer: true,
+      occurrences: [expect.any(Object)],
+      sentence: expect.any(Object),
     });
   });
 
@@ -429,6 +489,109 @@ describe("GET /api/exercises patterns", () => {
     const response = await GET();
     expect(await response.json()).toMatchObject({
       exercises: [{ pattern: null }],
+    });
+  });
+});
+
+// The Exercise's notes show where its pattern appeared in the Learner's texts (#424): the
+// sentence of the newest Occurrence, and the newest Occurrences with their Text Kind and day.
+describe("GET /api/exercises Occurrences", () => {
+  it("sends the pattern's newest Occurrences, newest first, and the sentence around the newest one", async () => {
+    const pattern = await seedPattern("visitor-1");
+    await seedOccurrence(pattern.id, {
+      correction: "depends on",
+      evaluatedAt: "2026-11-10T12:00:00.000Z",
+      span: "depends of",
+      text: "Please check it. It depends of the locale, I think.",
+      textKind: "prompt",
+    });
+    await seedOccurrence(pattern.id, {
+      correction: "depended on",
+      evaluatedAt: "2026-11-17T12:00:00.000Z",
+      span: "depended of",
+      text: "Fixes the cache. Before, the profile service depended of the event bus. Now it reads the store.",
+      textKind: "pull-request",
+    });
+    await seedExercise("visitor-1", pattern.id);
+
+    expect(await pendingPattern()).toMatchObject({
+      occurrences: [
+        {
+          correction: "depended on",
+          evaluatedAt: "2026-11-17T12:00:00.000Z",
+          original: "depended of",
+          textKind: "pull-request",
+        },
+        {
+          correction: "depends on",
+          evaluatedAt: "2026-11-10T12:00:00.000Z",
+          original: "depends of",
+          textKind: "prompt",
+        },
+      ],
+      sentence: {
+        after: " the event bus.",
+        before: "Before, the profile service ",
+        span: "depended of",
+      },
+    });
+  });
+
+  it("sends the newest four Occurrences only", async () => {
+    const pattern = await seedPattern("visitor-1");
+    await seedDays(pattern.id, ["01", "02", "03", "04", "05"]);
+    await seedExercise("visitor-1", pattern.id);
+
+    const sent = (await pendingPattern()) as {
+      readonly occurrences: readonly { readonly evaluatedAt: string }[];
+    };
+    expect(sent.occurrences.map(({ evaluatedAt }) => evaluatedAt)).toEqual([
+      "2026-11-05T12:00:00.000Z",
+      "2026-11-04T12:00:00.000Z",
+      "2026-11-03T12:00:00.000Z",
+      "2026-11-02T12:00:00.000Z",
+    ]);
+  });
+
+  // A Naturalness Note has no Finding to locate its span: its sentence is found by its span.
+  it("finds a Naturalness Note's sentence by its span", async () => {
+    const pattern = await seedPattern("visitor-1", {
+      category: "UNNATURAL_PHRASING",
+    });
+    await seedOccurrence(pattern.id, {
+      correction: "decide on",
+      note: true,
+      span: "make a decision about",
+      text: "We need to make a decision about the cache. Soon.",
+    });
+    await seedExercise("visitor-1", pattern.id);
+
+    expect(await pendingPattern()).toMatchObject({
+      sentence: {
+        after: " the cache.",
+        before: "We need to ",
+        span: "make a decision about",
+      },
+    });
+  });
+
+  it("answers a null sentence when the Writing Sample does not hold the span", async () => {
+    const pattern = await seedPattern("visitor-1", {
+      category: "UNNATURAL_PHRASING",
+    });
+    await seedOccurrence(pattern.id, {
+      correction: "decide on",
+      note: true,
+      span: "make a decision about",
+      text: "We need to decide the cache soon.",
+    });
+    await seedExercise("visitor-1", pattern.id);
+
+    expect(await pendingPattern()).toMatchObject({
+      occurrences: [
+        { correction: "decide on", original: "make a decision about" },
+      ],
+      sentence: null,
     });
   });
 });
