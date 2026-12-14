@@ -43,15 +43,11 @@ import {
   recordAttempt,
 } from "./mistake-pattern-repository";
 import type { MistakePattern } from "./mistake-pattern-repository";
-import {
-  findWritingSamples,
-  listOccurrencesOfPatterns,
-} from "./occurrence-repository";
-import type {
-  PatternOccurrenceRow,
-  WritingSampleSpans,
-} from "./occurrence-repository";
+import { listOccurrencesOfPatterns } from "./occurrence-repository";
+import type { PatternOccurrenceRow } from "./occurrence-repository";
 import type { TrainerMethods } from "./trainer/trainer-model";
+import { findWritingSamples } from "./writing-sample-repository";
+import type { WritingSampleSpans } from "./writing-sample-repository";
 
 export type { Exercise } from "./exercise-repository";
 export { NotFoundError } from "./errors";
@@ -73,7 +69,7 @@ export interface ExerciseWithPattern extends Exercise {
 const OCCURRENCES_SHOWN = 4;
 
 /** Where a pattern appeared in the Learner's texts. */
-interface PatternTexts {
+interface PatternInTexts {
   readonly occurrences: readonly PatternOccurrence[];
   readonly sentence: OccurrenceSentence | null;
 }
@@ -108,7 +104,7 @@ const sentenceOf = (
 };
 
 // The newest Occurrences of each pattern, and the sentence around the newest one (#424).
-const readPatternTexts = Effect.fn("ExerciseService.readPatternTexts")(
+const readPatternInTexts = Effect.fn("ExerciseService.readPatternInTexts")(
   function* (patternIds: readonly string[]) {
     const rows = yield* listOccurrencesOfPatterns(patternIds);
     const newestFirst = new Map<string, PatternOccurrenceRow[]>();
@@ -124,7 +120,7 @@ const readPatternTexts = Effect.fn("ExerciseService.readPatternTexts")(
       )
     );
     return new Map(
-      [...newestFirst].map(([patternId, shown]): [string, PatternTexts] => {
+      [...newestFirst].map(([patternId, shown]): [string, PatternInTexts] => {
         const [newest] = shown;
         return [
           patternId,
@@ -149,7 +145,7 @@ const readPatternTexts = Effect.fn("ExerciseService.readPatternTexts")(
 const patternViews = (
   patterns: readonly MistakePattern[],
   l1TransferIds: ReadonlySet<string>,
-  texts: ReadonlyMap<string, PatternTexts>
+  inTexts: ReadonlyMap<string, PatternInTexts>
 ): ReadonlyMap<string, ExercisePattern> =>
   new Map(
     patterns.map((pattern) => [
@@ -160,8 +156,8 @@ const patternViews = (
         exampleOriginal: pattern.exampleOriginal,
         l1Transfer: l1TransferIds.has(pattern.id),
         occurrenceCount: pattern.occurrenceCount,
-        occurrences: texts.get(pattern.id)?.occurrences ?? [],
-        sentence: texts.get(pattern.id)?.sentence ?? null,
+        occurrences: inTexts.get(pattern.id)?.occurrences ?? [],
+        sentence: inTexts.get(pattern.id)?.sentence ?? null,
       },
     ])
   );
@@ -206,7 +202,7 @@ export const listPendingWithPatterns = Effect.fn(
     patternViews(
       yield* listPatterns(),
       yield* listL1TransferIds(),
-      yield* readPatternTexts([...patternIds])
+      yield* readPatternInTexts([...patternIds])
     )
   );
 });
@@ -245,7 +241,7 @@ export const generatePracticeSet = Effect.fn(
   const views = patternViews(
     allPatterns,
     yield* listL1TransferIds(),
-    yield* readPatternTexts(selected.map((pattern) => pattern.id))
+    yield* readPatternInTexts(selected.map((pattern) => pattern.id))
   );
   const abilities = yield* getCategoryAbilities();
   const targets = selected.map((pattern, index) => ({
