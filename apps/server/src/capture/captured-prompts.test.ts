@@ -197,7 +197,7 @@ describe("Captured Prompts", () => {
       antigravity: await historyFile([
         JSON.stringify({
           conversationId: "conversation-1",
-          display: "Explain the failing deploy step",
+          display: "Explain why the deploy step fails",
           timestamp: 7000,
           workspace: "/home/learner/project",
         }),
@@ -210,7 +210,7 @@ describe("Captured Prompts", () => {
       [
         "antigravity",
         "en",
-        "Explain the failing deploy step",
+        "Explain why the deploy step fails",
         new Date(7000).toISOString(),
       ],
     ]);

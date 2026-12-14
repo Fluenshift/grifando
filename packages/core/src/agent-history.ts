@@ -1,7 +1,8 @@
 // One entry of a coding agent's own history as a Captured Prompt (docs/adr/0056): what the
 // Learner typed, without slash commands, shell or memory lines, pasted text or images. Claude
 // Code writes `{ display, timestamp }` with the time in milliseconds and a placeholder where text
-// or an image was pasted; Codex writes `{ text, ts }` with the time in seconds. Isomorphic.
+// or an image was pasted, and Antigravity CLI writes the same shape without the placeholders;
+// Codex writes `{ text, ts }` with the time in seconds. Isomorphic.
 import type { CaptureAgent } from "@grifando/contract";
 import { Option, Schema } from "effect";
 
@@ -41,14 +42,14 @@ const entryOf = (
   line: string
 ): Option.Option<{ readonly typed: string; readonly writtenAt: Date }> => {
   const value = parsed(line);
-  return agent === "claude-code"
-    ? Option.map(decodeClaudeCode(value), ({ display, timestamp }) => ({
-        typed: display,
-        writtenAt: new Date(timestamp),
-      }))
-    : Option.map(decodeCodex(value), ({ text, ts }) => ({
+  return agent === "codex"
+    ? Option.map(decodeCodex(value), ({ text, ts }) => ({
         typed: text,
         writtenAt: new Date(ts * 1000),
+      }))
+    : Option.map(decodeClaudeCode(value), ({ display, timestamp }) => ({
+        typed: display,
+        writtenAt: new Date(timestamp),
       }));
 };
 

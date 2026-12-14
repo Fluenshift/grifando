@@ -5,6 +5,8 @@
   session; this settles the direction #419 asked him for.
 - Brings automatic capture into scope for prompts, as ADR 0046 (decision 6) and `IDEAS.md`
   required, and amends FR-05 and the out-of-scope list of `REQUIREMENTS.md`.
+- Amended in #454: Antigravity CLI is a third agent, and decision 2 says which histories mark
+  pasted text.
 
 ## Context
 
@@ -18,9 +20,10 @@
   the hosted service, or an import of the agents' transcripts, and recommended the import first.
 - Claude Code keeps every prompt typed into it in `~/.claude/history.jsonl`: the text as typed,
   with placeholders where text or an image was pasted, the time, the project and the session.
-  Codex keeps `~/.codex/history.jsonl` with the session, the time in seconds and the text. Both
-  also run a command on each prompt (`UserPromptSubmit` hooks), which gets the prompt as the
-  agent submits it.
+  Codex keeps `~/.codex/history.jsonl` with the session, the time in seconds and the text, and
+  Antigravity CLI keeps `~/.gemini/antigravity-cli/history.jsonl` in Claude Code's shape; neither
+  marks pasted text. Claude Code and Codex also run a command on each prompt (`UserPromptSubmit`
+  hooks), which gets the prompt as the agent submits it.
 - On Jhefferson's machine on 2026-12-14 the Claude Code history held 7,004 entries; the private
   dataset of #419 kept 1,406 English or mixed prompts from it, and more than half of what he
   types is Portuguese.
@@ -28,14 +31,16 @@
 ## Decision
 
 1. In the `local` profile Grifando imports Captured Prompts from the agents' histories the
-   Learner names in the server's configuration: `CLAUDE_CODE_HISTORY` and `CODEX_HISTORY`. Each
+   Learner names in the server's configuration: `CLAUDE_CODE_HISTORY`, `CODEX_HISTORY` and
+   `ANTIGRAVITY_HISTORY`. Each
    agent is off until its variable names a file. The import runs whenever the list of Captured
    Prompts is read, so a prompt typed since the last visit is there on the next one. The `hosted`
    profile captures nothing.
 2. Only what the Learner typed is captured: slash commands, `!` shell lines and `#` memory lines
    are skipped, pasted-text and image placeholders are removed, and a prompt keeps its place only
    with at least three words left. Pasted text is often a log or an AI's answer, and the
-   placeholders are what lets the history tell it apart.
+   placeholders are what lets the history tell it apart. Only Claude Code's history has them:
+   a text pasted into Codex or Antigravity CLI counts as typed.
 3. A Captured Prompt waits in the Learner's database, and no model reads it. The Learner either
    evaluates it, as a work Writing Sample of Text Kind prompt through the Writing Desk's endpoint,
    or sets it aside. Either takes it off the list and erases its text, keeping a hash so that the

@@ -124,7 +124,7 @@ export const listCapturedPrompts = Effect.fn("CapturedPrompts.list")(
   function* () {
     const config = yield* CaptureConfig;
     const files: Readonly<Record<CaptureAgent, Option.Option<string>>> = {
-      antigravity: Option.none(),
+      antigravity: config.antigravityHistory,
       "claude-code": config.claudeCodeHistory,
       codex: config.codexHistory,
     };
