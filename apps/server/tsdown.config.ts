@@ -1,11 +1,15 @@
 import { defineConfig } from "tsdown";
 
-// The server for the container.
+// The server for the container, and the capture hook the Learner's agents run on each prompt
+// (docs/adr/0057), which imports nothing but Node's own modules so that it starts fast.
 // Workspace packages ship TypeScript sources, so they are bundled.
 // Every npm package they import stays external and is a dependency of this package too, so
 // that Node finds it beside the bundle: a package that would be bundled fails the build.
 export default defineConfig({
-  entry: ["src/index.ts"],
+  entry: {
+    "grifando-hook": "src/hook/grifando-hook.ts",
+    index: "src/index.ts",
+  },
   format: "esm",
   platform: "node",
   target: "node26",

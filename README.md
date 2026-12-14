@@ -33,6 +33,18 @@ pnpm docker:logs                 # follow its logs
 pnpm docker:down                 # stop and remove the container; the data stays in ./.data
 ```
 
+## Capturing prompts
+
+Grifando's hook sends each prompt you type into Claude Code or Codex to your local Grifando as you send it (ADR 0057), and Coletados lists it until you evaluate it or set it aside; no model reads it before. After `pnpm build`, install it once per agent and restart the agent:
+
+```bash
+node apps/server/dist/grifando-hook.mjs install claude-code   # writes ~/.claude/settings.json, keeping a backup
+node apps/server/dist/grifando-hook.mjs install codex         # writes ~/.codex/hooks.json; trust the hook in Codex
+node apps/server/dist/grifando-hook.mjs uninstall claude-code
+```
+
+The hook sends to `http://127.0.0.1:3001`, or to the address given with `--url` at install. When Grifando is not running, prompts wait in `~/.local/state/grifando/queue` and go first with the next prompt. The hook prints nothing and never blocks a prompt.
+
 ## License
 
 Source-available under the [PolyForm Noncommercial License 1.0.0](./LICENSE) (ADR 0047): anyone may read, run, change and share Grifando for a noncommercial purpose. Commercial use needs a license from Fluenshift.
