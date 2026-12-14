@@ -253,11 +253,9 @@ describe("History", () => {
     );
 
     expect(
-      await screen.findByRole("heading", {
-        level: 1,
-        name: "Reopen this Evaluation",
-      })
+      await screen.findByRole("heading", { level: 1, name: "Avaliação" })
     ).toBeInTheDocument();
+    expect(screen.getByText("Reopen this Evaluation")).toBeInTheDocument();
     expect(
       screen.getByText("This writing need correction.")
     ).toBeInTheDocument();

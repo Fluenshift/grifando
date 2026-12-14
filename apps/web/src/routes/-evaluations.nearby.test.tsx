@@ -23,7 +23,7 @@ const evaluationOn = (day: number): Evaluation => ({
   textKind: "other",
 });
 
-test("the Nearby evaluations rail leaves out the open Evaluation and keeps the five newest others", async () => {
+test("the nearby Evaluations leave out the open one and keep the five newest others", async () => {
   const router = createAppRouter({
     evaluationClient: createInMemoryEvaluationClient({
       seededEvaluations: [1, 2, 3, 4, 5, 6, 7].map(evaluationOn),
@@ -33,11 +33,11 @@ test("the Nearby evaluations rail leaves out the open Evaluation and keeps the f
     }),
   });
 
+  await router.load();
   render(<RouterProvider router={router} />);
 
-  const nearby = await screen.findByRole("list", {
-    name: "Nearby Evaluations",
-  });
+  const section = screen.getByRole("region", { name: "Avaliações próximas" });
+  const nearby = within(section).getByRole("list");
   expect(
     within(nearby)
       .getAllByRole("link")
@@ -49,4 +49,7 @@ test("the Nearby evaluations rail leaves out the open Evaluation and keeps the f
     "/evaluations/evaluation-3",
     "/evaluations/evaluation-2",
   ]);
+  expect(within(nearby).getAllByRole("listitem")[0]).toHaveTextContent(
+    "Summary of day 7"
+  );
 });

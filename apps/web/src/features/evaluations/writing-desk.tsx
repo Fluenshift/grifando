@@ -471,6 +471,17 @@ export const WritingDesk = ({
           )
         }
         leftPageRef={leftPageRef}
+        rightPageAction={
+          evaluation === null ? null : (
+            <Link
+              className="text-ink-2 hover:text-ink focus-visible:outline-pen-blue mt-5 inline-flex text-[13px] font-medium underline underline-offset-4 focus-visible:outline-2"
+              params={{ evaluationId: evaluation.id }}
+              to="/evaluations/$evaluationId"
+            >
+              Abrir avaliação
+            </Link>
+          )
+        }
       />
     </main>
   );

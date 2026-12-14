@@ -262,11 +262,9 @@ describe("Progress on one wide sheet (#403)", () => {
       })
     );
     expect(
-      await screen.findByRole("heading", {
-        level: 1,
-        name: "One spelling correction",
-      })
+      await screen.findByRole("heading", { level: 1, name: "Avaliação" })
     ).toBeInTheDocument();
+    expect(screen.getByText("One spelling correction")).toBeInTheDocument();
   });
 
   test("one Evaluation counts once per category but reveals every Finding", async () => {
@@ -398,10 +396,10 @@ describe("Progress on one wide sheet (#403)", () => {
       await screen.findByRole("link", { name: /One spelling correction/u })
     );
     await user.click(
-      await screen.findByRole("button", { name: "Delete evaluation" })
+      await screen.findByRole("button", { name: "Apagar avaliação" })
     );
     await user.click(
-      await screen.findByRole("button", { name: "Delete permanently" })
+      await screen.findByRole("button", { name: "Apagar para sempre" })
     );
     await screen.findByRole("heading", { level: 1, name: "Histórico" });
 
