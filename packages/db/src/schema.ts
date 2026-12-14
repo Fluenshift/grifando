@@ -4,6 +4,7 @@
 // the invariants SQLite left to the application are constraints here. `pnpm db:generate` turns
 // a change of this file into the next migration.
 import {
+  CAPTURE_AGENTS,
   ERROR_CATEGORIES,
   EXERCISE_TYPES,
   FINDING_SEVERITIES,
@@ -533,5 +534,43 @@ export const rateLimitWindows = pgTable(
   (table) => [
     primaryKey({ columns: [table.key, table.windowStart] }),
     index("rate_limit_windows_window_start_idx").on(table.windowStart),
+  ]
+);
+
+// A Captured Prompt: a prompt the Learner typed into a coding agent, taken from the agent's own
+// history in the local profile (docs/adr/0056). It waits until the Learner evaluates it or sets
+// it aside; then its text is erased and the row keeps the hash, so that the next import of the
+// same history does not bring it back.
+export const capturedPrompts = pgTable(
+  "captured_prompts",
+  {
+    agent: text("agent").notNull(),
+    capturedAt: moment("captured_at").notNull().defaultNow(),
+    id: text("id").primaryKey(),
+    learnerId: text("learner_id").notNull(),
+    removedAt: moment("removed_at"),
+    text: text("text"),
+    textHash: text("text_hash").notNull(),
+    writtenAt: moment("written_at").notNull(),
+  },
+  (table) => [
+    unique("captured_prompts_learner_agent_hash_unique").on(
+      table.learnerId,
+      table.agent,
+      table.textHash
+    ),
+    index("captured_prompts_learner_written_at_idx").on(
+      table.learnerId,
+      table.writtenAt
+    ),
+    check(
+      "captured_prompts_agent_check",
+      sql`${table.agent} in (${oneOf(CAPTURE_AGENTS)})`
+    ),
+    // A waiting prompt keeps its text; one taken off the list keeps only its hash.
+    check(
+      "captured_prompts_text_check",
+      sql`(${table.removedAt} is null) = (${table.text} is not null)`
+    ),
   ]
 );

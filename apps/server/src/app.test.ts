@@ -3,7 +3,8 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
-import type { SetupStatus } from "@grifando/contract";
+import type { CapturedPrompts, SetupStatus } from "@grifando/contract";
+import { DatabaseError } from "@grifando/db";
 import { ServerConfig } from "@grifando/env";
 import {
   ConfigProvider,
@@ -16,6 +17,7 @@ import {
 } from "effect";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
+import { NotFoundError } from "./academy/errors";
 import type {
   KeyTestStatus,
   TrainerCredentials,
@@ -1758,5 +1760,104 @@ describe("Setup endpoint", () => {
     expect(response.status).toBe(200);
     expect(response.headers.get("cache-control")).toBe("no-store");
     expect(await response.json()).toEqual(setup);
+  });
+});
+
+const captured: CapturedPrompts = {
+  agents: [
+    { agent: "claude-code", state: "ready" },
+    { agent: "codex", state: "off" },
+  ],
+  counts: { en: 1, mixed: 0, pt: 0, unknown: 0 },
+  prompts: [
+    {
+      agent: "claude-code",
+      id: "captured-1",
+      language: "en",
+      text: "Why does the build fail on CI?",
+      writtenAt: "2026-12-14T12:00:00.000Z",
+    },
+  ],
+};
+const databaseDown = () =>
+  Effect.fail(new DatabaseError({ cause: new Error("down") }));
+const removal = (url = "http://localhost/api/captured-prompts/captured-1") =>
+  new Request(url, { method: "DELETE" });
+
+// The local profile's Captured Prompts (docs/adr/0056): listed and set aside through the edge,
+// with one test per error; the hosted profile has neither route.
+describe("Captured Prompts", () => {
+  it("lists them in the local profile", async () => {
+    const response = await appWith({
+      listCapturedPrompts: () => Effect.succeed(captured),
+    }).request(get("http://localhost/api/captured-prompts"));
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toStrictEqual(captured);
+  });
+
+  it("answers a failed list with 500", async () => {
+    const response = await appWith({
+      listCapturedPrompts: databaseDown,
+    }).request(get("http://localhost/api/captured-prompts"));
+
+    expect(response.status).toBe(500);
+    expect(await response.json()).toStrictEqual({
+      code: "internal-error",
+      error: "Request could not be completed",
+    });
+  });
+
+  it("sets one aside by its id", async () => {
+    const removed: string[] = [];
+    const response = await appWith({
+      removeCapturedPrompt: (id) =>
+        Effect.sync(() => {
+          removed.push(id);
+        }),
+    }).request(removal());
+
+    expect(response.status).toBe(204);
+    expect(removed).toStrictEqual(["captured-1"]);
+  });
+
+  it("answers 404 for a prompt that is not waiting", async () => {
+    const response = await appWith({
+      removeCapturedPrompt: () =>
+        Effect.fail(new NotFoundError({ resource: "Captured Prompt" })),
+    }).request(removal());
+
+    expect(response.status).toBe(404);
+  });
+
+  it("answers a failed removal with 500", async () => {
+    const response = await appWith({
+      removeCapturedPrompt: databaseDown,
+    }).request(removal());
+
+    expect(response.status).toBe(500);
+  });
+
+  it("has neither route in the hosted profile", async () => {
+    const app = hostedApp({
+      listCapturedPrompts: () => Effect.succeed(captured),
+      removeCapturedPrompt: () => Effect.void,
+      serveWeb: false,
+      webDistPath,
+    });
+
+    const responses = await Promise.all([
+      app.request(
+        get("http://localhost/api/captured-prompts", hostedSessionCookie)
+      ),
+      app.request(
+        new Request("http://localhost/api/captured-prompts/captured-1", {
+          headers: hostedSessionCookie,
+          method: "DELETE",
+        })
+      ),
+    ]);
+
+    expect(responses.map(({ status }) => status)).toStrictEqual([404, 404]);
   });
 });

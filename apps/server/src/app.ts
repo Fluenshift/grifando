@@ -18,6 +18,7 @@ import {
 } from "@grifando/contract";
 import type {
   AcademyDashboard,
+  CapturedPrompts,
   DailyChallenge,
   DeployProfileStatus,
   KeyTestResult,
@@ -147,6 +148,19 @@ export interface AppBoundaries<R = never> {
   readonly deleteEvaluation?: (
     evaluationId: string
   ) => Effect.Effect<void, DatabaseError, R | CurrentLearner>;
+  /**
+   * The local profile's Captured Prompts: what the named agents' histories hold is imported
+   * first, then the waiting prompts are listed (docs/adr/0056).
+   */
+  readonly listCapturedPrompts?: () => Effect.Effect<
+    CapturedPrompts,
+    DatabaseError,
+    R | CurrentLearner
+  >;
+  /** Takes a waiting Captured Prompt off the list, evaluated or set aside, and erases its text. */
+  readonly removeCapturedPrompt?: (
+    capturedPromptId: string
+  ) => Effect.Effect<void, DatabaseError | NotFoundError, R | CurrentLearner>;
   /**
    * Counts a state-changing call against the hosted profile's rate limits, and fails when they
    * refuse it (docs/adr/0033). Without it, as in the local profile, nothing is limited.
