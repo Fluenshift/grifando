@@ -12,4 +12,5 @@ CREATE TABLE "captured_prompts" (
 	CONSTRAINT "captured_prompts_text_check" CHECK (("captured_prompts"."removed_at" is null) = ("captured_prompts"."text" is not null))
 );
 --> statement-breakpoint
+ALTER TABLE "captured_prompts" ADD CONSTRAINT "captured_prompts_learner_fk" FOREIGN KEY ("learner_id") REFERENCES "public"."learners"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 CREATE INDEX "captured_prompts_learner_written_at_idx" ON "captured_prompts" USING btree ("learner_id","written_at");

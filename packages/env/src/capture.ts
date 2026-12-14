@@ -1,6 +1,8 @@
 // The coding agents' histories the local profile imports Captured Prompts from (docs/adr/0056).
-// Each agent is off until its variable names a file; the hosted profile reads neither.
-import { Context, Effect, Layer, Option } from "effect";
+// Each agent is off until its variable names a file; the hosted profile reads neither. An empty
+// variable reads as missing, so it leaves its agent off.
+import { Config, Context, Effect, Layer } from "effect";
+import type { Option } from "effect";
 
 export class CaptureConfig extends Context.Service<
   CaptureConfig,
@@ -13,11 +15,12 @@ export class CaptureConfig extends Context.Service<
 >()("@grifando/env/CaptureConfig") {
   static readonly layer = Layer.effect(
     CaptureConfig,
-    Effect.succeed(
-      CaptureConfig.of({
-        claudeCodeHistory: Option.none(),
-        codexHistory: Option.none(),
-      })
-    )
+    Effect.gen(function* () {
+      const [claudeCodeHistory, codexHistory] = yield* Config.all([
+        Config.option(Config.NonEmptyString("CLAUDE_CODE_HISTORY")),
+        Config.option(Config.NonEmptyString("CODEX_HISTORY")),
+      ]);
+      return CaptureConfig.of({ claudeCodeHistory, codexHistory });
+    })
   );
 }

@@ -554,6 +554,11 @@ export const capturedPrompts = pgTable(
     writtenAt: moment("written_at").notNull(),
   },
   (table) => [
+    foreignKey({
+      columns: [table.learnerId],
+      foreignColumns: [learners.id],
+      name: "captured_prompts_learner_fk",
+    }).onDelete("cascade"),
     unique("captured_prompts_learner_agent_hash_unique").on(
       table.learnerId,
       table.agent,

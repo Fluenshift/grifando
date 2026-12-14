@@ -47,7 +47,10 @@
 5. FR-05 becomes: only text the Learner submits is sent to a model; in the `local` profile, the
    prompts of the agents' histories the Learner names are stored on the Learner's machine until
    evaluated or set aside.
-6. The other ways in come in later units, each under decision 3: a live hook for agents without
+6. `GET /api/captured-prompts` lists them and `DELETE /api/captured-prompts/:capturedPromptId`
+   takes one off the list, in the `local` profile only. G7 admits `capturedPromptId`: the server
+   generates it, and it holds nothing the Learner wrote, as ADR 0023 says of the other IDs.
+7. The other ways in come in later units, each under decision 3: a live hook for agents without
    a history, a browser extension for the web chats, and Antigravity once its storage is known.
    Capture in the `hosted` profile waits for a Learner identity beyond the session cookie (HR-01).
 

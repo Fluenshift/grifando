@@ -1531,6 +1531,57 @@ export const createApp = <R = never>(options: AppOptions<R>) => {
         );
       }
     )
+    // The local profile's Captured Prompts (docs/adr/0056): reading the list imports what the named
+    // agents' histories hold first. The hosted profile captures nothing and has neither route.
+    .get("/api/captured-prompts", (context): Response | Promise<Response> => {
+      if (options.profile !== "local") {
+        return context.notFound();
+      }
+      const { listCapturedPrompts } = options;
+      if (listCapturedPrompts === undefined) {
+        return context.json(
+          notReady("Captured Prompts are not available"),
+          503
+        );
+      }
+      return edge(forLearner(context.req.raw, listCapturedPrompts()), {
+        errors: failedHistory,
+        success: (captured) => Response.json(captured),
+      });
+    })
+    .delete(
+      "/api/captured-prompts/:capturedPromptId",
+      (context): Response | Promise<Response> => {
+        if (options.profile !== "local") {
+          return context.notFound();
+        }
+        const { removeCapturedPrompt } = options;
+        if (removeCapturedPrompt === undefined) {
+          return context.json(
+            notReady("Captured Prompts are not available"),
+            503
+          );
+        }
+        return edge(
+          forLearner(
+            context.req.raw,
+            admitted(
+              context.req.raw,
+              "write",
+              removeCapturedPrompt(context.req.param("capturedPromptId"))
+            )
+          ),
+          {
+            errors: {
+              ...failedHistory,
+              NotFoundError: () => NOT_FOUND,
+              RateLimitedError: rateLimited,
+            },
+            success: () => context.body(null, 204),
+          }
+        );
+      }
+    )
     // A hosted Learner deletes themselves and all their data, and the session cookie expires, so
     // the next page load mints a new session (Grifando src/app/api/me/route.ts, docs/adr/0003).
     // The local profile has no such route.

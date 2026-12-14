@@ -1,5 +1,5 @@
 {
-  "id": "a147f459-80d4-48d6-894a-7a9890bffd48",
+  "id": "735fd6e9-ac67-402a-ba80-4d19541ec391",
   "prevId": "00336f67-12db-4a7d-ba57-92b41f95f7d6",
   "version": "7",
   "dialect": "postgresql",
@@ -81,7 +81,21 @@
           "with": {}
         }
       },
-      "foreignKeys": {},
+      "foreignKeys": {
+        "captured_prompts_learner_fk": {
+          "name": "captured_prompts_learner_fk",
+          "tableFrom": "captured_prompts",
+          "tableTo": "learners",
+          "columnsFrom": [
+            "learner_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
         "captured_prompts_learner_agent_hash_unique": {
