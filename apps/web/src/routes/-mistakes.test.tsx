@@ -116,6 +116,8 @@ describe("/mistakes", () => {
       "Preposições66,7%",
       "Artigos33,3%",
     ]);
+    // "Categoria de erro" is the Error Category's word, not the Mistake Category's (CONTEXT.md).
+    expect(rightPage()).not.toHaveTextContent("Categorias de erro");
   });
 
   // ADR 0054, decision 6: the redesign hides the Mastery Level and Recall for now.

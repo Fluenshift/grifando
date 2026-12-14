@@ -18,6 +18,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
 import { AcademyRequestError } from "../features/academy/academy-client";
+import { createInMemoryAcademyClient } from "../features/academy/in-memory-academy-client";
 import { createInMemoryEvaluationClient } from "../features/evaluations/in-memory-evaluation-client";
 import { createAppRouter } from "../router";
 import { TREINO_CHALLENGE, treinoAcademyClient } from "./-treino.fixtures";
@@ -102,6 +103,7 @@ describe("/write", () => {
     });
     const left = screen.getByRole("region", { name: "Tema técnico" });
     expect(within(left).getByText("Treino · Backend")).toBeInTheDocument();
+    expect(within(left).getByText("Backend")).toHaveAttribute("lang", "en");
     expect(
       within(left).getByText(
         "Explain the difference between synchronous and asynchronous request handling."
@@ -119,6 +121,25 @@ describe("/write", () => {
     expect(
       screen.getByRole("region", { name: "Outros treinos" })
     ).toBeInTheDocument();
+  });
+
+  // The right page is the Treino's; writing does not depend on it.
+  it("keeps the sheet when the Treino cannot load", async () => {
+    await renderAt(PROMPT_URL, {
+      academyClient: createInMemoryAcademyClient({
+        practiceWriting: evaluated,
+      }),
+    });
+
+    expect(
+      screen.getByRole("textbox", { name: "Sua resposta" })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Não deu para carregar o Treino agora.")
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Abrir o Treino" })
+    ).toHaveAttribute("href", "/academy");
   });
 
   it("takes the daily challenge from the Academy client", async () => {
@@ -363,7 +384,7 @@ describe("/write practice writing", () => {
     });
 
     expect(await within(page).findByRole("alert")).toHaveTextContent(
-      "Não deu para analisar este texto agora. Seu texto continua aqui: tente de novo."
+      "Não deu para terminar a avaliação deste texto agora. Seu texto continua aqui: tente de novo."
     );
     expect(
       within(page).getByRole("textbox", { name: "Sua resposta" })

@@ -378,6 +378,62 @@ describe("/exercises after an Attempt", () => {
       "depends of Prompt · há 4 dias",
       "depending of Issue · há 9 dias",
     ]);
+    expect(within(where).getByText("Prompt")).toHaveAttribute("lang", "en");
+    expect(within(origin).getByText("pull request")).toHaveAttribute(
+      "lang",
+      "en"
+    );
+  });
+
+  // A Naturalness Note is no Error (CONTEXT.md): its span and the natural phrasing say so.
+  it("reads a Dica de naturalidade's span as how the Learner wrote it, not as an Error", async () => {
+    const naturalness: PendingExercise = {
+      ...fillBlank,
+      pattern: {
+        ...dependOn,
+        category: "UNNATURAL_PHRASING",
+        occurrences: [
+          {
+            correction: "decide on",
+            evaluatedAt: daysAgo(0),
+            original: "make a decision about",
+            textKind: "other",
+          },
+        ],
+        sentence: {
+          after: " the cache.",
+          before: "We need to ",
+          span: "make a decision about",
+        },
+      },
+    };
+    const { page } = await renderExercises({
+      graded: { blank: gradedBlank },
+      pending: [naturalness],
+    });
+    await userEvent.type(
+      await within(page).findByRole("textbox", { name: "Sua resposta" }),
+      "of"
+    );
+    await userEvent.click(
+      within(page).getByRole("button", { name: "Conferir" })
+    );
+    await within(page).findByRole("region", {
+      name: "Quase! A resposta certa é on.",
+    });
+    const notes = within(page).getByRole("region", { name: "Nos seus textos" });
+
+    const quote = within(notes)
+      .getByText("make a decision about")
+      .closest("blockquote");
+    expect(quote).toHaveTextContent(
+      "We need to Como você escreveu: make a decision about Mais natural: decide on the cache."
+    );
+    expect(
+      within(notes).getByRole("region", { name: "O padrão" })
+    ).toHaveTextContent(
+      "Como você escreveu: depend of Mais natural: depend on"
+    );
   });
 
   it("shows the span alone when its sentence is not found, under its Text Kind and day", async () => {
