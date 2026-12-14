@@ -46,16 +46,22 @@ const activeHandlers = (onActiveChange?: (active: boolean) => void) => ({
 
 export const FindingNote = ({
   active = false,
+  children,
   finding,
   id,
   number,
   onActiveChange,
+  tags,
 }: {
   readonly active?: boolean;
+  /** What a screen adds under the explanation, such as a practice text's example. */
+  readonly children?: ReactNode;
   readonly finding: EvaluationFinding;
   readonly id: string;
   readonly number: number;
   readonly onActiveChange?: (active: boolean) => void;
+  /** Tags a screen adds after the Error Category and the Finding Severity. */
+  readonly tags?: ReactNode;
 }) => (
   <li
     className={NOTE_CLASS}
@@ -79,11 +85,13 @@ export const FindingNote = ({
       </span>
     </div>
     <p className="text-ink-2 mt-1.5 mb-2 text-sm">{finding.explanation}</p>
+    {children}
     <div className="flex flex-wrap gap-1.5">
       <Tag>{ERROR_CATEGORY_WORDS[finding.category]}</Tag>
       <Tag className={SEVERITY_TAG[finding.severity]}>
         {FINDING_SEVERITY_WORDS[finding.severity]}
       </Tag>
+      {tags}
     </div>
   </li>
 );
@@ -120,6 +128,41 @@ export const SuggestionNote = ({
     <p className="text-ink-2 mt-1.5 mb-2 text-sm">{suggestion.explanation}</p>
     <div className="flex flex-wrap gap-1.5">
       <Tag>Sugestão, não é erro</Tag>
+    </div>
+  </li>
+);
+
+/**
+ * A Naturalness Note of a practice text, as a Dica de naturalidade: a span that is correct but
+ * unnatural, and how a fluent speaker would say it. It has no mark in the text, and is no Error.
+ */
+export const NaturalnessNoteItem = ({
+  children,
+  explanation,
+  original,
+  natural,
+}: {
+  readonly children?: ReactNode;
+  readonly explanation: string;
+  readonly natural: string;
+  readonly original: string;
+}) => (
+  <li className={NOTE_CLASS}>
+    <div className="flex flex-wrap items-baseline gap-2">
+      <span className="text-ink-2 font-serif text-base" lang="en">
+        {original}
+      </span>
+      <span
+        className="font-pen text-pen-green text-[1.32em] font-bold"
+        lang="en"
+      >
+        {natural}
+      </span>
+    </div>
+    <p className="text-ink-2 mt-1.5 mb-2 text-sm">{explanation}</p>
+    {children}
+    <div className="flex flex-wrap gap-1.5">
+      <Tag>Dica de naturalidade</Tag>
     </div>
   </li>
 );

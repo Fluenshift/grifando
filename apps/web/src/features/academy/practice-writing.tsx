@@ -1,25 +1,33 @@
-// The Academy's writing screen: the sheet, the Practice Prompt or what feedback brings, and the
-// results. Ported from Grifando src/components/writing/WritingCoach.tsx (74dbb9f): the text goes
-// to practice writing (docs/adr/0026), and no failed session is retried, since an Evaluation
-// cannot be evaluated again in place (docs/adr/0024); the Learner posts the text again.
+// The sheet of a Practice Prompt and, once evaluated, its results, on the Treino notebook's page
+// that shows the prompt (docs/adr/0054, #406). Ported from Grifando
+// src/components/writing/WritingCoach.tsx (74dbb9f): the text goes to practice writing
+// (docs/adr/0026), and no failed session is retried, since an Evaluation cannot be evaluated again
+// in place (docs/adr/0024); the Learner posts the text again. In Portuguese (docs/adr/0048): the
+// server's English messages give way to the screen's own words.
 import type {
   Evaluation,
   PracticeOccurrence,
   SampleLimits,
   TechnicalCategory,
 } from "@grifando/contract";
-import { Button } from "@grifando/ui/components/button";
+import { cn } from "@grifando/ui/utils";
 import { useRouteContext } from "@tanstack/react-router";
 import { useState } from "react";
 
-import { failureNotice } from "./academy-client";
+import { isKeyRequired } from "./academy-client";
+import { academyFailureMessage } from "./academy-failure";
 import { BusyStatus, ButtonSpinner, WRITING_STEPS } from "./busy-status";
 import { KeyRequiredNotice } from "./key-required-notice";
 import { PracticeEvaluation } from "./practice-evaluation";
+import { BUTTON } from "./treino-notebook";
 import { WritingSheet } from "./writing-sheet";
 
 const GENERIC_FAILURE_MESSAGE =
-  "We couldn't analyze this writing right now. Your text has not been lost.";
+  "Não deu para avaliar este texto agora. Seu texto continua aqui.";
+
+// The Evaluation was saved but the Enrichment failed (docs/adr/0026): the text can go again.
+const ENRICHMENT_FAILURE_MESSAGE =
+  "Não deu para analisar este texto agora. Seu texto continua aqui: tente de novo.";
 
 export type InitialPracticePrompt =
   | { readonly promptText: string; readonly promptType: "DAILY_CHALLENGE" }
@@ -58,7 +66,7 @@ export const submitState = async (
   try {
     const result = await request;
     return result.status === "failed"
-      ? { errorMessage: result.message, kind: "editing" }
+      ? { errorMessage: ENRICHMENT_FAILURE_MESSAGE, kind: "editing" }
       : {
           evaluation: result.evaluation,
           kind: "result",
@@ -66,22 +74,19 @@ export const submitState = async (
           occurrences: result.occurrences,
         };
   } catch (error) {
-    return {
-      ...failureNotice(error, GENERIC_FAILURE_MESSAGE),
-      kind: "editing",
-    };
+    return isKeyRequired(error)
+      ? { keyRequired: true, kind: "editing" }
+      : {
+          errorMessage: academyFailureMessage(error, GENERIC_FAILURE_MESSAGE),
+          kind: "editing",
+        };
   }
 };
 
 export const PracticeWriting = ({
-  initialPracticePrompt,
   nextStep,
-  promptShown = false,
   sampleLimits,
 }: {
-  readonly initialPracticePrompt: InitialPracticePrompt;
-  // The page already shows the prompt, as Today's notebook does: the sheet stands alone.
-  readonly promptShown?: boolean;
   // Shown after a successful Evaluation; receives the Evaluation's id.
   readonly nextStep?: {
     readonly label: string;
@@ -129,55 +134,45 @@ export const PracticeWriting = ({
   const isSubmitting = view.kind === "submitting";
 
   return (
-    <div
-      className={
-        promptShown
-          ? "grid gap-y-10"
-          : "grid gap-x-16 gap-y-10 lg:grid-cols-[minmax(0,1fr)_340px]"
-      }
-    >
-      <div className="space-y-6">
-        <WritingSheet
-          disabled={isSubmitting}
-          label="Your answer"
-          maxLength={sampleLimits.sampleMaxCharacters}
-          onChange={setText}
-          placeholder="Write your answer here..."
-          value={text}
-        />
-        {view.kind === "editing" && view.keyRequired === true ? (
-          <KeyRequiredNotice />
-        ) : null}
-        {view.kind === "editing" && view.errorMessage !== undefined ? (
-          <p className="text-destructive text-sm" role="alert">
-            {view.errorMessage}
-          </p>
-        ) : null}
-        <div className="flex flex-wrap items-center gap-3" data-slot="actions">
-          <Button
-            disabled={isSubmitting || text.trim().length === 0}
-            onClick={() => {
-              void handleSubmit();
-            }}
-          >
-            {isSubmitting ? (
-              <>
-                <ButtonSpinner /> Analyzing…
-              </>
-            ) : (
-              "Get feedback"
-            )}
-          </Button>
-          {isSubmitting ? <BusyStatus steps={WRITING_STEPS} /> : null}
-        </div>
+    <div className="space-y-5">
+      <WritingSheet
+        disabled={isSubmitting}
+        label="Sua resposta"
+        maxLength={sampleLimits.sampleMaxCharacters}
+        onChange={setText}
+        placeholder="Escreva sua resposta em inglês…"
+        value={text}
+      />
+      {view.kind === "editing" && view.keyRequired === true ? (
+        <KeyRequiredNotice />
+      ) : null}
+      {view.kind === "editing" && view.errorMessage !== undefined ? (
+        <p className="text-pen m-0 text-sm" role="alert">
+          {view.errorMessage}
+        </p>
+      ) : null}
+      <div className="flex flex-wrap items-center gap-4">
+        <button
+          className={cn(
+            BUTTON,
+            "cursor-pointer items-center gap-2 disabled:cursor-not-allowed disabled:opacity-55"
+          )}
+          disabled={isSubmitting || text.trim().length === 0}
+          onClick={() => {
+            void handleSubmit();
+          }}
+          type="button"
+        >
+          {isSubmitting ? (
+            <>
+              <ButtonSpinner /> Avaliando…
+            </>
+          ) : (
+            "Avaliar"
+          )}
+        </button>
+        {isSubmitting ? <BusyStatus steps={WRITING_STEPS} /> : null}
       </div>
-
-      {promptShown ? null : (
-        <aside className="order-first space-y-4 lg:order-none lg:pt-6">
-          <h2 className="label-mono text-muted-foreground">Prompt</h2>
-          <p className="text-heading-sm">{initialPracticePrompt.promptText}</p>
-        </aside>
-      )}
     </div>
   );
 };

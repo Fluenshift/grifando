@@ -343,6 +343,6 @@ describe("/interview answer sheet caps", () => {
     expect(sheet).not.toHaveAttribute("maxlength");
     expect(within(page).getByText("0 caracteres")).toBeVisible();
     await userEvent.type(sheet, "I");
-    expect(within(page).getByText("1 character")).toBeVisible();
+    expect(within(page).getByText("1 caractere")).toBeVisible();
   });
 });

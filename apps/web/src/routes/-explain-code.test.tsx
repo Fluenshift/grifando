@@ -147,13 +147,15 @@ describe("/explain-code", () => {
     );
 
     const results = await within(page).findByRole("region", {
-      name: "Your writing",
+      name: "Seu texto",
     });
     expect(client.writeRequests).toStrictEqual([EXPLANATION]);
     expect(client.codeSnippets).toStrictEqual([SNIPPET]);
-    expect(results).toHaveTextContent(EXPLANATION);
+    expect(within(results).getByTestId("marked-text")).toHaveTextContent(
+      /^This function/u
+    );
     expect(
-      within(page).getByRole("region", { name: "Corrected version" })
+      within(page).getByRole("region", { name: "Versão corrigida" })
     ).toHaveTextContent("This function went through every user.");
   });
 
@@ -165,7 +167,7 @@ describe("/explain-code", () => {
     );
     await userEvent.click(
       await within(page).findByRole("button", {
-        name: "Write something else",
+        name: "Escrever outro texto",
       })
     );
 
@@ -189,7 +191,7 @@ describe("/explain-code", () => {
     );
 
     expect(await within(page).findByRole("alert")).toHaveTextContent(
-      "We couldn't analyze this writing right now. Your text has not been lost."
+      "Não deu para avaliar este texto agora. Seu texto continua aqui."
     );
     expect(code).toHaveValue(SNIPPET);
     expect(explanation).toHaveValue(EXPLANATION);

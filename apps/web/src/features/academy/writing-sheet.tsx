@@ -1,16 +1,24 @@
-// The sheet a Learner writes on. Ported from Grifando src/components/writing/WritingSheet.tsx
-// (74dbb9f). Grifando always stopped it at 5000 characters; here the Deploy Profile's character
-// cap does, and a profile without one leaves the sheet uncapped (docs/adr/0006).
+// The sheet a Learner writes on, in Caderno grifado (docs/adr/0054, #406): ruled lines on the
+// notebook's page, as the Writing Desk's strip has, its label above it and the count beside the
+// label. Ported from Grifando src/components/writing/WritingSheet.tsx (74dbb9f). Grifando always
+// stopped it at 5000 characters; here the Deploy Profile's character cap does, and a profile
+// without one leaves the sheet uncapped (docs/adr/0006). The text is English (`lang="en"`);
+// `variant="code"` sets it in mono for snippets.
 import { cn } from "@grifando/ui/utils";
 import { useId } from "react";
 
-// A sheet of white paper on the cream canvas: the textarea has no box of its
-// own, the sheet is the field. `variant="code"` sets it in mono for snippets.
+const characterCount = (length: number, maxLength: number | null) => {
+  if (maxLength !== null) {
+    return `${String(length)} / ${String(maxLength)}`;
+  }
+  return `${String(length)} ${length === 1 ? "caractere" : "caracteres"}`;
+};
+
 export const WritingSheet = ({
   disabled,
   label,
   maxLength,
-  minHeight = "min-h-[320px]",
+  minHeight = "min-h-[245px]",
   onChange,
   placeholder,
   value,
@@ -29,36 +37,33 @@ export const WritingSheet = ({
   const id = useId();
 
   return (
-    <div className="rounded-card bg-card ring-border focus-within:ring-foreground has-[textarea:focus-visible]:outline-violet ring-1 transition-shadow has-[textarea:focus-visible]:outline-2 has-[textarea:focus-visible]:outline-offset-2">
-      <div className="flex items-center justify-between gap-4 px-6 pt-5 md:px-10 md:pt-8">
-        <label className="label-mono text-muted-foreground" htmlFor={id}>
+    <div>
+      <div className="flex items-baseline justify-between gap-4">
+        <label className="eyebrow" htmlFor={id}>
           {label}
         </label>
-        <span
-          aria-live="polite"
-          className="label-mono text-muted-foreground tabular-nums"
-        >
-          {maxLength === null
-            ? `${String(value.length)} character${value.length === 1 ? "" : "s"}`
-            : `${String(value.length)} / ${String(maxLength)}`}
+        <span aria-live="polite" className="text-ink-3 text-xs tabular-nums">
+          {characterCount(value.length, maxLength)}
         </span>
       </div>
       <textarea
         aria-busy={disabled === true ? true : undefined}
         className={cn(
-          "placeholder:text-smoke block field-sizing-content w-full resize-none bg-transparent px-6 pt-4 pb-8 outline-none md:px-10 md:pb-10",
+          "text-ink placeholder:text-ink-3 read-only:text-ink-3 mt-1 block field-sizing-content w-full resize-none border-0 bg-transparent px-0.5 outline-none focus-visible:shadow-[0_2px_0_var(--pen-blue)]",
           minHeight,
           variant === "code"
-            ? "font-mono text-sm leading-relaxed"
-            : "prose-serif text-xl leading-[1.7]"
+            ? "font-mono text-sm leading-[35px] [background:repeating-linear-gradient(to_bottom,transparent_0_34px,var(--ruled-line)_34px_35px)]"
+            : "prose-serif text-[18px] leading-[35px] [background:repeating-linear-gradient(to_bottom,transparent_0_34px,var(--ruled-line)_34px_35px)]"
         )}
         id={id}
+        lang="en"
         maxLength={maxLength ?? undefined}
         onChange={(event) => {
           onChange(event.target.value);
         }}
         placeholder={placeholder}
         readOnly={disabled}
+        spellCheck
         value={value}
       />
     </div>

@@ -7,8 +7,6 @@
 // challenge from the Academy client, whose route test covers /today. The screen tests assert
 // roles, labels and the Portuguese copy (docs/adr/0049).
 import type {
-  AcademyDashboard,
-  DailyChallenge,
   DeployProfile,
   Evaluation,
   PracticeWritingResult,
@@ -20,38 +18,11 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
 import { AcademyRequestError } from "../features/academy/academy-client";
-import { createInMemoryAcademyClient } from "../features/academy/in-memory-academy-client";
 import { createInMemoryEvaluationClient } from "../features/evaluations/in-memory-evaluation-client";
 import { createAppRouter } from "../router";
+import { TREINO_CHALLENGE, treinoAcademyClient } from "./-treino.fixtures";
 
-const CHALLENGE: DailyChallenge = {
-  promptText:
-    "Explain what an API is to someone with no programming background.",
-  promptType: "DAILY_CHALLENGE",
-};
-
-const DASHBOARD: AcademyDashboard = {
-  dailyChallenge: CHALLENGE,
-  dueCount: 0,
-  findingTrend: {
-    samples: [],
-    window: {
-      evaluatedEnglishWordCount: 0,
-      evaluationCount: 0,
-      findingCount: 0,
-      findingRate: null,
-    },
-  },
-  progress: {
-    exerciseAccuracy: null,
-    exercisesCompleted: 0,
-    writingSamplesCompleted: 0,
-  },
-  recentPatterns: [],
-  recentWriting: [],
-  recommendation: null,
-  weakAreas: [],
-};
+const CHALLENGE = TREINO_CHALLENGE;
 
 // An Academy client that answers what the page loads: the prompt and the Treino's right page.
 const academyClientFor = ({
@@ -61,14 +32,7 @@ const academyClientFor = ({
   readonly practiceWriting?: PracticeWritingResult | AcademyRequestError;
   readonly sampleLimits?: SampleLimits;
 } = {}) =>
-  createInMemoryAcademyClient({
-    academyDashboard: DASHBOARD,
-    dailyChallenge: CHALLENGE,
-    exercises: { pending: [] },
-    mistakeNotebook: {
-      breakdown: { allTime: [], last30Days: [] },
-      patterns: [],
-    },
+  treinoAcademyClient({
     ...(practiceWriting ? { practiceWriting } : {}),
     ...(sampleLimits ? { sampleLimits } : {}),
   });

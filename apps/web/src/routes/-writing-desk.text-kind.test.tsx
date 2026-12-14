@@ -8,11 +8,11 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
-import { createInMemoryAcademyClient } from "../features/academy/in-memory-academy-client";
 import type { EvaluationClient } from "../features/evaluations/evaluation-client";
 import { createInMemoryEvaluationClient } from "../features/evaluations/in-memory-evaluation-client";
 import { TEXT_KIND_STORAGE_KEY } from "../features/evaluations/text-kinds";
 import { createAppRouter } from "../router";
+import { treinoAcademyClient } from "./-treino.fixtures";
 
 beforeEach(() => {
   localStorage.clear();
@@ -188,7 +188,7 @@ describe("practice writing", () => {
     render(
       <RouterProvider
         router={createAppRouter({
-          academyClient: createInMemoryAcademyClient(),
+          academyClient: treinoAcademyClient(),
           evaluationClient: createInMemoryEvaluationClient(),
           history: createMemoryHistory({
             initialEntries: ["/write?promptId=backend-1"],
@@ -200,7 +200,7 @@ describe("practice writing", () => {
     expect(
       await screen.findByRole("heading", {
         level: 1,
-        name: "Technical English",
+        name: "Tema técnico",
       })
     ).toBeInTheDocument();
     expect(
