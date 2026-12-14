@@ -1,10 +1,11 @@
-// Explain code: a snippet and the Learner's explanation of it, in English. Ported from Grifando
+// Explicar código: a snippet and the Learner's explanation of it, in English, on the Treino
+// notebook's page (docs/adr/0054, #406). Ported from Grifando
 // src/components/writing/ExplainCodeCoach.tsx (74dbb9f): the explanation goes to practice writing
 // with the snippet, which only the Trainer receives (docs/adr/0038), and no failed session is
 // retried, as on /write (docs/adr/0024). The Deploy Profile's caps size both sheets
 // (docs/adr/0006).
 import type { SampleLimits } from "@grifando/contract";
-import { Button } from "@grifando/ui/components/button";
+import { cn } from "@grifando/ui/utils";
 import { useRouteContext } from "@tanstack/react-router";
 import { useState } from "react";
 
@@ -13,6 +14,7 @@ import { KeyRequiredNotice } from "./key-required-notice";
 import { PracticeEvaluation } from "./practice-evaluation";
 import { submitState } from "./practice-writing";
 import type { ViewState } from "./practice-writing";
+import { BUTTON } from "./treino-notebook";
 import { WritingSheet } from "./writing-sheet";
 
 export const ExplainCodePractice = ({
@@ -52,48 +54,53 @@ export const ExplainCodePractice = ({
 
   return (
     <div className="space-y-6">
-      <div className="grid gap-6 lg:grid-cols-2">
-        <WritingSheet
-          disabled={isSubmitting}
-          label="Code snippet"
-          maxLength={sampleLimits.codeMaxCharacters}
-          onChange={setCode}
-          placeholder="export async function registerUser(...) { ... }"
-          value={code}
-          variant="code"
-        />
-        <WritingSheet
-          disabled={isSubmitting}
-          label="Your explanation, in English"
-          maxLength={sampleLimits.sampleMaxCharacters}
-          onChange={setText}
-          placeholder="This function checks whether..."
-          value={text}
-        />
-      </div>
+      <WritingSheet
+        disabled={isSubmitting}
+        label="Trecho de código"
+        maxLength={sampleLimits.codeMaxCharacters}
+        minHeight="min-h-[140px]"
+        onChange={setCode}
+        placeholder="export async function registerUser(...) { ... }"
+        value={code}
+        variant="code"
+      />
+      <WritingSheet
+        disabled={isSubmitting}
+        label="Sua explicação, em inglês"
+        maxLength={sampleLimits.sampleMaxCharacters}
+        minHeight="min-h-[175px]"
+        onChange={setText}
+        placeholder="This function checks whether..."
+        value={text}
+      />
       {view.kind === "editing" && view.keyRequired === true ? (
         <KeyRequiredNotice />
       ) : null}
       {view.kind === "editing" && view.errorMessage !== undefined ? (
-        <p className="text-destructive text-sm" role="alert">
+        <p className="text-pen m-0 text-sm" role="alert">
           {view.errorMessage}
         </p>
       ) : null}
-      <div className="flex flex-wrap items-center gap-3" data-slot="actions">
-        <Button
+      <div className="flex flex-wrap items-center gap-4">
+        <button
+          className={cn(
+            BUTTON,
+            "cursor-pointer items-center gap-2 disabled:cursor-not-allowed disabled:opacity-55"
+          )}
           disabled={isSubmitting || !canSubmit}
           onClick={() => {
             void handleSubmit();
           }}
+          type="button"
         >
           {isSubmitting ? (
             <>
-              <ButtonSpinner /> Analyzing…
+              <ButtonSpinner /> Avaliando…
             </>
           ) : (
-            "Get feedback"
+            "Avaliar"
           )}
-        </Button>
+        </button>
         {isSubmitting ? <BusyStatus steps={WRITING_STEPS} /> : null}
       </div>
     </div>
