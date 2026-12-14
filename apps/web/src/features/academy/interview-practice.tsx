@@ -1,32 +1,45 @@
-// A text-based mock interview. Ported from Grifando
+// A text-based mock interview on the Treino notebook's page (docs/adr/0054, #406), restyled and
+// translated only, since ADR 0046 defers it. Ported from Grifando
 // src/components/interview/InterviewPractice.tsx (74dbb9f): each answer is a practice Writing
 // Sample, its Evaluation is the turn's feedback (docs/adr/0010), and a failed Enrichment keeps the
-// answer for the Learner to post again, since no failed session is retried (docs/adr/0024).
+// answer for the Learner to post again, since no failed session is retried (docs/adr/0024). The
+// server's English messages give way to the screen's own words (docs/adr/0048).
 import type {
   InterviewAnswerResult,
   InterviewTurnRef,
   SampleLimits,
   StartedInterview,
 } from "@grifando/contract";
-import { Button } from "@grifando/ui/components/button";
-import {
-  Card,
-  CardContent,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@grifando/ui/components/card";
+import { cn } from "@grifando/ui/utils";
 import { useRouteContext } from "@tanstack/react-router";
 import { useState } from "react";
 
-import { failureNotice } from "./academy-client";
+import { isKeyRequired } from "./academy-client";
+import { academyFailureMessage } from "./academy-failure";
 import { BusyStatus, ButtonSpinner, INTERVIEW_STEPS } from "./busy-status";
+import { SECONDARY_BUTTON } from "./exercise-result";
 import { KeyRequiredNotice } from "./key-required-notice";
+import { BUTTON } from "./treino-notebook";
 import { TurnFeedback } from "./turn-feedback";
 import type { CompletedTurn } from "./turn-feedback";
 import { WritingSheet } from "./writing-sheet";
 
-const GENERIC_ERROR = "Something went wrong. Please try again.";
+const GENERIC_ERROR = "Não deu certo agora. Tente de novo em um instante.";
+
+// The answer's Evaluation was saved but the Enrichment failed (docs/adr/0024): it can go again.
+const ENRICHMENT_FAILURE =
+  "Não deu para analisar esta resposta agora. Ela continua aqui: tente de novo.";
+
+const PRIMARY = cn(
+  BUTTON,
+  "cursor-pointer items-center gap-2 disabled:cursor-not-allowed disabled:opacity-55"
+);
+
+// A failed request as the screen shows it: the key notice, or its words in Portuguese.
+const failureOf = (error: unknown) =>
+  isKeyRequired(error)
+    ? { keyRequired: true }
+    : { errorMessage: academyFailureMessage(error, GENERIC_ERROR) };
 
 interface Interviewing {
   readonly currentTurn: InterviewTurnRef;
@@ -57,7 +70,7 @@ const startState = async (
     const { sessionId, turn } = await request;
     return { currentTurn: turn, history: [], kind: "active", sessionId };
   } catch (error) {
-    return { ...failureNotice(error, GENERIC_ERROR), kind: "idle" };
+    return { ...failureOf(error), kind: "idle" };
   }
 };
 
@@ -74,7 +87,7 @@ const answerState = async (
         answered: false,
         state: {
           ...interviewing,
-          errorMessage: result.message,
+          errorMessage: ENRICHMENT_FAILURE,
           kind: "active",
         },
       };
@@ -105,7 +118,7 @@ const answerState = async (
       answered: false,
       state: {
         ...interviewing,
-        ...failureNotice(error, GENERIC_ERROR),
+        ...failureOf(error),
         kind: "active",
       },
     };
@@ -177,42 +190,37 @@ export const InterviewPractice = ({
 
   if (state.kind === "idle" || state.kind === "starting") {
     return (
-      <Card className="max-w-2xl">
-        <CardHeader>
-          <CardTitle>Ready when you are</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <p className="prose-serif text-iron text-lg">
-            A text-based software engineering interview. The interviewer asks a
-            question, you answer in English, and each answer is evaluated like
-            any other writing.
+      <div className="space-y-5">
+        <p className="text-ink-2 m-0 max-w-[60ch] text-[15px]">
+          Uma entrevista de engenharia de software por escrito. O entrevistador
+          faz uma pergunta, você responde em inglês, e cada resposta é avaliada
+          como qualquer outro texto.
+        </p>
+        {state.kind === "idle" && state.keyRequired === true ? (
+          <KeyRequiredNotice />
+        ) : null}
+        {state.kind === "idle" && state.errorMessage !== undefined ? (
+          <p className="text-pen m-0 text-sm" role="alert">
+            {state.errorMessage}
           </p>
-          {state.kind === "idle" && state.keyRequired === true ? (
-            <KeyRequiredNotice />
-          ) : null}
-          {state.kind === "idle" && state.errorMessage !== undefined ? (
-            <p className="text-destructive text-sm" role="alert">
-              {state.errorMessage}
-            </p>
-          ) : null}
-        </CardContent>
-        <CardFooter>
-          <Button
-            disabled={state.kind === "starting"}
-            onClick={() => {
-              void handleStart();
-            }}
-          >
-            {state.kind === "starting" ? "Starting..." : "Start interview"}
-          </Button>
-        </CardFooter>
-      </Card>
+        ) : null}
+        <button
+          className={PRIMARY}
+          disabled={state.kind === "starting"}
+          onClick={() => {
+            void handleStart();
+          }}
+          type="button"
+        >
+          {state.kind === "starting" ? "Começando…" : "Começar a entrevista"}
+        </button>
+      </div>
     );
   }
 
   if (state.kind === "ended") {
     return (
-      <div className="space-y-16">
+      <div className="space-y-6">
         {state.history.map((turn, index) => (
           <TurnFeedback
             index={index}
@@ -220,14 +228,16 @@ export const InterviewPractice = ({
             turn={turn}
           />
         ))}
-        <Card>
-          <CardContent className="flex flex-wrap items-center justify-between gap-4">
-            <p className="text-heading-sm">Interview complete.</p>
-            <Button onClick={handleRestart} variant="outline">
-              Start a new interview
-            </Button>
-          </CardContent>
-        </Card>
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <p className="text-heading-sm text-ink m-0">Entrevista concluída.</p>
+          <button
+            className={SECONDARY_BUTTON}
+            onClick={handleRestart}
+            type="button"
+          >
+            Começar uma nova entrevista
+          </button>
+        </div>
       </div>
     );
   }
@@ -235,7 +245,7 @@ export const InterviewPractice = ({
   const isSubmitting = state.kind === "submitting";
 
   return (
-    <div className="space-y-16">
+    <div className="space-y-6">
       {state.history.map((turn, index) => (
         <TurnFeedback
           index={index}
@@ -244,61 +254,59 @@ export const InterviewPractice = ({
         />
       ))}
 
-      <section className="grid gap-x-16 gap-y-8 lg:grid-cols-[340px_minmax(0,1fr)]">
-        <div className="space-y-3">
-          <p className="label-mono text-muted-foreground">
-            Question {state.history.length + 1}
+      <section className="space-y-5">
+        <div>
+          <p className="eyebrow">Pergunta {state.history.length + 1}</p>
+          <h2 className="text-heading-sm text-ink mt-1" lang="en">
+            {state.currentTurn.question}
+          </h2>
+        </div>
+        <WritingSheet
+          disabled={isSubmitting}
+          label="Sua resposta"
+          maxLength={sampleLimits.sampleMaxCharacters}
+          minHeight="min-h-[210px]"
+          onChange={setAnswer}
+          placeholder="Responda em inglês…"
+          value={answer}
+        />
+        {state.kind === "active" && state.keyRequired === true ? (
+          <KeyRequiredNotice />
+        ) : null}
+        {state.kind === "active" && state.errorMessage !== undefined ? (
+          <p className="text-pen m-0 text-sm" role="alert">
+            {state.errorMessage}
           </p>
-          <h2 className="text-heading-sm">{state.currentTurn.question}</h2>
-        </div>
-        <div className="space-y-6">
-          <WritingSheet
-            disabled={isSubmitting}
-            label="Your answer"
-            maxLength={sampleLimits.sampleMaxCharacters}
-            minHeight="min-h-[240px]"
-            onChange={setAnswer}
-            placeholder="Answer in English..."
-            value={answer}
-          />
-          {state.kind === "active" && state.keyRequired === true ? (
-            <KeyRequiredNotice />
-          ) : null}
-          {state.kind === "active" && state.errorMessage !== undefined ? (
-            <p className="text-destructive text-sm" role="alert">
-              {state.errorMessage}
-            </p>
-          ) : null}
-          <div
-            className="flex flex-wrap items-center justify-between gap-3"
-            data-slot="actions"
+        ) : null}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <button
+            className={PRIMARY}
+            disabled={isSubmitting || answer.trim().length === 0}
+            onClick={() => {
+              void handleSubmit();
+            }}
+            type="button"
           >
-            <Button
-              disabled={isSubmitting || answer.trim().length === 0}
-              onClick={() => {
-                void handleSubmit();
-              }}
-            >
-              {isSubmitting ? (
-                <>
-                  <ButtonSpinner /> Analyzing…
-                </>
-              ) : (
-                "Submit answer"
-              )}
-            </Button>
-            <Button
-              disabled={isSubmitting}
-              onClick={() => {
-                void handleEnd();
-              }}
-              variant="ghost"
-            >
-              End interview
-            </Button>
-          </div>
-          {isSubmitting ? <BusyStatus steps={INTERVIEW_STEPS} /> : null}
+            {isSubmitting ? (
+              <>
+                <ButtonSpinner /> Avaliando…
+              </>
+            ) : (
+              "Enviar resposta"
+            )}
+          </button>
+          <button
+            className={SECONDARY_BUTTON}
+            disabled={isSubmitting}
+            onClick={() => {
+              void handleEnd();
+            }}
+            type="button"
+          >
+            Encerrar a entrevista
+          </button>
         </div>
+        {isSubmitting ? <BusyStatus steps={INTERVIEW_STEPS} /> : null}
       </section>
     </div>
   );

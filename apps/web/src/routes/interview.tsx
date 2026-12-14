@@ -1,29 +1,45 @@
-// A mock technical interview in English. Ported from Grifando src/app/interview/page.tsx
-// (74dbb9f); the feedback on how the Learner said it is each answer's Evaluation
-// (docs/adr/0010).
+// Entrevista, a mock technical interview in English, in Caderno grifado (docs/adr/0054, #406),
+// restyled and translated only, since ADR 0046 defers it: the interview on the Treino notebook's
+// left page and the Treino on the right. Ported from Grifando src/app/interview/page.tsx (74dbb9f);
+// the feedback on how the Learner said it is each answer's Evaluation (docs/adr/0010).
 import { createFileRoute, getRouteApi } from "@tanstack/react-router";
+import { useId } from "react";
 
+import { Page, Spread } from "../components/notebook/spread";
 import { InterviewPractice } from "../features/academy/interview-practice";
-import { PageHeader, PageShell } from "../features/academy/page-header";
 import { sampleLimitsFor } from "../features/academy/sample-limits";
+import {
+  TreinoRightPage,
+  loadTreino,
+} from "../features/academy/treino-notebook";
 
 const routeApi = getRouteApi("/interview");
 
 const InterviewPage = () => {
+  const { treino } = routeApi.useLoaderData();
   const { sampleLimits } = routeApi.useRouteContext();
+  const headingId = useId();
 
   return (
-    <PageShell>
-      <PageHeader
-        description="A mock technical interview: answer each question in English and get feedback on how you said it."
-        title="Interview"
+    <main className="mx-auto w-full max-w-[1760px] px-4 py-6 min-[1100px]:px-7">
+      <Spread
+        left={
+          <Page aria-labelledby={headingId} className="min-w-0" side="left">
+            <p className="eyebrow">Treino</p>
+            <h1 className="text-heading text-ink mt-1 mb-4" id={headingId}>
+              Entrevista
+            </h1>
+            <InterviewPractice sampleLimits={sampleLimits} />
+          </Page>
+        }
+        right={<TreinoRightPage treino={treino} />}
       />
-      <InterviewPractice sampleLimits={sampleLimits} />
-    </PageShell>
+    </main>
   );
 };
 
 export const Route = createFileRoute("/interview")({
   beforeLoad: ({ context }) => sampleLimitsFor(context.academyClient),
+  loader: ({ context }) => loadTreino(context.academyClient),
   component: InterviewPage,
 });
