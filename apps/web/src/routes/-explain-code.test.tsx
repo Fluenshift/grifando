@@ -208,10 +208,10 @@ describe("/explain-code", () => {
     );
 
     expect(await within(page).findByRole("alert")).toHaveTextContent(
-      "Set up your AI key to get feedback."
+      "Para receber correções, falta uma chave de IA."
     );
     expect(
-      within(page).getByRole("link", { name: "Set up a key" })
+      within(page).getByRole("link", { name: "Configurar uma chave" })
     ).toHaveAttribute("href", "/setup");
   });
 
@@ -223,6 +223,6 @@ describe("/explain-code", () => {
     });
 
     expect(code).not.toHaveAttribute("maxlength");
-    expect(within(page).getAllByText("0 characters")).toHaveLength(2);
+    expect(within(page).getAllByText("0 caracteres")).toHaveLength(2);
   });
 });

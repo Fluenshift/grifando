@@ -122,7 +122,7 @@ describe("/today", () => {
     expect(review).toHaveTextContent("2 Revisar");
     expect(review).not.toHaveAttribute("aria-current");
     expect(
-      within(page).getByRole("textbox", { name: "Your answer" })
+      within(page).getByRole("textbox", { name: "Sua resposta" })
     ).toBeInTheDocument();
     // The page shows the prompt once: the sheet no longer repeats it beside itself.
     expect(within(page).getAllByText(API_CHALLENGE.promptText)).toHaveLength(1);
@@ -230,12 +230,10 @@ const GRADED_DEPEND_BLANK: GradedAttempt = {
 // challenge page it returns.
 const reviewTodaysWriting = async (page: HTMLElement) => {
   await userEvent.type(
-    within(page).getByRole("textbox", { name: "Your answer" }),
+    within(page).getByRole("textbox", { name: "Sua resposta" }),
     "An API lets programs talk."
   );
-  await userEvent.click(
-    within(page).getByRole("button", { name: "Get feedback" })
-  );
+  await userEvent.click(within(page).getByRole("button", { name: "Avaliar" }));
   await userEvent.click(
     await within(page).findByRole("button", { name: "Ir para a revisão" })
   );
@@ -349,7 +347,7 @@ describe("/today sheet caps", () => {
     const page = await challengePage();
 
     expect(
-      within(page).getByRole("textbox", { name: "Your answer" })
+      within(page).getByRole("textbox", { name: "Sua resposta" })
     ).toHaveAttribute("maxlength", "4000");
   });
 });
