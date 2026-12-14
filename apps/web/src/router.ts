@@ -7,6 +7,7 @@ import { createRouter } from "@tanstack/react-router";
 import type { RouterHistory } from "@tanstack/react-router";
 
 import Loader from "./components/loader";
+import { RouteError } from "./components/route-error";
 import { unavailableAcademyClient } from "./features/academy/academy-client";
 import type { AcademyClient } from "./features/academy/academy-client";
 import type { EvaluationClient } from "./features/evaluations/evaluation-client";
@@ -29,6 +30,8 @@ export const createAppRouter = ({
 }: CreateAppRouterOptions) =>
   createRouter({
     context: { academyClient, deployProfile, evaluationClient },
+    // A failed loader leaves the shell in place (#435).
+    defaultErrorComponent: RouteError,
     defaultPendingComponent: Loader,
     defaultPreload: "intent",
     routeTree,
