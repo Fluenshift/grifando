@@ -93,6 +93,59 @@ describe("typedPromptOf", () => {
     ).toBe("Look at this log and fix the bug");
   });
 
+  // Since 2026-12-03 Claude Code keeps a short paste inside `display` and lists it in
+  // `inlinePastes`, with no placeholder (#456).
+  it("leaves out text pasted inline, which Claude Code lists in inlinePastes", () => {
+    expect(
+      typedPromptOf(
+        "claude-code",
+        JSON.stringify({
+          display:
+            "Fix this error: TypeError: x is undefined at foo.js:3 and explain why",
+          inlinePastes: [{ content: "TypeError: x is undefined at foo.js:3" }],
+          timestamp: MOMENT,
+        })
+      )?.text
+    ).toBe("Fix this error: and explain why");
+  });
+
+  it("captures nothing from a prompt that was all pasted inline", () => {
+    expect(
+      typedPromptOf(
+        "claude-code",
+        JSON.stringify({
+          display: "TypeError: x is undefined at foo.js:3",
+          inlinePastes: [
+            {
+              content: "TypeError: x is undefined at foo.js:3",
+              slashNameOnly: false,
+            },
+          ],
+          timestamp: MOMENT,
+        })
+      )
+    ).toBeUndefined();
+  });
+
+  // Postgres refuses a NUL character in text, which would stop the whole import (#456).
+  it("drops NUL characters from a prompt", () => {
+    expect(
+      typedPromptOf(
+        "claude-code",
+        claudeCode("Please fix\u0000 the failing test")
+      )?.text
+    ).toBe("Please fix the failing test");
+  });
+
+  it("skips an entry whose time no date can hold", () => {
+    expect(
+      typedPromptOf(
+        "claude-code",
+        claudeCode("Please fix the failing test", 9e15)
+      )
+    ).toBeUndefined();
+  });
+
   it("keeps the lines of a prompt typed on several lines", () => {
     expect(
       typedPromptOf(

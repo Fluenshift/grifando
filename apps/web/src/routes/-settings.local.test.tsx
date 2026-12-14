@@ -120,6 +120,7 @@ describe("Configurações in the local profile", () => {
       "O Treino envia ao provedor Anthropic os textos de treino e, depois que você treina, todas as avaliações também.",
       "As avaliações ficam neste computador, em /data/local.db, até você apagá-las. Os dados locais não têm cópia de segurança.",
       "As chaves dos provedores ficam no servidor. Depois do envio, vale a política de dados do provedor.",
+      "Os prompts coletados dos seus agentes de código ficam neste computador até você avaliar ou deixar cada um de lado.",
       "Este app funciona só em localhost e não tem autenticação.",
     ]);
   });
@@ -132,6 +133,7 @@ describe("Configurações in the local profile", () => {
       "Nada é enviado enquanto você digita. Avaliar um texto envia o texto inteiro ao provedor OpenRouter.",
       "As avaliações ficam neste computador, em /data/local.db, até você apagá-las. Os dados locais não têm cópia de segurança.",
       "As chaves dos provedores ficam no servidor. Depois do envio, vale a política de dados do provedor.",
+      "Os prompts coletados dos seus agentes de código ficam neste computador até você avaliar ou deixar cada um de lado.",
       "Este app funciona só em localhost e não tem autenticação.",
     ]);
     expect(privacy).toHaveAttribute("id", "privacidade");

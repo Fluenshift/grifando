@@ -1,3 +1,6 @@
+import { homedir } from "node:os";
+import path from "node:path";
+
 import { ConfigProvider, Effect, Layer, Option } from "effect";
 import { describe, expect, it } from "vitest";
 
@@ -29,6 +32,14 @@ describe("CaptureConfig", () => {
       claudeCodeHistory: Option.some("/home/learner/.claude/history.jsonl"),
       codexHistory: Option.some("/home/learner/.codex/history.jsonl"),
     });
+  });
+
+  // As a shell would: the hint on Coletados writes the paths this way (#456).
+  it("expands a leading ~/ to the home directory", () => {
+    expect(
+      captureWith({ CLAUDE_CODE_HISTORY: "~/.claude/history.jsonl" })
+        .claudeCodeHistory
+    ).toStrictEqual(Option.some(path.join(homedir(), ".claude/history.jsonl")));
   });
 
   it("leaves an agent off when its variable is unset or empty", () => {
