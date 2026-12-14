@@ -13,7 +13,8 @@ Text Kinds (planned in [`2026-11-23-text-kinds.md`](../specs/2026-11-23-text-kin
 core of the product's idea. Each kind would get its own way in (Jhefferson, 2026-11-27):
 
 - Prompts: a hook that sends Grifando the prompts a Learner writes in Claude Code, Codex and
-  similar tools.
+  similar tools. ADR 0056 builds the first way in, from the agents' own histories in the
+  `local` profile; a live hook, a browser extension for the web chats and Antigravity follow.
 - Issues and pull requests: a browser extension or a GitHub App, signed in to the Learner's
   GitHub account. Issue comments would be a later Text Kind (#320).
 - Everything else: by hand, on the site, as today.
