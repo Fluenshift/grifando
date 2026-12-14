@@ -44,7 +44,7 @@ type InMemoryDeletionScenario =
 
 interface InMemoryEvaluationClientOptions {
   readonly attempts?: readonly InMemoryEvaluationScenario[];
-  /** The Captured Prompts the server would list; none, and every agent off, when left out. */
+  /** The Captured Prompts the server would list; none when left out. */
   readonly capturedPrompts?: CapturedPrompts;
   readonly currentRubricVersion?: string;
   readonly deletionAttempts?: readonly InMemoryDeletionScenario[];
@@ -239,11 +239,6 @@ const DEFAULT_NO_CORRECTION_SCENARIO = {
 } satisfies CreatedEvaluationScenario;
 
 const NO_CAPTURED_PROMPTS: CapturedPrompts = {
-  agents: [
-    { agent: "claude-code", state: "off" },
-    { agent: "codex", state: "off" },
-    { agent: "antigravity", state: "off" },
-  ],
   counts: { en: 0, mixed: 0, pt: 0, unknown: 0 },
   prompts: [],
 };

@@ -5,6 +5,7 @@ import path from "node:path";
 
 import {
   AttemptRequest,
+  CapturedPromptSubmission,
   CodeSnippet,
   ErrorCategory,
   ExerciseGenerationRequest,
@@ -18,6 +19,7 @@ import {
 } from "@grifando/contract";
 import type {
   AcademyDashboard,
+  CapturedPromptReceipt,
   CapturedPrompts,
   DailyChallenge,
   DeployProfileStatus,
@@ -148,10 +150,11 @@ export interface AppBoundaries<R = never> {
   readonly deleteEvaluation?: (
     evaluationId: string
   ) => Effect.Effect<void, DatabaseError, R | CurrentLearner>;
-  /**
-   * The local profile's Captured Prompts: what the named agents' histories hold is imported
-   * first, then the waiting prompts are listed (docs/adr/0056).
-   */
+  /** Keeps a prompt an agent's hook sent to the local profile (docs/adr/0057). */
+  readonly captureCapturedPrompt?: (
+    submission: CapturedPromptSubmission
+  ) => Effect.Effect<CapturedPromptReceipt, DatabaseError, R | CurrentLearner>;
+  /** The local profile's waiting Captured Prompts (docs/adr/0056). */
   readonly listCapturedPrompts?: () => Effect.Effect<
     CapturedPrompts,
     DatabaseError,
@@ -515,6 +518,9 @@ const INVALID_TIME_ZONE = {
 
 // PE's Evaluation route refused every body but a Writing Sample with one answer.
 const WRITING_SAMPLE_REQUEST = Schema.toStandardSchemaV1(WritingSampleRequest);
+const CAPTURED_PROMPT_SUBMISSION = Schema.toStandardSchemaV1(
+  CapturedPromptSubmission
+);
 
 // Both evidence routes refuse a selection they cannot read with one answer.
 const EVIDENCE_REQUEST = Schema.toStandardSchemaV1(ProgressEvidenceRequest);
@@ -1531,8 +1537,43 @@ export const createApp = <R = never>(options: AppOptions<R>) => {
         );
       }
     )
-    // The local profile's Captured Prompts (docs/adr/0056): reading the list imports what the named
-    // agents' histories hold first. The hosted profile captures nothing and has neither route.
+    // The local profile's Captured Prompts (docs/adr/0056, docs/adr/0057): an agent's hook sends
+    // each prompt as it is typed. The hosted profile captures nothing and has none of the routes.
+    .post(
+      "/api/captured-prompts",
+      (
+        context: BodyContext<
+          typeof CapturedPromptSubmission,
+          "/api/captured-prompts"
+        >
+      ): Response | Promise<Response> => {
+        if (options.profile !== "local") {
+          return context.notFound();
+        }
+        const { captureCapturedPrompt } = options;
+        if (captureCapturedPrompt === undefined) {
+          return context.json(
+            notReady("Captured Prompts are not available"),
+            503
+          );
+        }
+        return readBody(context, CAPTURED_PROMPT_SUBMISSION, null).then(
+          (result) =>
+            result.issues === undefined
+              ? edge(
+                  forLearner(
+                    context.req.raw,
+                    captureCapturedPrompt(result.value)
+                  ),
+                  {
+                    errors: failedHistory,
+                    success: (receipt) => Response.json(receipt),
+                  }
+                )
+              : context.json(INVALID_REQUEST, 400)
+        );
+      }
+    )
     .get("/api/captured-prompts", (context): Response | Promise<Response> => {
       if (options.profile !== "local") {
         return context.notFound();

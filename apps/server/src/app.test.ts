@@ -1764,10 +1764,6 @@ describe("Setup endpoint", () => {
 });
 
 const captured: CapturedPrompts = {
-  agents: [
-    { agent: "claude-code", state: "ready" },
-    { agent: "codex", state: "off" },
-  ],
   counts: { en: 1, mixed: 0, pt: 0, unknown: 0 },
   prompts: [
     {
@@ -1786,7 +1782,68 @@ const removal = (url = "http://localhost/api/captured-prompts/captured-1") =>
 
 // The local profile's Captured Prompts (docs/adr/0056): listed and set aside through the edge,
 // with one test per error; the hosted profile has neither route.
+const capturePost = (body: unknown) =>
+  new Request("http://localhost/api/captured-prompts", {
+    body: JSON.stringify(body),
+    headers: { "content-type": "application/json" },
+    method: "POST",
+  });
+
 describe("Captured Prompts", () => {
+  it("keeps the prompt an agent's hook sends in the local profile", async () => {
+    const submissions: unknown[] = [];
+    const response = await appWith({
+      captureCapturedPrompt: (submission) =>
+        Effect.sync(() => {
+          submissions.push(submission);
+          return { captured: true };
+        }),
+    }).request(
+      capturePost({
+        agent: "codex",
+        text: "Why does the build fail on CI?",
+        writtenAt: "2026-12-14T12:00:00.000Z",
+      })
+    );
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toStrictEqual({ captured: true });
+    expect(submissions).toStrictEqual([
+      {
+        agent: "codex",
+        text: "Why does the build fail on CI?",
+        writtenAt: "2026-12-14T12:00:00.000Z",
+      },
+    ]);
+  });
+
+  it("refuses a submission the contract does not admit", async () => {
+    const submissions: unknown[] = [];
+    const app = appWith({
+      captureCapturedPrompt: (submission) =>
+        Effect.sync(() => {
+          submissions.push(submission);
+          return { captured: true };
+        }),
+    });
+
+    const responses = await Promise.all([
+      app.request(capturePost({ agent: "cursor", text: "Why does it fail?" })),
+      app.request(capturePost({ agent: "codex" })),
+    ]);
+
+    expect(responses.map(({ status }) => status)).toStrictEqual([400, 400]);
+    expect(submissions).toStrictEqual([]);
+  });
+
+  it("answers a failed capture with 500", async () => {
+    const response = await appWith({
+      captureCapturedPrompt: databaseDown,
+    }).request(capturePost({ agent: "codex", text: "Why does it fail?" }));
+
+    expect(response.status).toBe(500);
+  });
+
   it("lists them in the local profile", async () => {
     const response = await appWith({
       listCapturedPrompts: () => Effect.succeed(captured),
@@ -1838,8 +1895,9 @@ describe("Captured Prompts", () => {
     expect(response.status).toBe(500);
   });
 
-  it("has neither route in the hosted profile", async () => {
+  it("has none of the routes in the hosted profile", async () => {
     const app = hostedApp({
+      captureCapturedPrompt: () => Effect.succeed({ captured: true }),
       listCapturedPrompts: () => Effect.succeed(captured),
       removeCapturedPrompt: () => Effect.void,
       serveWeb: false,
@@ -1856,8 +1914,20 @@ describe("Captured Prompts", () => {
           method: "DELETE",
         })
       ),
+      app.request(
+        new Request("http://localhost/api/captured-prompts", {
+          body: JSON.stringify({ agent: "codex", text: "Why does it fail?" }),
+          headers: {
+            ...hostedSessionCookie,
+            "content-type": "application/json",
+          },
+          method: "POST",
+        })
+      ),
     ]);
 
-    expect(responses.map(({ status }) => status)).toStrictEqual([404, 404]);
+    expect(responses.map(({ status }) => status)).toStrictEqual([
+      404, 404, 404,
+    ]);
   });
 });

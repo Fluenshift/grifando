@@ -101,9 +101,10 @@ export type { KeyTestStatus, TrainerKeyProvider } from "./trainer-key";
 export {
   CAPTURE_AGENTS,
   CaptureAgent,
-  CaptureAgentState,
   CapturedPrompt,
+  CapturedPromptReceipt,
   CapturedPrompts,
+  CapturedPromptSubmission,
   PROMPT_LANGUAGES,
   PromptLanguage,
 } from "./capture";

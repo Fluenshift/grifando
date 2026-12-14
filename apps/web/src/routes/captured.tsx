@@ -7,7 +7,6 @@
 // page leads it to the Writing Desk.
 import type {
   CaptureAgent,
-  CaptureAgentState,
   CapturedPrompt,
   CapturedPrompts,
   PromptLanguage,
@@ -36,12 +35,6 @@ const AGENT_WORDS: Readonly<Record<CaptureAgent, string>> = {
   antigravity: "Antigravity",
   "claude-code": "Claude Code",
   codex: "Codex",
-};
-
-const STATE_WORDS: Readonly<Record<CaptureAgentState["state"], string>> = {
-  off: "desligado",
-  ready: "lendo o histórico",
-  unreadable: "não deu para ler o histórico",
 };
 
 const dayFormatter = new Intl.DateTimeFormat("pt-BR", {
@@ -257,7 +250,7 @@ const CapturedPage = () => {
   const others = captured.prompts.filter((prompt) => !isEnglishLike(prompt));
   const englishCount = captured.counts.en + captured.counts.mixed;
   const othersCount = captured.counts.pt + captured.counts.unknown;
-  const captureOff = captured.agents.every(({ state }) => state === "off");
+  const captureOff = false;
 
   return (
     <main className="mx-auto w-full max-w-[1760px] px-4 py-6 min-[1100px]:px-8">
@@ -269,16 +262,6 @@ const CapturedPage = () => {
           histórico de cada um. Nenhum vai para um modelo até você pedir:
           Avaliar envia o prompt como um texto do tipo Prompt.
         </p>
-        <ul
-          aria-label="Agentes"
-          className="text-ink-2 mt-3 flex list-none flex-wrap gap-x-6 gap-y-1 p-0 text-[13px]"
-        >
-          {captured.agents.map(({ agent, state }) => (
-            <li key={agent}>
-              {AGENT_WORDS[agent]}: {STATE_WORDS[state]}
-            </li>
-          ))}
-        </ul>
         {judgeConfigured ? null : (
           <div
             className="border-pen bg-paper text-ink mt-4 max-w-[62ch] rounded-r-md border-l-[3px] px-4 py-3 text-sm"

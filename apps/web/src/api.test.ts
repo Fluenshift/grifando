@@ -167,10 +167,6 @@ describe("HTTP Evaluation client", () => {
   // The local profile's Captured Prompts (docs/adr/0056).
   test("lists the Captured Prompts the server imported", async () => {
     const captured = {
-      agents: [
-        { agent: "claude-code", state: "ready" },
-        { agent: "codex", state: "off" },
-      ],
       counts: { en: 1, mixed: 0, pt: 0, unknown: 0 },
       prompts: [
         {

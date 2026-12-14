@@ -1,9 +1,9 @@
-// Captured Prompts: the prompts a Learner typed into a coding agent, which the local profile
-// takes from the agent's own history and keeps until the Learner evaluates them or sets them
-// aside (docs/adr/0056). Isomorphic.
+// Captured Prompts: the prompts a Learner types into a coding agent, which the agent's hook sends
+// to the local profile as they are typed, and which wait until the Learner evaluates them or sets
+// them aside (docs/adr/0056, docs/adr/0057). Isomorphic.
 import { Schema } from "effect";
 
-/** The coding agents whose histories the local profile reads. */
+/** The coding agents whose hook sends prompts. */
 export const CAPTURE_AGENTS = ["claude-code", "codex", "antigravity"] as const;
 export const CaptureAgent = Schema.Literals(CAPTURE_AGENTS);
 export type CaptureAgent = typeof CaptureAgent.Type;
@@ -12,6 +12,23 @@ export type CaptureAgent = typeof CaptureAgent.Type;
 export const PROMPT_LANGUAGES = ["en", "mixed", "pt", "unknown"] as const;
 export const PromptLanguage = Schema.Literals(PROMPT_LANGUAGES);
 export type PromptLanguage = typeof PromptLanguage.Type;
+
+/**
+ * The body of `POST /api/captured-prompts`: one prompt as an agent's hook saw it, and when it was
+ * typed, as an ISO instant, when the hook held it while Grifando was not running.
+ */
+export const CapturedPromptSubmission = Schema.Struct({
+  agent: CaptureAgent,
+  text: Schema.String,
+  writtenAt: Schema.optionalKey(Schema.String),
+});
+export type CapturedPromptSubmission = typeof CapturedPromptSubmission.Type;
+
+/** Whether a submitted prompt joined the list: a command or a few words do not. */
+export const CapturedPromptReceipt = Schema.Struct({
+  captured: Schema.Boolean,
+});
+export type CapturedPromptReceipt = typeof CapturedPromptReceipt.Type;
 
 /** A Captured Prompt still waiting for the Learner. */
 export const CapturedPrompt = Schema.Struct({
@@ -25,21 +42,10 @@ export const CapturedPrompt = Schema.Struct({
 export type CapturedPrompt = typeof CapturedPrompt.Type;
 
 /**
- * Whether the server reads an agent's history: off until the Learner names its file, unreadable
- * when the file it names cannot be read.
- */
-export const CaptureAgentState = Schema.Struct({
-  agent: CaptureAgent,
-  state: Schema.Literals(["off", "ready", "unreadable"]),
-});
-export type CaptureAgentState = typeof CaptureAgentState.Type;
-
-/**
- * What `GET /api/captured-prompts` answers: each agent's state, how many prompts wait in each
- * language, and the newest waiting prompts, newest first.
+ * What `GET /api/captured-prompts` answers: how many prompts wait in each language, and the
+ * newest waiting prompts, newest first.
  */
 export const CapturedPrompts = Schema.Struct({
-  agents: Schema.Array(CaptureAgentState),
   counts: Schema.Struct({
     en: Schema.Int,
     mixed: Schema.Int,
