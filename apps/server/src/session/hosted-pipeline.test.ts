@@ -343,7 +343,8 @@ describe("robots", () => {
 });
 
 describe("sitemap", () => {
-  it("lists the four public routes and nothing under /api", async () => {
+  // Configurações holds the privacy page, and the old /privacy leads to it (docs/adr/0046, #407).
+  it("lists the three public routes and nothing under /api", async () => {
     const response = await answerAt("/sitemap.xml");
     const sitemap = await response.text();
     const urls = Array.from(
@@ -353,12 +354,7 @@ describe("sitemap", () => {
     const base = SITE_URL;
 
     expect(response.headers.get("content-type")).toBe("application/xml");
-    expect(urls).toEqual([
-      `${base}/`,
-      `${base}/technical`,
-      `${base}/privacy`,
-      `${base}/settings`,
-    ]);
+    expect(urls).toEqual([`${base}/`, `${base}/technical`, `${base}/settings`]);
     expect(urls.some((url) => url?.includes("/api"))).toBe(false);
   });
 });

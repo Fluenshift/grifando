@@ -1,8 +1,8 @@
-// Grifando's key page, src/app/settings/page.tsx and src/components/settings/AIKeyForm.tsx
-// (74dbb9f), ported from source under docs/adr/0025, decision 5: no baseline test renders them,
-// so these assert Grifando's copy, roles and calls. The page belongs to the hosted profile; the
-// local profile's key lives in server configuration (docs/adr/0034). Where it names providers,
-// it offers OpenRouter first, since only an OpenRouter key runs the Judge (docs/adr/0035).
+// Configurações in the hosted profile, its left page: the visitor's AI key, kept in this browser
+// and tested through the Academy client (docs/adr/0034), OpenRouter first, since only its key runs
+// the Judge (docs/adr/0035). One settings area replaces the key settings, the privacy page and
+// Setup & privacy (docs/adr/0046, decision 3.1, #407), in Caderno grifado and in Portuguese
+// (docs/adr/0048, docs/adr/0054).
 import type { DeployProfile, KeyTestStatus } from "@grifando/contract";
 import { RouterProvider, createMemoryHistory } from "@tanstack/react-router";
 import { render, screen, within } from "@testing-library/react";
@@ -15,6 +15,10 @@ import type { InMemoryAcademyClient } from "../features/academy/in-memory-academ
 import { createInMemoryEvaluationClient } from "../features/evaluations/in-memory-evaluation-client";
 import { getStoredAIKey, saveAIKey } from "../features/settings/ai-key-store";
 import { createAppRouter } from "../router";
+
+const WORKS = "Sua chave funciona. Tudo pronto.";
+const NEW_KEY = "Cole sua chave aqui";
+const REPLACING_KEY = "Cole uma chave nova para trocar a salva";
 
 const renderSettings = (
   academyClient: InMemoryAcademyClient = createInMemoryAcademyClient(),
@@ -51,42 +55,43 @@ afterEach(() => {
   localStorage.clear();
 });
 
-describe("/settings", () => {
-  it("explains where the key lives and how to get each provider's key", async () => {
+describe("Configurações, the AI key", () => {
+  it("explains in Portuguese where the key lives and how to get each provider's key", async () => {
     renderSettings();
 
-    expect(
-      await screen.findByRole("heading", { level: 1, name: "Your AI key" })
-    ).toBeVisible();
-    expect(
-      screen.getByText(
-        "Feedback comes from AI models that run on your own key. An OpenRouter key runs everything; a Gemini or Anthropic key runs only the Academy’s exercises, explanations and interview questions."
-      )
-    ).toBeVisible();
-    expect(
-      screen.getByRole("region", { name: "Where your key lives" })
-    ).toHaveTextContent(
-      "Your key stays only in this browser. It is sent with each AI request, passed straight to your provider, and never stored or logged on our side. Remove it here at any time."
-    );
-    const freeKey = screen.getByRole("region", {
-      name: "Before you use a free key",
+    const keyPage = await screen.findByRole("region", {
+      name: "Sua chave de IA",
     });
-    expect(freeKey).toHaveTextContent(
-      "On Gemini’s free tier Google may use what you send to improve its products — use a paid key or Anthropic for anything sensitive."
+    expect(
+      within(keyPage).getByRole("heading", {
+        level: 1,
+        name: "Sua chave de IA",
+      })
+    ).toBeVisible();
+    expect(keyPage).toHaveTextContent("Configurações");
+    expect(
+      within(keyPage).getByText(
+        "A avaliação dos seus textos e o Treino rodam em modelos de IA, com a sua própria chave. Uma chave do OpenRouter roda tudo; uma chave do Gemini ou da Anthropic roda só o Treino: exercícios, explicações e perguntas de entrevista."
+      )
+    ).toBeVisible();
+    expect(
+      screen.getByRole("region", { name: "Onde sua chave fica" })
+    ).toHaveTextContent(
+      "Sua chave fica só neste navegador. Ela vai junto de cada pedido de IA, segue direto para o seu provedor e nunca é guardada nem registrada do nosso lado. Remova quando quiser."
     );
     expect(
-      within(freeKey).getByText(
-        "No plano gratuito do Gemini, o Google pode usar o que você envia para melhorar os produtos dele — use uma chave paga ou a Anthropic para qualquer coisa sensível."
-      )
-    ).toHaveAttribute("lang", "pt-BR");
+      screen.getByRole("region", { name: "Antes de usar uma chave grátis" })
+    ).toHaveTextContent(
+      "No plano gratuito do Gemini, o Google pode usar o que você envia para melhorar os produtos dele. Use uma chave paga ou a Anthropic para qualquer coisa sensível."
+    );
 
     const openRouter = screen.getByRole("region", {
-      name: "Get an OpenRouter key",
+      name: "Como pegar uma chave do OpenRouter",
     });
     expect(listItems(openRouter)).toStrictEqual([
-      "Open OpenRouter and sign in.",
-      "Add credits: OpenRouter charges for each request.",
-      "Create a key, paste it here, choose OpenRouter and press Save & test.",
+      "Abra o OpenRouter e entre na sua conta.",
+      "Adicione créditos: o OpenRouter cobra por pedido.",
+      "Crie uma chave, cole aqui, escolha OpenRouter e clique em Salvar e testar.",
     ]);
     const openRouterKeys = within(openRouter).getByRole("link", {
       name: "OpenRouter",
@@ -96,25 +101,21 @@ describe("/settings", () => {
       "https://openrouter.ai/settings/keys"
     );
     expect(openRouterKeys).toHaveAttribute("target", "_blank");
-    const openRouterPt = screen.getByRole("region", {
-      name: "Como pegar uma chave do OpenRouter",
-    });
-    expect(openRouterPt).toHaveAttribute("lang", "pt-BR");
-    expect(listItems(openRouterPt)).toStrictEqual([
-      "Abra o OpenRouter e entre na sua conta.",
-      "Adicione créditos: o OpenRouter cobra por pedido.",
-      "Crie uma chave, cole aqui, escolha OpenRouter e clique em Save & test.",
-    ]);
+    expect(openRouterKeys).toHaveAttribute("rel", "noreferrer");
 
-    const guide = screen.getByRole("region", {
-      name: "Get a free Gemini key",
+    const gemini = screen.getByRole("region", {
+      name: "Como pegar uma chave grátis do Gemini",
     });
-    expect(listItems(guide)).toStrictEqual([
-      "Open Google AI Studio and sign in with your Google account.",
-      "Click “Create API key”.",
-      "Copy the key, paste it here, choose Gemini and press Save & test.",
+    expect(listItems(gemini)).toStrictEqual([
+      "Abra o Google AI Studio e entre com sua conta Google.",
+      "Clique em “Create API key”.",
+      "Copie a chave, cole aqui, escolha Gemini e clique em Salvar e testar.",
     ]);
-    const studio = within(guide).getByRole("link", {
+    expect(within(gemini).getByText("Create API key")).toHaveAttribute(
+      "lang",
+      "en"
+    );
+    const studio = within(gemini).getByRole("link", {
       name: "Google AI Studio",
     });
     expect(studio).toHaveAttribute(
@@ -124,64 +125,57 @@ describe("/settings", () => {
     expect(studio).toHaveAttribute("target", "_blank");
     expect(studio).toHaveAttribute("rel", "noreferrer");
 
-    const guidePt = screen.getByRole("region", {
-      name: "Como pegar uma chave grátis do Gemini",
-    });
-    expect(guidePt).toHaveAttribute("lang", "pt-BR");
-    expect(listItems(guidePt)).toStrictEqual([
-      "Abra o Google AI Studio e entre com sua conta Google.",
-      "Clique em “Create API key”.",
-      "Copie a chave, cole aqui, escolha Gemini e clique em Save & test.",
-    ]);
-    expect(
-      within(guidePt).getByRole("link", { name: "Google AI Studio" })
-    ).toHaveAttribute("href", "https://aistudio.google.com/apikey");
-
     const anthropic = screen.getByRole("link", { name: "Anthropic Console" });
     expect(anthropic).toHaveAttribute(
       "href",
       "https://console.anthropic.com/settings/keys"
     );
     expect(anthropic.parentElement).toHaveTextContent(
-      "Using Anthropic? Create a key in the Anthropic Console."
+      "Usa a Anthropic? Crie uma chave no Anthropic Console."
     );
   });
 
-  it("saves a key for the chosen provider, then tests it", async () => {
+  // One language, with no switcher (docs/adr/0048): the old page's English guides are gone.
+  it("writes no English guide", async () => {
+    renderSettings();
+    await screen.findByRole("region", { name: "Sua chave de IA" });
+
+    expect(
+      screen.queryByRole("heading", { name: "Get an OpenRouter key" })
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", { name: "Your AI key" })
+    ).not.toBeInTheDocument();
+  });
+
+  it("saves a key for the provider circled, then tests it", async () => {
     const client = renderSettings(
       createInMemoryAcademyClient({ keyTests: ["works"] })
     );
-    const save = await screen.findByRole("button", { name: "Save & test" });
+    const save = await screen.findByRole("button", { name: "Salvar e testar" });
     expect(save).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Remove" })).toBeDisabled();
-    expect(screen.getAllByRole("radio")).toHaveLength(3);
+    expect(screen.getByRole("button", { name: "Remover" })).toBeDisabled();
+    const providers = screen.getByRole("group", { name: "Provedor" });
     expect(
-      screen
+      within(providers)
         .getAllByRole("radio")
-        .map((radio) => radio.getAttribute("aria-checked"))
-    ).toStrictEqual(["true", "false", "false"]);
+        .map((radio) => radio.getAttribute("value"))
+    ).toStrictEqual(["openrouter", "gemini", "anthropic"]);
+    expect(screen.getByRole("radio", { name: "OpenRouter" })).toBeChecked();
     expect(
-      screen.getByRole("radio", {
-        name: "OpenRouter — recommended, runs everything",
-      })
-    ).toBeChecked();
-    expect(
-      screen.getByRole("radio", { name: "Gemini — free key, Academy only" })
-    ).not.toBeChecked();
-    const key = screen.getByLabelText("API key");
+      screen.getByText("Recomendada: roda a avaliação e o Treino.")
+    ).toBeVisible();
+    const key = screen.getByLabelText("Chave de IA");
     expect(key).toHaveAttribute("type", "password");
     expect(key).toHaveAttribute("maxlength", "256");
-    expect(key).toHaveAttribute("placeholder", "Paste your key here");
+    expect(key).toHaveAttribute("placeholder", NEW_KEY);
 
-    await userEvent.click(
-      screen.getByRole("radio", { name: "Anthropic — Academy only" })
-    );
+    await userEvent.click(screen.getByRole("radio", { name: "Anthropic" }));
+    expect(screen.getByText("Roda só o Treino.")).toBeVisible();
     await userEvent.type(key, "  sk-ant-test  ");
     await userEvent.click(save);
 
-    expect(
-      await screen.findByText("Your key works. You’re all set.")
-    ).toBeVisible();
+    expect(await screen.findByText(WORKS)).toBeVisible();
     expect(client.keyTestRequests).toStrictEqual([
       { apiKey: "sk-ant-test", provider: "anthropic" },
     ]);
@@ -190,39 +184,44 @@ describe("/settings", () => {
       provider: "anthropic",
     });
     expect(key).toHaveValue("");
-    expect(key).toHaveAttribute(
-      "placeholder",
-      "Paste a new key to replace the saved one"
-    );
+    expect(key).toHaveAttribute("placeholder", REPLACING_KEY);
     expect(
-      screen.getByText("An Anthropic key is saved in this browser.")
+      screen.getByText("Uma chave da Anthropic está salva neste navegador.")
     ).toBeVisible();
-    expect(screen.getByRole("button", { name: "Remove" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Remover" })).toBeEnabled();
+  });
+
+  it("names the free Gemini key when Gemini is circled", async () => {
+    renderSettings();
+    await userEvent.click(await screen.findByRole("radio", { name: "Gemini" }));
+
+    expect(screen.getByText("Chave grátis: roda só o Treino.")).toBeVisible();
+    expect(
+      screen.queryByText("Recomendada: roda a avaliação e o Treino.")
+    ).not.toBeInTheDocument();
   });
 
   it("tests a saved key again without a new one", async () => {
-    saveAIKey({ apiKey: "sk-ant-saved", provider: "anthropic" });
+    saveAIKey({ apiKey: "AIza-saved", provider: "gemini" });
     const client = renderSettings(
       createInMemoryAcademyClient({ keyTests: ["works"] })
     );
 
     expect(
-      await screen.findByText("An Anthropic key is saved in this browser.")
+      await screen.findByText("Uma chave do Gemini está salva neste navegador.")
     ).toBeVisible();
-    expect(
-      screen.getByRole("radio", { name: "Anthropic — Academy only" })
-    ).toBeChecked();
-    expect(screen.getByLabelText("API key")).toHaveAttribute(
+    expect(screen.getByRole("radio", { name: "Gemini" })).toBeChecked();
+    expect(screen.getByLabelText("Chave de IA")).toHaveAttribute(
       "placeholder",
-      "Paste a new key to replace the saved one"
+      REPLACING_KEY
     );
-    await userEvent.click(screen.getByRole("button", { name: "Save & test" }));
+    await userEvent.click(
+      screen.getByRole("button", { name: "Salvar e testar" })
+    );
 
-    expect(
-      await screen.findByText("Your key works. You’re all set.")
-    ).toBeVisible();
+    expect(await screen.findByText(WORKS)).toBeVisible();
     expect(client.keyTestRequests).toStrictEqual([
-      { apiKey: "sk-ant-saved", provider: "anthropic" },
+      { apiKey: "AIza-saved", provider: "gemini" },
     ]);
   });
 
@@ -231,42 +230,48 @@ describe("/settings", () => {
       createInMemoryAcademyClient({ keyTests: ["works"] })
     );
     await userEvent.type(
-      await screen.findByLabelText("API key"),
+      await screen.findByLabelText("Chave de IA"),
       "sk-or-v1-test"
     );
-    await userEvent.click(screen.getByRole("button", { name: "Save & test" }));
+    await userEvent.click(
+      screen.getByRole("button", { name: "Salvar e testar" })
+    );
 
-    expect(
-      await screen.findByText("Your key works. You’re all set.")
-    ).toBeVisible();
+    expect(await screen.findByText(WORKS)).toBeVisible();
     expect(client.keyTestRequests).toStrictEqual([
       { apiKey: "sk-or-v1-test", provider: "openrouter" },
     ]);
     expect(
-      screen.getByText("An OpenRouter key is saved in this browser.")
+      screen.getByText("Uma chave do OpenRouter está salva neste navegador.")
     ).toBeVisible();
   });
 
   it("holds the form while the key is tested", async () => {
     const { promise, resolve } = Promise.withResolvers<KeyTestStatus>();
     renderSettings(createInMemoryAcademyClient({ keyTests: [promise] }));
-    await userEvent.type(await screen.findByLabelText("API key"), "AIza-test");
-    await userEvent.click(screen.getByRole("button", { name: "Save & test" }));
+    await userEvent.type(
+      await screen.findByLabelText("Chave de IA"),
+      "AIza-test"
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: "Salvar e testar" })
+    );
 
-    expect(await screen.findByText("Checking your key...")).toBeVisible();
-    expect(screen.getByRole("button", { name: "Testing..." })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Remove" })).toBeDisabled();
-    expect(screen.getByLabelText("API key")).toBeDisabled();
+    expect(await screen.findByText("Testando sua chave…")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Testando…" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Remover" })).toBeDisabled();
+    expect(screen.getByLabelText("Chave de IA")).toBeDisabled();
+    expect(screen.getByRole("radio", { name: "Gemini" })).toBeDisabled();
 
     resolve("works");
 
+    expect(await screen.findByText(WORKS)).toBeVisible();
     expect(
-      await screen.findByText("Your key works. You’re all set.")
-    ).toBeVisible();
-    expect(screen.getByRole("button", { name: "Save & test" })).toBeEnabled();
+      screen.getByRole("button", { name: "Salvar e testar" })
+    ).toBeEnabled();
   });
 
-  it("says why each key test failed", async () => {
+  it("says in Portuguese why each key test failed", async () => {
     saveAIKey({ apiKey: "AIza-saved", provider: "gemini" });
     renderSettings(
       createInMemoryAcademyClient({
@@ -276,6 +281,10 @@ describe("/settings", () => {
           new AcademyRequestError(429, {
             error: "You're going a bit fast. Wait a moment and try again.",
           }),
+          new AcademyRequestError(401, {
+            code: "SESSION_REQUIRED",
+            error: "Session required",
+          }),
           new AcademyRequestError(500, {
             code: "INTERNAL_ERROR",
             error: "Something went wrong",
@@ -283,28 +292,32 @@ describe("/settings", () => {
         ],
       })
     );
-    const save = await screen.findByRole("button", { name: "Save & test" });
+    const save = await screen.findByRole("button", { name: "Salvar e testar" });
 
     await userEvent.click(save);
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "This key doesn't work. Check that you copied all of it and picked the right provider."
+      "Essa chave não funciona. Confira se copiou a chave inteira e escolheu o provedor certo."
     );
     await userEvent.click(save);
     expect(
       await screen.findByText(
-        "The provider is busy, so we couldn't check the key. It's saved — try again in a minute."
+        "O provedor está ocupado e não deu para testar a chave. Ela está salva: tente de novo em um minuto."
       )
     ).toHaveRole("alert");
     await userEvent.click(save);
     expect(
       await screen.findByText(
-        "You're going a bit fast. Wait a moment and try again."
+        "Muitos pedidos em pouco tempo. Espere um pouco e tente de novo."
       )
     ).toHaveRole("alert");
     await userEvent.click(save);
     expect(
+      await screen.findByText("Sua sessão expirou. Recarregue a página.")
+    ).toHaveRole("alert");
+    await userEvent.click(save);
+    expect(
       await screen.findByText(
-        "We couldn't check the key right now. It's saved — try again in a minute."
+        "Não deu para testar a chave agora. Ela está salva: tente de novo em um minuto."
       )
     ).toHaveRole("alert");
   });
@@ -319,12 +332,14 @@ describe("/settings", () => {
     const client = renderSettings(
       createInMemoryAcademyClient({ keyTests: ["works"] })
     );
-    const key = await screen.findByLabelText("API key");
+    const key = await screen.findByLabelText("Chave de IA");
     await userEvent.type(key, "AIza-test");
-    await userEvent.click(screen.getByRole("button", { name: "Save & test" }));
+    await userEvent.click(
+      screen.getByRole("button", { name: "Salvar e testar" })
+    );
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "This browser blocked saving the key (private mode or storage turned off). Allow site storage and try again."
+      "Este navegador bloqueou salvar a chave (modo privado ou armazenamento desligado). Permita o armazenamento do site e tente de novo."
     );
     expect(key).toHaveValue("AIza-test");
     expect(client.keyTestRequests).toStrictEqual([]);
@@ -335,32 +350,37 @@ describe("/settings", () => {
     saveAIKey({ apiKey: "AIza-saved", provider: "gemini" });
     renderSettings();
     await userEvent.click(
-      await screen.findByRole("button", { name: "Remove" })
+      await screen.findByRole("button", { name: "Remover" })
     );
 
     expect(
-      await screen.findByText("Key removed from this browser.")
+      await screen.findByText("Chave removida deste navegador.")
     ).toBeVisible();
     expect(getStoredAIKey()).toBeNull();
     expect(
-      screen.queryByText("A Gemini key is saved in this browser.")
+      screen.queryByText("Uma chave do Gemini está salva neste navegador.")
     ).not.toBeInTheDocument();
-    expect(screen.getByLabelText("API key")).toHaveAttribute(
+    expect(screen.getByLabelText("Chave de IA")).toHaveAttribute(
       "placeholder",
-      "Paste your key here"
+      NEW_KEY
     );
-    expect(screen.getByRole("button", { name: "Remove" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Save & test" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Remover" })).toBeDisabled();
+    expect(
+      screen.getByRole("button", { name: "Salvar e testar" })
+    ).toBeDisabled();
   });
 
-  it("sends the local profile to Setup & privacy, where the server's key is explained", async () => {
+  // The local profile's keys live in the server's configuration (docs/adr/0034): its
+  // Configurações shows the models instead, and keeps no key in the browser.
+  it("asks for no key in the local profile", async () => {
     renderSettings(createInMemoryAcademyClient(), "local");
 
     expect(
-      await screen.findByRole("heading", { level: 1, name: "Setup & privacy" })
+      await screen.findByRole("heading", { level: 1, name: "Modelos de IA" })
     ).toBeVisible();
+    expect(screen.queryByLabelText("Chave de IA")).not.toBeInTheDocument();
     expect(
-      screen.queryByRole("heading", { name: "Your AI key" })
+      screen.queryByRole("heading", { name: "Sua chave de IA" })
     ).not.toBeInTheDocument();
   });
 });

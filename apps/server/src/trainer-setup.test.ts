@@ -1,4 +1,4 @@
-// The local profile's Trainer as /setup shows it (FR-24, #273).
+// The local profile's Trainer as Configurações shows it (FR-24, #273, #407).
 import type { TrainerModels, TrainerProvider } from "@grifando/env";
 import { Option, Redacted } from "effect";
 import { describe, expect, it } from "vitest";

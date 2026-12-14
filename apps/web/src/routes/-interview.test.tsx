@@ -308,7 +308,7 @@ describe("/interview", () => {
     expect(client.endRequests).toEqual(["session-1"]);
   });
 
-  it("points to setup when the Trainer has no key", async () => {
+  it("points to Configurações when the Trainer has no key", async () => {
     const { page } = await renderInterview({
       started: new AcademyRequestError(401, {
         code: "AI_KEY_REQUIRED",
@@ -321,7 +321,7 @@ describe("/interview", () => {
 
     expect(
       await within(page).findByRole("link", { name: "Configurar uma chave" })
-    ).toHaveAttribute("href", "/setup");
+    ).toHaveAttribute("href", "/settings");
   });
 });
 

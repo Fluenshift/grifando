@@ -1,5 +1,5 @@
-// The local profile's Trainer as /setup shows it (FR-24, #273): the provider and model of the key
-// the server holds, or that it holds none.
+// The local profile's Trainer as Configurações shows it (FR-24, #273, #407): the provider and model
+// of the key the server holds, or that it holds none.
 import type { TrainerSetup } from "@grifando/contract";
 import type { TrainerKey, TrainerModels, TrainerProvider } from "@grifando/env";
 import { Option } from "effect";

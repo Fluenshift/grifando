@@ -131,10 +131,12 @@ The rate limits and the Content Security Policy are requirements HR-03 and HR-04
 
 ### Privacy page
 
-`/privacy` states this policy to visitors in English and Portuguese (HR-08): what is stored, the
-hashed IP included, which provider each key reaches, the idle cleanup, and a "Delete my data"
-button that calls `DELETE /api/me` and removes the key from the browser. The hosted profile
-redirects Setup & privacy, which states the local profile's facts, to it (ADR 0036).
+Configurações (`/settings`) states this policy to visitors on its privacy page, in Portuguese with
+its English version a click away (HR-08): what is stored, the hashed IP included, which provider
+each key reaches, the idle cleanup, and an "Apagar meus dados" button that calls `DELETE /api/me`
+and removes the key from the browser. In the local profile the same page states the local
+profile's facts instead (FR-24), and `/privacy` and `/setup` lead to Configurações in both
+profiles (ADR 0036, ADR 0046).
 
 ### Cutover from Grifando
 

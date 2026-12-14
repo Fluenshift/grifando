@@ -214,7 +214,7 @@ describe("/explain-code", () => {
     );
     expect(
       within(page).getByRole("link", { name: "Configurar uma chave" })
-    ).toHaveAttribute("href", "/setup");
+    ).toHaveAttribute("href", "/settings");
   });
 
   it("leaves the code sheet uncapped when the Deploy Profile caps no code", async () => {
