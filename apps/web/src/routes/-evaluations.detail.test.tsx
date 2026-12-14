@@ -1,7 +1,11 @@
+// The Evaluation page in Caderno grifado (docs/adr/0054, #414): the Writing Desk's notebook without
+// its strip, with the way back to History and Apagar above it and the nearby Evaluations under it.
+// The notebook's marks, notes, Copiar and counts are the Writing Desk's, covered in
+// -writing-desk.test.tsx; these screen tests assert what this page shows and its Portuguese copy
+// (docs/adr/0049).
 import type { Evaluation } from "@grifando/contract";
 import { RouterProvider, createMemoryHistory } from "@tanstack/react-router";
 import { render, screen, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { expect, test } from "vitest";
 
 import { createInMemoryEvaluationClient } from "../features/evaluations/in-memory-evaluation-client";
@@ -9,264 +13,127 @@ import { createAppRouter } from "../router";
 
 const evaluation = {
   band: "Natural",
-  correctedText: "This approach could work.",
+  correctedText: "I sent the report.",
   evaluatedAt: "2026-09-01T12:00:00.000Z",
   evaluatedEnglishWordCount: 4,
-  findings: [],
-  id: "evaluation-with-suggestion",
-  model: "openai/gpt-5.6-terra",
-  originalText: "This approach could work.",
-  provider: "OpenRouter",
-  rubricVersion: "1",
-  score: 100,
-  suggestions: [
+  findings: [
     {
-      alternative: "This approach might work.",
-      explanation:
-        "The best modal depends on how certain the Learner intends to sound.",
-      originalText: "This approach could work.",
+      category: "Spelling",
+      correction: "the",
+      explanation: "As letras estão trocadas.",
+      originalText: "teh",
+      severity: "Minor",
     },
   ],
-  summary: "No errors found.",
+  id: "evaluation-with-finding",
+  model: "openai/gpt-5.6-terra",
+  originalText: "I sent teh report.",
+  provider: "OpenRouter",
+  rubricVersion: "1",
+  score: 85,
+  suggestions: [
+    {
+      alternative: "I sent over the report.",
+      explanation: "Over marca a entrega.",
+      originalText: "I sent",
+    },
+  ],
+  summary: "Um erro de ortografia.",
   textKind: "other",
 } satisfies Evaluation;
 
-const renderEvaluationDetail = (
-  detail: Evaluation,
-  otherEvaluations: readonly Evaluation[] = []
-) => {
+// Opens the Evaluation page at the URL once its route has loaded, so a missing part fails at once.
+const renderAt = async (url: string, evaluations: readonly Evaluation[]) => {
   const router = createAppRouter({
     evaluationClient: createInMemoryEvaluationClient({
-      seededEvaluations: [...otherEvaluations, detail],
+      seededEvaluations: evaluations,
     }),
-    history: createMemoryHistory({
-      initialEntries: [`/evaluations/${detail.id}`],
-    }),
+    history: createMemoryHistory({ initialEntries: [url] }),
   });
-
+  await router.load();
   render(<RouterProvider router={router} />);
 };
 
-test("Evaluation Detail uses accessible work, evidence, and history regions", async () => {
-  const previousEvaluation = {
-    ...evaluation,
-    evaluatedAt: "2026-08-31T12:00:00.000Z",
-    id: "previous-evaluation",
-    summary: "Previous retained evidence",
-    suggestions: [],
-  } satisfies Evaluation;
+const renderEvaluationPage = (detail: Evaluation) =>
+  renderAt(`/evaluations/${detail.id}`, [detail]);
 
-  renderEvaluationDetail(evaluation, [previousEvaluation]);
+test("lays the Evaluation on the notebook: the text on the left page, the corrections on the right", async () => {
+  await renderEvaluationPage(evaluation);
 
-  const comparison = await screen.findByRole(
-    "region",
-    {
-      name: "Original and corrected text",
-    },
-    { timeout: 3000 }
-  );
-  const evidenceLens = screen.getByRole("complementary", {
-    name: "Feedback",
-  });
-  const historyRail = screen.getByRole("complementary", {
-    name: "Nearby evaluations",
-  });
+  expect(
+    screen.getByRole("heading", { level: 1, name: "Avaliação" })
+  ).toBeInTheDocument();
   expect(screen.getByRole("link", { name: "Histórico" })).toHaveAttribute(
     "aria-current",
     "page"
   );
+  const left = screen.getByRole("region", { name: "Seu texto" });
+  const right = screen.getByRole("region", { name: "Correções" });
+  expect(left.compareDocumentPosition(right)).toBe(
+    Node.DOCUMENT_POSITION_FOLLOWING
+  );
+  expect(within(left).getByTestId("marked-text")).toHaveTextContent(
+    "I sent teh report."
+  );
+  expect(within(right).getByText("1 erro · 1 sugestão")).toBeInTheDocument();
+  expect(
+    within(right).getByText("Nota 85 de 100, faixa Natural")
+  ).toBeInTheDocument();
+  expect(within(right).getByText("Um erro de ortografia.")).toBeInTheDocument();
+  expect(within(right).getByText("I sent the report.")).toHaveAttribute(
+    "lang",
+    "en"
+  );
+  expect(
+    within(right).queryByRole("link", { name: "Abrir avaliação" })
+  ).not.toBeInTheDocument();
+});
 
-  expect(comparison.compareDocumentPosition(evidenceLens)).toBe(
-    Node.DOCUMENT_POSITION_FOLLOWING
-  );
-  expect(evidenceLens.compareDocumentPosition(historyRail)).toBe(
-    Node.DOCUMENT_POSITION_FOLLOWING
-  );
-  expect(
-    within(comparison).getByRole("region", { name: "Original" })
-  ).toHaveTextContent(evaluation.originalText);
-  expect(
-    within(comparison).getByRole("region", { name: "Corrected" })
-  ).toHaveTextContent(evaluation.correctedText);
-  expect(
-    within(evidenceLens).getByRole("region", { name: "Findings" })
-  ).toHaveTextContent("No errors found.");
-  expect(evidenceLens).toHaveTextContent("100");
-  expect(evidenceLens).toHaveTextContent("Natural");
-  expect(
-    within(historyRail).getByRole("link", {
-      name: /Previous retained evidence/u,
-    })
-  ).toHaveAttribute("href", "/evaluations/previous-evaluation");
+test("writes one note per Error and per Suggestion", async () => {
+  await renderEvaluationPage(evaluation);
+
+  const [finding, suggestion] = within(
+    screen.getByRole("list", { name: "Erros e sugestões" })
+  ).getAllByRole("listitem");
+  expect(finding).toHaveTextContent("Erro 1");
+  expect(finding).toHaveTextContent("As letras estão trocadas.");
+  expect(suggestion).toHaveTextContent("Over marca a entrega.");
+  expect(suggestion).toHaveTextContent("Sugestão, não é erro");
 });
 
 test.each([
-  { label: "Pull request description", textKind: "pull-request" as const },
+  { kind: "pull-request" as const, word: "Pull request" },
   // The server reads an Evaluation stored before Text Kinds as other (TK-04).
-  { label: "Other", textKind: "other" as const },
+  { kind: "other" as const, word: "Outro" },
 ])(
-  "Evaluation Detail names the Text Kind $textKind as $label (TK-06)",
-  async ({ label, textKind }) => {
-    renderEvaluationDetail({ ...evaluation, textKind });
+  "names the Text Kind $kind as $word on the left page (TK-06)",
+  async ({ kind, word }) => {
+    await renderEvaluationPage({ ...evaluation, textKind: kind });
 
-    const details = await screen.findByRole("region", { name: "Details" });
-    const terms = Object.fromEntries(
-      within(details)
-        .getAllByRole("term")
-        .map((term) => [term.textContent, term.nextElementSibling?.textContent])
-    );
-
-    expect(terms).toMatchObject({ "Text Kind": label });
+    expect(
+      within(screen.getByRole("region", { name: "Seu texto" })).getByText(word)
+    ).toBeInTheDocument();
   }
 );
 
-test("learner can inspect a non-error Suggestion", async () => {
-  renderEvaluationDetail(evaluation);
-
-  const suggestions = await screen.findByRole("region", {
-    name: "Suggestions",
-  });
+test("leads back to History", async () => {
+  await renderEvaluationPage(evaluation);
 
   expect(
-    within(suggestions).getByText("This approach could work.")
-  ).toBeInTheDocument();
-  expect(
-    within(suggestions).getByText("This approach might work.")
-  ).toBeInTheDocument();
-  expect(
-    within(suggestions).getByText(
-      "The best modal depends on how certain the Learner intends to sound."
-    )
-  ).toBeInTheDocument();
+    screen.getByRole("link", { name: "Voltar ao histórico" })
+  ).toHaveAttribute("href", "/evaluations");
 });
 
-test("finding exposes its original text and Correction as labeled definitions", async () => {
-  const detail = {
-    ...evaluation,
-    correctedText: "I sent the report.",
-    findings: [
-      {
-        category: "Spelling",
-        correction: "the",
-        explanation: "The letters are reversed.",
-        originalText: "teh",
-        severity: "Minor",
-      },
-    ],
-    id: "evaluation-with-finding",
-    originalText: "I sent teh report.",
-    score: 85,
-    suggestions: [],
-    summary: "One local spelling error.",
-  } satisfies Evaluation;
-
-  renderEvaluationDetail(detail);
-
-  const finding = await screen.findByRole("article", {
-    name: "Spelling · Minor",
-  });
+test("says so when the Evaluation does not exist", async () => {
+  await renderAt("/evaluations/missing", [evaluation]);
 
   expect(
-    within(finding)
-      .getAllByRole("term")
-      .map((term) => term.textContent)
-  ).toEqual(["Original", "Correction"]);
+    screen.getByRole("heading", {
+      level: 1,
+      name: "Avaliação não encontrada",
+    })
+  ).toBeInTheDocument();
   expect(
-    within(finding)
-      .getAllByRole("definition")
-      .map((definition) => definition.textContent)
-  ).toEqual(["teh", "the"]);
-});
-
-test("Evidence Lens shows every Finding, Correction, and Suggestion", async () => {
-  const detail = {
-    ...evaluation,
-    correctedText: "The service depends on the configuration.",
-    findings: [
-      {
-        category: "Article",
-        correction: "The service",
-        explanation: "The specific service needs an article.",
-        originalText: "Service",
-        severity: "Moderate",
-      },
-      {
-        category: "Preposition",
-        correction: "depends on",
-        explanation: "This verb takes the preposition on.",
-        originalText: "depends of",
-        severity: "Moderate",
-      },
-    ],
-    id: "evaluation-with-complete-evidence",
-    originalText: "Service depends of the configuration.",
-    score: 70,
-    suggestions: [
-      ...evaluation.suggestions,
-      {
-        explanation:
-          "A shorter noun depends on whether the component is already known.",
-        originalText: "The service",
-      },
-    ],
-    summary: "Two demonstrable errors.",
-  } satisfies Evaluation;
-
-  renderEvaluationDetail(detail);
-
-  const evidenceLens = await screen.findByRole("complementary", {
-    name: "Feedback",
-  });
-
-  expect(
-    within(evidenceLens)
-      .getAllByRole("article")
-      .map((article) => article.getAttribute("aria-labelledby"))
-  ).toHaveLength(2);
-  expect(evidenceLens).toHaveTextContent("Service");
-  expect(evidenceLens).toHaveTextContent("The service");
-  expect(evidenceLens).toHaveTextContent("depends of");
-  expect(evidenceLens).toHaveTextContent("depends on");
-  expect(evidenceLens).toHaveTextContent("This approach might work.");
-  expect(evidenceLens).toHaveTextContent(
-    "A shorter noun depends on whether the component is already known."
-  );
-});
-
-test("Original section displays interactive SpellChecker with findings on original text", async () => {
-  const detail = {
-    ...evaluation,
-    correctedText: "I sent the report.",
-    findings: [
-      {
-        category: "Spelling",
-        correction: "the",
-        explanation: "The letters are reversed.",
-        originalText: "teh",
-        severity: "Minor",
-      },
-    ],
-    id: "evaluation-with-spellcheck",
-    originalText: "I sent teh report.",
-    score: 85,
-    suggestions: [],
-    summary: "One local spelling error.",
-  } satisfies Evaluation;
-
-  renderEvaluationDetail(detail);
-
-  const findingTrigger = await screen.findByRole("button", {
-    name: "Finding: teh",
-  });
-  expect(findingTrigger).toBeInTheDocument();
-  expect(findingTrigger).toHaveClass("decoration-destructive");
-
-  const user = userEvent.setup();
-  await user.click(findingTrigger);
-
-  expect(await screen.findByText("Original:")).toBeInTheDocument();
-  expect(
-    screen.getAllByText("The letters are reversed.").length
-  ).toBeGreaterThanOrEqual(2);
-  expect(screen.getByRole("button", { name: "Close" })).toBeInTheDocument();
+    screen.getByRole("link", { name: "Voltar ao histórico" })
+  ).toHaveAttribute("href", "/evaluations");
 });

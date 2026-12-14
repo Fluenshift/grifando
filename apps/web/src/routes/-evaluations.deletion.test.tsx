@@ -54,21 +54,23 @@ describe("Evaluation deletion", () => {
 
     const deleteTrigger = await screen.findByRole(
       "button",
-      { name: "Delete evaluation" },
+      { name: "Apagar avaliação" },
       { timeout: 3000 }
     );
     await user.click(deleteTrigger);
 
     const confirmation = await screen.findByRole("dialog", {
-      name: "Delete evaluation?",
+      name: "Apagar esta avaliação?",
     });
-    expect(confirmation).toHaveTextContent("Sep 1, 2026");
+    expect(confirmation).toHaveTextContent("Avaliação de 1 de set. de 2026.");
     expect(confirmation).toHaveTextContent(
-      "This deletes the writing sample and its feedback from local storage."
+      "Apaga o texto e as correções dele, para sempre."
     );
-    expect(confirmation).toHaveTextContent("Progress will update");
+    expect(confirmation).toHaveTextContent("O Progresso se atualiza.");
 
-    const cancel = within(confirmation).getByRole("button", { name: "Cancel" });
+    const cancel = within(confirmation).getByRole("button", {
+      name: "Cancelar",
+    });
     expect(cancel).toHaveFocus();
     await user.click(cancel);
 
@@ -109,16 +111,16 @@ describe("Evaluation deletion", () => {
       })
     );
     await user.click(
-      await screen.findByRole("button", { name: "Delete evaluation" })
+      await screen.findByRole("button", { name: "Apagar avaliação" })
     );
     await user.click(
-      await screen.findByRole("button", { name: "Delete permanently" })
+      await screen.findByRole("button", { name: "Apagar para sempre" })
     );
 
     expect(
       await screen.findByRole("heading", { level: 1, name: "Histórico" })
     ).toBeInTheDocument();
-    expect(await screen.findByText("Evaluation deleted.")).toBeInTheDocument();
+    expect(await screen.findByText("Avaliação apagada.")).toBeInTheDocument();
     expect(
       screen.queryByRole("heading", {
         level: 3,
@@ -139,7 +141,7 @@ describe("Evaluation deletion", () => {
     expect(
       await screen.findByRole("heading", {
         level: 1,
-        name: "Evaluation not found",
+        name: "Avaliação não encontrada",
       })
     ).toBeInTheDocument();
   });
@@ -162,27 +164,27 @@ describe("Evaluation deletion", () => {
     render(<RouterProvider router={router} />);
 
     await user.click(
-      await screen.findByRole("button", { name: "Delete evaluation" })
+      await screen.findByRole("button", { name: "Apagar avaliação" })
     );
     await user.click(
-      await screen.findByRole("button", { name: "Delete permanently" })
+      await screen.findByRole("button", { name: "Apagar para sempre" })
     );
 
     const confirmation = await screen.findByRole("dialog", {
-      name: "Delete evaluation?",
+      name: "Apagar esta avaliação?",
     });
     expect(await within(confirmation).findByRole("alert")).toHaveTextContent(
-      "Could not delete evaluation. The record was kept."
+      "Não foi possível apagar a avaliação. Ela continua guardada."
     );
     expect(
-      within(confirmation).getByRole("button", { name: "Retry deletion" })
+      within(confirmation).getByRole("button", { name: "Tentar de novo" })
     ).toBeEnabled();
     expect(
-      within(confirmation).getByRole("button", { name: "Cancel" })
+      within(confirmation).getByRole("button", { name: "Cancelar" })
     ).toBeEnabled();
 
     await user.click(
-      within(confirmation).getByRole("button", { name: "Retry deletion" })
+      within(confirmation).getByRole("button", { name: "Tentar de novo" })
     );
     expect(
       await screen.findByRole("heading", { level: 1, name: "Histórico" })
