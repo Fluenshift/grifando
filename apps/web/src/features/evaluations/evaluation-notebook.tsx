@@ -4,9 +4,9 @@
 // page in reading order (the counts, the bands and the Score, the Judge's summary, one note per
 // Finding and Suggestion, then the corrected version), so a phone stacks the Errors before the
 // corrected version. Hovering or focusing a mark lights its note, and the other way round. Before
-// the first Evaluation each page says what it will hold. The Writing Desk shows it under its strip.
+// the first Evaluation each page says what it will hold. The Writing Desk shows it under its strip,
+// and the Evaluation page on its own (#414).
 import type { Evaluation, TextKind } from "@grifando/contract";
-import { Link } from "@tanstack/react-router";
 import type { ReactNode, Ref } from "react";
 import { useId, useState } from "react";
 
@@ -103,6 +103,8 @@ interface EvaluationNotebookProps {
   readonly leftPageAction?: ReactNode;
   /** The left page, which a screen focuses when a new Evaluation arrives. */
   readonly leftPageRef?: Ref<HTMLElement>;
+  /** What the right page offers last, such as the Writing Desk's "Abrir avaliação". */
+  readonly rightPageAction?: ReactNode;
   /** A practice text, whose dateline says Treino: its Text Kind is always other (TK-09). */
   readonly practice?: boolean;
 }
@@ -114,6 +116,7 @@ const EvaluatedSpread = ({
   leftPageAction,
   leftPageRef,
   practice = false,
+  rightPageAction,
 }: EvaluationNotebookProps & { readonly evaluation: Evaluation }) => {
   const [activeMarkId, setActiveMarkId] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
@@ -254,13 +257,7 @@ const EvaluatedSpread = ({
               {evaluation.correctedText}
             </p>
           </section>
-          <Link
-            className="text-ink-2 hover:text-ink focus-visible:outline-pen-blue mt-5 inline-flex text-[13px] font-medium underline underline-offset-4 focus-visible:outline-2"
-            params={{ evaluationId: evaluation.id }}
-            to="/evaluations/$evaluationId"
-          >
-            Abrir avaliação
-          </Link>
+          {rightPageAction}
         </Page>
       }
     />

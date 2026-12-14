@@ -72,8 +72,9 @@ test("lays the Evaluation on the notebook: the text on the left page, the correc
   expect(left.compareDocumentPosition(right)).toBe(
     Node.DOCUMENT_POSITION_FOLLOWING
   );
+  // The marks add each Correction and each note's number to the text.
   expect(within(left).getByTestId("marked-text")).toHaveTextContent(
-    "I sent teh report."
+    /^I sent.*teh.*report\.$/u
   );
   expect(within(right).getByText("1 erro · 1 sugestão")).toBeInTheDocument();
   expect(
