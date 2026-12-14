@@ -156,7 +156,7 @@ export const AIKeyForm = () => {
           Provedor
         </p>
         <PenChoice
-          className="mt-1 -ml-3 disabled:opacity-55"
+          className="mt-1 -ml-2 disabled:opacity-55"
           disabled={testing}
           label="Provedor"
           name="ai-provider"
@@ -175,7 +175,7 @@ export const AIKeyForm = () => {
         </label>
         <input
           autoComplete="off"
-          className="border-rule bg-paper text-ink placeholder:text-ink-3 focus-visible:outline-pen-blue mt-2 w-full max-w-[34rem] rounded-md border px-3 py-2 font-mono text-sm focus-visible:outline-2 disabled:opacity-55"
+          className="border-rule bg-paper text-ink placeholder:text-ink-3 focus-visible:outline-pen-blue mt-2 w-full max-w-[34rem] rounded-md border px-3 py-2 text-sm focus-visible:outline-2 disabled:opacity-55"
           disabled={testing}
           id="ai-key"
           maxLength={256}
