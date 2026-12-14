@@ -14,11 +14,13 @@ describe("promptLanguage", () => {
     expect(promptLanguage(text)).toBe(language);
   });
 
-  // Four English words to one Portuguese is English, one to four is Portuguese, and two
-  // function words are the least that tells a language.
+  // Four English words to one Portuguese is English, one to four is Portuguese, three to one
+  // either way is still mixed, and two function words are the least that tells a language.
   it.each([
     ["the and to of que", "en"],
     ["the que para com uma", "pt"],
+    ["the and to que", "mixed"],
+    ["the que para com", "mixed"],
     ["the que", "mixed"],
     ["the", "unknown"],
   ])("draws its lines at %j: %s", (text, language) => {
