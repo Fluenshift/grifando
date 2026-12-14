@@ -268,7 +268,7 @@ describe("Captured Prompts", () => {
           captureCapturedPrompt(
             typed(
               `Corrige o teste número ${index} que está falhando.`,
-              at(200 + index)
+              secondsAfterT1(200 + index)
             )
           )
         ),

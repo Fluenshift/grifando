@@ -2,6 +2,8 @@
 // prompt as the Learner types it; the prompt waits until the Learner evaluates it or sets it
 // aside, and no model reads it before. A prompt taken off the list keeps its hash, so the same
 // text does not come back. Prompt text is never logged.
+import { createHash, randomUUID } from "node:crypto";
+
 import { CaptureAgent } from "@grifando/contract";
 import type {
   CapturedPrompt,
@@ -10,7 +12,9 @@ import type {
   CapturedPromptSubmission,
 } from "@grifando/contract";
 import { promptLanguage } from "@grifando/core/prompt-language";
-import { capturedPrompts, Database } from "@grifando/db";
+import { typedPromptText } from "@grifando/core/typed-prompt";
+import { capturedPrompts, Database, learners } from "@grifando/db";
+import { ServerConfig } from "@grifando/env";
 import { and, desc, eq, isNull } from "drizzle-orm";
 import { Effect, Schema } from "effect";
 
@@ -24,13 +28,55 @@ const LISTED_OTHERS = 50;
 
 const isCaptureAgent = Schema.is(CaptureAgent);
 
-/** Keeps a prompt an agent's hook sent, when it is one and not yet held. */
+const hashOf = (text: string) =>
+  createHash("sha256").update(text, "utf-8").digest("hex");
+
+// When the hook says the prompt was typed: its time when it reads as an instant no later than
+// now, which a prompt held while Grifando was not running carries; the arrival otherwise.
+const writtenAtOf = (writtenAt: string | undefined, arrival: Date): Date => {
+  const typed = writtenAt === undefined ? Number.NaN : Date.parse(writtenAt);
+  return Number.isNaN(typed) || typed > arrival.getTime()
+    ? arrival
+    : new Date(typed);
+};
+
+/**
+ * Keeps a prompt an agent's hook sent, when it is a typed prompt within a Writing Sample's cap
+ * and not yet held, nor set aside before.
+ */
 export const captureCapturedPrompt = Effect.fn("CapturedPrompts.capture")(
-  function* (_submission: CapturedPromptSubmission) {
-    yield* Database;
-    yield* CurrentLearner;
-    const receipt: CapturedPromptReceipt = { captured: false };
-    return receipt;
+  function* (submission: CapturedPromptSubmission) {
+    const text = typedPromptText(submission.text);
+    const { limits } = yield* ServerConfig;
+    if (
+      text === undefined ||
+      new TextEncoder().encode(text).byteLength > limits.sampleMaxBytes
+    ) {
+      return { captured: false } satisfies CapturedPromptReceipt;
+    }
+    const database = yield* Database;
+    const learner = yield* CurrentLearner;
+    const kept = yield* database.run((client) =>
+      client
+        .insert(learners)
+        .values({ id: learner.id })
+        .onConflictDoNothing()
+        .then(() =>
+          client
+            .insert(capturedPrompts)
+            .values({
+              agent: submission.agent,
+              id: randomUUID(),
+              learnerId: learner.id,
+              text,
+              textHash: hashOf(text),
+              writtenAt: writtenAtOf(submission.writtenAt, new Date()),
+            })
+            .onConflictDoNothing()
+            .returning({ id: capturedPrompts.id })
+        )
+    );
+    return { captured: kept.length > 0 } satisfies CapturedPromptReceipt;
   }
 );
 

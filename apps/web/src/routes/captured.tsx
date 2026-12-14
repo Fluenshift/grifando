@@ -1,6 +1,6 @@
-// Coletados, the local profile's Captured Prompts (docs/adr/0056, #450): the prompts the Learner
-// typed into a coding agent, which the server takes from each agent's history whenever this
-// page loads. A page of the notebook in Caderno grifado (docs/adr/0054, decision 2.3), in
+// Coletados, the local profile's Captured Prompts (docs/adr/0056, docs/adr/0057, #450): the
+// prompts the Learner types into a coding agent, which the agent's hook sends as they are
+// typed. A page of the notebook in Caderno grifado (docs/adr/0054, decision 2.3), in
 // Portuguese (docs/adr/0048). No model reads a prompt until the Learner presses Avaliar, which
 // submits it through the Writing Desk's endpoint as a work Writing Sample of Text Kind prompt,
 // takes it off the list and opens its Evaluation. The hosted profile captures nothing, so this
@@ -145,31 +145,22 @@ const PromptList = ({
   </ol>
 );
 
-const CaptureOff = () => {
+// Before the first prompt arrives: how to hand the agents' prompts to Grifando (#459).
+const NothingCaptured = () => {
   const headingId = useId();
 
   return (
     <section aria-labelledby={headingId} className="mt-6 max-w-[62ch]">
       <h2 className="text-heading-sm text-ink m-0" id={headingId}>
-        A coleta está desligada
+        Nenhum prompt coletado ainda
       </h2>
       <p className="text-ink-2 mt-2 text-sm">
-        Para ligar, diga ao servidor onde fica o histórico de cada agente e
-        reinicie:
+        Instale o hook nos seus agentes. Na pasta do Grifando, depois de{" "}
+        <code>pnpm build</code>:
       </p>
-      <ul className="text-ink-2 mt-2 list-none space-y-1 p-0 text-sm">
-        <li>
-          <code>CLAUDE_CODE_HISTORY=~/.claude/history.jsonl</code>
-        </li>
-        <li>
-          <code>CODEX_HISTORY=~/.codex/history.jsonl</code>
-        </li>
-        <li>
-          <code>
-            ANTIGRAVITY_HISTORY=~/.gemini/antigravity-cli/history.jsonl
-          </code>
-        </li>
-      </ul>
+      <p className="text-ink-2 mt-2 text-sm">
+        <code>node apps/server/dist/grifando-hook.mjs install claude-code</code>
+      </p>
     </section>
   );
 };
@@ -250,7 +241,7 @@ const CapturedPage = () => {
   const others = captured.prompts.filter((prompt) => !isEnglishLike(prompt));
   const englishCount = captured.counts.en + captured.counts.mixed;
   const othersCount = captured.counts.pt + captured.counts.unknown;
-  const captureOff = false;
+  const nothingCaptured = englishCount + othersCount === 0;
 
   return (
     <main className="mx-auto w-full max-w-[1760px] px-4 py-6 min-[1100px]:px-8">
@@ -258,9 +249,10 @@ const CapturedPage = () => {
         <p className="eyebrow">Coleta automática</p>
         <h1 className="text-heading text-ink mt-1">Coletados</h1>
         <p className="text-ink-3 mt-1 max-w-[70ch] text-sm">
-          Os prompts que você digitou nos seus agentes de código, tirados do
-          histórico de cada um. Nenhum vai para um modelo até você pedir:
-          Avaliar envia o prompt como um texto do tipo Prompt.
+          Os prompts que você digita nos seus agentes de código chegam aqui pelo
+          hook do Grifando, na hora em que você os envia. Nenhum vai para um
+          modelo até você pedir: Avaliar envia o prompt como um texto do tipo
+          Prompt.
         </p>
         {judgeConfigured ? null : (
           <div
@@ -276,8 +268,9 @@ const CapturedPage = () => {
             </Link>
           </div>
         )}
-        {captureOff ? <CaptureOff /> : null}
-        {captureOff && englishCount + othersCount === 0 ? null : (
+        {nothingCaptured ? (
+          <NothingCaptured />
+        ) : (
           <section aria-labelledby={englishId} className="mt-6">
             <h2 className="eyebrow m-0" id={englishId}>
               Em inglês

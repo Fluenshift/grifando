@@ -1,6 +1,24 @@
 // What a coding agent's hook sends as a Captured Prompt (docs/adr/0056, docs/adr/0057): the text
 // the Learner typed, without the slash commands, shell and memory lines no Learner writes as
-// English prose, and long enough to read as a sentence. Isomorphic.
+// English prose, without the placeholders an agent may leave where text or an image was pasted,
+// and long enough to read as a sentence. Isomorphic.
+
+// A pasted text or image and the spaces around it, as Claude Code writes them.
+const PLACEHOLDER =
+  /[ \t]*\[(?:Pasted text #\d+(?: \+\d+ lines)?|Image #\d+)\][ \t]*/gu;
+const WORD = /[A-Za-zÀ-ÿ']+/gu;
+// A slash command, a shell line or a memory line.
+const COMMAND_STARTS: ReadonlySet<string> = new Set(["/", "!", "#"]);
+const LEAST_WORDS = 3;
+// Postgres refuses this character in text, so a prompt never carries it.
+const NUL = String.fromCodePoint(0);
 
 /** The prompt's text as it joins the list, or nothing when it is not one. */
-export const typedPromptText = (_text: string): string | undefined => undefined;
+export const typedPromptText = (text: string): string | undefined => {
+  const typed = text.trim();
+  if (typed === "" || COMMAND_STARTS.has(typed.charAt(0))) {
+    return undefined;
+  }
+  const kept = typed.replaceAll(PLACEHOLDER, " ").replaceAll(NUL, "").trim();
+  return [...kept.matchAll(WORD)].length < LEAST_WORDS ? undefined : kept;
+};
