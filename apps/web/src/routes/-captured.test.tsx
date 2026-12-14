@@ -116,7 +116,7 @@ describe("Coletados", () => {
     ).toBeVisible();
     expect(
       screen.getByText(
-        "Os prompts que você digitou no Claude Code e no Codex, tirados do histórico de cada agente. Nenhum vai para um modelo até você pedir: Avaliar envia o prompt como um texto do tipo Prompt."
+        "Os prompts que você digitou nos seus agentes de código, tirados do histórico de cada um. Nenhum vai para um modelo até você pedir: Avaliar envia o prompt como um texto do tipo Prompt."
       )
     ).toBeVisible();
     const items = await englishItems();
@@ -171,6 +171,7 @@ describe("Coletados", () => {
         agents: [
           { agent: "claude-code", state: "unreadable" },
           { agent: "codex", state: "ready" },
+          { agent: "antigravity", state: "ready" },
         ],
       },
     });
@@ -183,6 +184,7 @@ describe("Coletados", () => {
     ).toStrictEqual([
       "Claude Code: não deu para ler o histórico",
       "Codex: lendo o histórico",
+      "Antigravity: lendo o histórico",
     ]);
   });
 
@@ -330,6 +332,11 @@ describe("Coletados", () => {
     ).toBe("CODE");
     expect(
       within(off).getByText("CODEX_HISTORY=~/.codex/history.jsonl").tagName
+    ).toBe("CODE");
+    expect(
+      within(off).getByText(
+        "ANTIGRAVITY_HISTORY=~/.gemini/antigravity-cli/history.jsonl"
+      ).tagName
     ).toBe("CODE");
   });
 

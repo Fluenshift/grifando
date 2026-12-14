@@ -47,7 +47,7 @@ _Not: type, category, origin._
 
 **Captured Prompt**: a prompt the Learner typed into a coding agent, such as Claude Code or Codex,
 that the `local` profile took from the agent's own history and keeps until the Learner evaluates
-it or sets it aside. Only the typed text counts: pasted text and images stay out. No model reads
+it or sets it aside. Pasted text and images stay out where the history marks them. No model reads
 it before the Learner evaluates it, which makes it a work Writing Sample of Text Kind prompt
 (ADR 0056).
 _Not: capture, draft, inbox item; nor a Writing Sample before it is evaluated._

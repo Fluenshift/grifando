@@ -11,16 +11,24 @@ export class CaptureConfig extends Context.Service<
     readonly claudeCodeHistory: Option.Option<string>;
     /** Codex's `history.jsonl`, from `CODEX_HISTORY`. */
     readonly codexHistory: Option.Option<string>;
+    /** Antigravity CLI's `history.jsonl`, from `ANTIGRAVITY_HISTORY`. */
+    readonly antigravityHistory: Option.Option<string>;
   }
 >()("@grifando/env/CaptureConfig") {
   static readonly layer = Layer.effect(
     CaptureConfig,
     Effect.gen(function* () {
-      const [claudeCodeHistory, codexHistory] = yield* Config.all([
-        Config.option(Config.NonEmptyString("CLAUDE_CODE_HISTORY")),
-        Config.option(Config.NonEmptyString("CODEX_HISTORY")),
-      ]);
-      return CaptureConfig.of({ claudeCodeHistory, codexHistory });
+      const [antigravityHistory, claudeCodeHistory, codexHistory] =
+        yield* Config.all([
+          Config.option(Config.NonEmptyString("ANTIGRAVITY_HISTORY")),
+          Config.option(Config.NonEmptyString("CLAUDE_CODE_HISTORY")),
+          Config.option(Config.NonEmptyString("CODEX_HISTORY")),
+        ]);
+      return CaptureConfig.of({
+        antigravityHistory,
+        claudeCodeHistory,
+        codexHistory,
+      });
     })
   );
 }

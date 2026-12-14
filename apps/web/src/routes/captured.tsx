@@ -1,5 +1,5 @@
 // Coletados, the local profile's Captured Prompts (docs/adr/0056, #450): the prompts the Learner
-// typed into Claude Code or Codex, which the server takes from each agent's history whenever this
+// typed into a coding agent, which the server takes from each agent's history whenever this
 // page loads. A page of the notebook in Caderno grifado (docs/adr/0054, decision 2.3), in
 // Portuguese (docs/adr/0048). No model reads a prompt until the Learner presses Avaliar, which
 // submits it through the Writing Desk's endpoint as a work Writing Sample of Text Kind prompt,
@@ -32,6 +32,7 @@ import { describeEvaluationFailure } from "../features/evaluations/evaluation-fa
 const routeApi = getRouteApi("/captured");
 
 const AGENT_WORDS: Readonly<Record<CaptureAgent, string>> = {
+  antigravity: "Antigravity",
   "claude-code": "Claude Code",
   codex: "Codex",
 };
@@ -169,6 +170,11 @@ const CaptureOff = () => {
         <li>
           <code>CODEX_HISTORY=~/.codex/history.jsonl</code>
         </li>
+        <li>
+          <code>
+            ANTIGRAVITY_HISTORY=~/.gemini/antigravity-cli/history.jsonl
+          </code>
+        </li>
       </ul>
     </section>
   );
@@ -245,8 +251,8 @@ const CapturedPage = () => {
         <p className="eyebrow">Coleta automática</p>
         <h1 className="text-heading text-ink mt-1">Coletados</h1>
         <p className="text-ink-3 mt-1 max-w-[70ch] text-sm">
-          Os prompts que você digitou no Claude Code e no Codex, tirados do
-          histórico de cada agente. Nenhum vai para um modelo até você pedir:
+          Os prompts que você digitou nos seus agentes de código, tirados do
+          histórico de cada um. Nenhum vai para um modelo até você pedir:
           Avaliar envia o prompt como um texto do tipo Prompt.
         </p>
         <ul

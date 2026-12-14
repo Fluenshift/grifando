@@ -44,12 +44,17 @@ const historyFile = async (lines: readonly string[]) => {
 };
 
 const histories = (named: {
+  readonly antigravity?: string;
   readonly claudeCode?: string;
   readonly codex?: string;
 }) =>
   Layer.succeed(
     CaptureConfig,
     CaptureConfig.of({
+      antigravityHistory:
+        named.antigravity === undefined
+          ? Option.none()
+          : Option.some(named.antigravity),
       claudeCodeHistory:
         named.claudeCode === undefined
           ? Option.none()
@@ -61,6 +66,7 @@ const histories = (named: {
 
 // Runs `effect` against a fresh local database and the histories named.
 const withHistories = async (named: {
+  readonly antigravity?: string;
   readonly claudeCode?: string;
   readonly codex?: string;
 }) => {
@@ -137,6 +143,7 @@ describe("Captured Prompts", () => {
     expect(listed.agents).toStrictEqual([
       { agent: "claude-code", state: "ready" },
       { agent: "codex", state: "off" },
+      { agent: "antigravity", state: "off" },
     ]);
   });
 
@@ -181,6 +188,36 @@ describe("Captured Prompts", () => {
     expect(listed.agents).toStrictEqual([
       { agent: "claude-code", state: "ready" },
       { agent: "codex", state: "ready" },
+      { agent: "antigravity", state: "off" },
+    ]);
+  });
+
+  it("imports Antigravity CLI's history, which keeps Claude Code's shape", async () => {
+    const run = await withHistories({
+      antigravity: await historyFile([
+        JSON.stringify({
+          conversationId: "conversation-1",
+          display: "Explain why the deploy step fails",
+          timestamp: 7000,
+          workspace: "/home/learner/project",
+        }),
+      ]),
+    });
+
+    const listed = await run(listCapturedPrompts());
+
+    expect(summary(listed.prompts)).toStrictEqual([
+      [
+        "antigravity",
+        "en",
+        "Explain why the deploy step fails",
+        new Date(7000).toISOString(),
+      ],
+    ]);
+    expect(listed.agents).toStrictEqual([
+      { agent: "claude-code", state: "off" },
+      { agent: "codex", state: "off" },
+      { agent: "antigravity", state: "ready" },
     ]);
   });
 
@@ -263,6 +300,7 @@ describe("Captured Prompts", () => {
     expect(listed.agents).toStrictEqual([
       { agent: "claude-code", state: "unreadable" },
       { agent: "codex", state: "ready" },
+      { agent: "antigravity", state: "off" },
     ]);
     expect(listed.prompts.map(({ text }) => text)).toStrictEqual([
       "Explain why the build fails",

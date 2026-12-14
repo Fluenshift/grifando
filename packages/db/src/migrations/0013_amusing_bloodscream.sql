@@ -1,0 +1,2 @@
+ALTER TABLE "captured_prompts" DROP CONSTRAINT "captured_prompts_agent_check";--> statement-breakpoint
+ALTER TABLE "captured_prompts" ADD CONSTRAINT "captured_prompts_agent_check" CHECK ("captured_prompts"."agent" in ('claude-code', 'codex', 'antigravity'));

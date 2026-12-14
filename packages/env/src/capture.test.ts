@@ -17,10 +17,15 @@ describe("CaptureConfig", () => {
   it("reads each agent's history from its variable", () => {
     expect(
       captureWith({
+        ANTIGRAVITY_HISTORY:
+          "/home/learner/.gemini/antigravity-cli/history.jsonl",
         CLAUDE_CODE_HISTORY: "/home/learner/.claude/history.jsonl",
         CODEX_HISTORY: "/home/learner/.codex/history.jsonl",
       })
     ).toStrictEqual({
+      antigravityHistory: Option.some(
+        "/home/learner/.gemini/antigravity-cli/history.jsonl"
+      ),
       claudeCodeHistory: Option.some("/home/learner/.claude/history.jsonl"),
       codexHistory: Option.some("/home/learner/.codex/history.jsonl"),
     });
@@ -33,6 +38,7 @@ describe("CaptureConfig", () => {
         CODEX_HISTORY: "",
       })
     ).toStrictEqual({
+      antigravityHistory: Option.none(),
       claudeCodeHistory: Option.some("/home/learner/.claude/history.jsonl"),
       codexHistory: Option.none(),
     });
