@@ -27,6 +27,7 @@ import {
   SUBMIT_BUTTON,
 } from "../components/notebook/buttons";
 import { Page } from "../components/notebook/spread";
+import { EvaluationRequestError } from "../features/evaluations/evaluation-client";
 import { describeEvaluationFailure } from "../features/evaluations/evaluation-failure";
 
 const routeApi = getRouteApi("/captured");
@@ -207,7 +208,11 @@ const CapturedPage = () => {
         fail(prompt.id, NO_ENGLISH);
         return;
       }
-      await evaluationClient.removeCapturedPrompt(prompt.id);
+      // The Evaluation is stored: it opens even when the prompt stays on the list, so that no
+      // retry pays the Judge for it again (#456).
+      await Promise.allSettled([
+        evaluationClient.removeCapturedPrompt(prompt.id),
+      ]);
       await navigate({
         params: { evaluationId: result.evaluation.id },
         to: "/evaluations/$evaluationId",
@@ -220,7 +225,16 @@ const CapturedPage = () => {
   const setAside = async (prompt: CapturedPrompt) => {
     setBusy({ id: prompt.id, kind: "setting-aside" });
     try {
-      await evaluationClient.removeCapturedPrompt(prompt.id);
+      await evaluationClient
+        .removeCapturedPrompt(prompt.id)
+        .catch((error: unknown) => {
+          // Gone already, from another tab or an older list: the list only needs refreshing.
+          if (
+            !(error instanceof EvaluationRequestError && error.status === 404)
+          ) {
+            throw error;
+          }
+        });
       await router.invalidate();
       setBusy(undefined);
     } catch {
@@ -279,34 +293,36 @@ const CapturedPage = () => {
             </Link>
           </div>
         )}
-        {captureOff ? (
-          <CaptureOff />
-        ) : (
-          <>
-            <section aria-labelledby={englishId} className="mt-6">
-              <h2 className="eyebrow m-0" id={englishId}>
-                Em inglês
-              </h2>
-              <p className="text-ink-3 mt-1 mb-0 text-[13px]">
-                {englishCount === 0
-                  ? "Nenhum prompt em inglês esperando."
-                  : `${countFormatter.format(englishCount)} esperando${
-                      englishCount > english.length
-                        ? "; aqui estão os mais recentes."
-                        : ""
-                    }`}
+        {captureOff ? <CaptureOff /> : null}
+        {captureOff && englishCount + othersCount === 0 ? null : (
+          <section aria-labelledby={englishId} className="mt-6">
+            <h2 className="eyebrow m-0" id={englishId}>
+              Em inglês
+            </h2>
+            <p className="text-ink-3 mt-1 mb-0 text-[13px]">
+              {englishCount === 0
+                ? "Nenhum prompt em inglês esperando."
+                : `${countFormatter.format(englishCount)} esperando${
+                    englishCount > english.length
+                      ? "; aqui estão os mais recentes."
+                      : ""
+                  }`}
+            </p>
+            <PromptList actions={actions} prompts={english} />
+          </section>
+        )}
+        {othersCount === 0 ? null : (
+          <details className="border-rule mt-6 border-t pt-4">
+            <summary className="text-ink-2 hover:text-ink cursor-pointer text-sm font-semibold">
+              {`Em português (${countFormatter.format(captured.counts.pt)}) ou sem idioma claro (${countFormatter.format(captured.counts.unknown)})`}
+            </summary>
+            {othersCount > others.length ? (
+              <p className="text-ink-3 mt-2 mb-0 text-[13px]">
+                Aqui estão os mais recentes.
               </p>
-              <PromptList actions={actions} prompts={english} />
-            </section>
-            {othersCount === 0 ? null : (
-              <details className="border-rule mt-6 border-t pt-4">
-                <summary className="text-ink-2 hover:text-ink cursor-pointer text-sm font-semibold">
-                  {`Em português ou sem idioma claro (${countFormatter.format(othersCount)})`}
-                </summary>
-                <PromptList actions={actions} prompts={others} />
-              </details>
-            )}
-          </>
+            ) : null}
+            <PromptList actions={actions} prompts={others} />
+          </details>
         )}
       </Page>
     </main>
