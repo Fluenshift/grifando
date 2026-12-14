@@ -3,8 +3,8 @@
 // Academy client replaces Grifando's fetch and aiFetch: a missing key is the hosted browser's
 // MissingAIKeyError or, in the local profile, the server's AI_KEY_REQUIRED answer (docs/adr/0034).
 // The /exercises page lays the worksheet on the notebook's left page and its notes on the right
-// page; Today's review lays the worksheet alone on its own left page (#404). The interface speaks
-// Portuguese (docs/adr/0048); the Exercise itself stays in English.
+// page; Today's review lays the worksheet under its challenge, and the notes beside it (#428). The
+// interface speaks Portuguese (docs/adr/0048); the Exercise itself stays in English.
 import type { GradedAttempt, PendingExercise } from "@grifando/contract";
 import { cn } from "@grifando/ui/utils";
 import { useRouteContext } from "@tanstack/react-router";
@@ -516,14 +516,4 @@ export const ExerciseWorksheet = ({
       )}
     </div>
   );
-};
-
-/** Today's review: the worksheet alone, under Today's challenge on its left page. */
-export const ExercisePractice = ({
-  afterEvaluationId,
-}: {
-  readonly afterEvaluationId?: string;
-}) => {
-  const practice = useExercisePractice(afterEvaluationId);
-  return <ExerciseWorksheet practice={practice} title="h2" />;
 };
