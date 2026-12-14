@@ -9,6 +9,9 @@
 import type {
   AcademyDashboard,
   DailyChallenge,
+  GradedAttempt,
+  NotebookPattern,
+  PendingExercise,
   PracticeWritingResult,
   SampleLimits,
 } from "@grifando/contract";
@@ -55,21 +58,29 @@ const dashboard: AcademyDashboard = {
 const academyClientFor = ({
   dailyChallenge = API_CHALLENGE,
   generated,
+  graded,
+  patterns = [],
   practiceWriting,
   sampleLimits,
 }: {
   readonly dailyChallenge?: DailyChallenge;
-  readonly generated?: readonly [] | AcademyRequestError;
+  readonly generated?: readonly PendingExercise[] | AcademyRequestError;
+  readonly graded?: Readonly<Record<string, GradedAttempt>>;
+  readonly patterns?: readonly NotebookPattern[];
   readonly practiceWriting?: PracticeWritingResult;
   readonly sampleLimits?: SampleLimits;
 } = {}) =>
   createInMemoryAcademyClient({
     academyDashboard: dashboard,
     dailyChallenge,
-    exercises: { pending: [], ...(generated ? { generated } : {}) },
+    exercises: {
+      pending: [],
+      ...(generated ? { generated } : {}),
+      ...(graded ? { graded } : {}),
+    },
     mistakeNotebook: {
       breakdown: { allTime: [], last30Days: [] },
-      patterns: [],
+      patterns,
     },
     ...(practiceWriting ? { practiceWriting } : {}),
     ...(sampleLimits ? { sampleLimits } : {}),
@@ -166,6 +177,53 @@ const TODAY_WRITING: PracticeWritingResult = {
   status: "evaluated",
 };
 
+// A pattern due for review, and the review's Exercise that practices it.
+const DEPEND_PATTERN: NotebookPattern = {
+  category: "PREPOSITIONS",
+  due: true,
+  exampleCorrection: "depend on",
+  exampleOriginal: "depend of",
+  fading: false,
+  id: "depend",
+  l1Transfer: true,
+  lastSeenAt: "2026-03-04T12:00:00.000Z",
+  masteryLevel: "ACTIVE",
+  occurrenceCount: 6,
+};
+
+const BLANK_TEMPLATE =
+  "The release depends ______ the database migration finishing first.";
+
+const DEPEND_BLANK: PendingExercise = {
+  id: "blank",
+  pattern: {
+    category: "PREPOSITIONS",
+    exampleCorrection: "depend on",
+    exampleOriginal: "depend of",
+    l1Transfer: true,
+    occurrenceCount: 6,
+  },
+  prompt: {
+    instruction: "Complete the sentence with the missing word.",
+    template: BLANK_TEMPLATE,
+    type: "FILL_BLANK",
+  },
+  type: "FILL_BLANK",
+};
+
+const GRADED_DEPEND_BLANK: GradedAttempt = {
+  attemptId: "attempt-blank",
+  exercise: {
+    acceptableAnswers: ["on"],
+    explanation: "Use on after depend.",
+    instruction: "Complete the sentence with the missing word.",
+    template: BLANK_TEMPLATE,
+    type: "FILL_BLANK",
+  },
+  explanation: "Use on after depend.",
+  isCorrect: false,
+};
+
 // Writes today's challenge and goes on to its review.
 const reviewTodaysWriting = async (page: HTMLElement) => {
   await userEvent.type(
@@ -203,6 +261,48 @@ describe("/today review", () => {
     expect(client.generationRequests).toEqual([
       { afterEvaluationId: "today-1" },
     ]);
+  });
+
+  // The review practices the patterns most due, the ones Para revisar lists with their
+  // corrections, so during the review the right page takes the Exercise's notes (AR-09, #428).
+  it("keeps every correction off the page until the review's Exercise is answered", async () => {
+    renderToday(
+      academyClientFor({
+        generated: [DEPEND_BLANK],
+        graded: { blank: GRADED_DEPEND_BLANK },
+        patterns: [DEPEND_PATTERN],
+        practiceWriting: TODAY_WRITING,
+      })
+    );
+    const page = await challengePage();
+    expect(
+      await screen.findByRole("region", { name: "Para revisar" })
+    ).toHaveTextContent("depend on");
+    await reviewTodaysWriting(page);
+    await within(page).findByRole("textbox", { name: "Sua resposta" });
+
+    expect(
+      screen.queryByRole("region", { name: "Para revisar" })
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText("depend on")).not.toBeInTheDocument();
+    const notes = screen.getByRole("region", { name: "Nos seus textos" });
+    expect(
+      within(notes).getByRole("region", { name: "O padrão" })
+    ).toHaveTextContent("Preposições");
+
+    await userEvent.type(
+      within(page).getByRole("textbox", { name: "Sua resposta" }),
+      "of"
+    );
+    await userEvent.click(
+      within(page).getByRole("button", { name: "Conferir" })
+    );
+
+    expect(
+      await within(
+        within(notes).getByRole("region", { name: "O padrão" })
+      ).findByText("depend on")
+    ).toBeInTheDocument();
   });
 
   it("retries the review of today's writing when its generation fails", async () => {
