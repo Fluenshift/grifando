@@ -5,7 +5,7 @@
 // separately (docs/adr/0005).
 import { Schema } from "effect";
 
-import { Evaluation } from "./evaluation";
+import { Evaluation, TextKind } from "./evaluation";
 import type { ErrorCategory } from "./evaluation";
 import { generatedExerciseSchema } from "./exercise-generation";
 
@@ -250,6 +250,29 @@ export const PublicExercise = Schema.Union([
 export type PublicExercise = typeof PublicExercise.Type;
 
 /**
+ * One Occurrence of a Mistake Pattern, as the Exercise's notes list it (#424): its original span,
+ * its Correction, the Text Kind of its Writing Sample and when that was evaluated.
+ */
+export const PatternOccurrence = Schema.Struct({
+  correction: Schema.String,
+  evaluatedAt: Schema.String,
+  original: Schema.String,
+  textKind: TextKind,
+});
+export type PatternOccurrence = typeof PatternOccurrence.Type;
+
+/**
+ * The sentence of a Writing Sample around an Occurrence: the words before its span, the span as
+ * the Learner wrote it, and the words after.
+ */
+export const OccurrenceSentence = Schema.Struct({
+  after: Schema.String,
+  before: Schema.String,
+  span: Schema.String,
+});
+export type OccurrenceSentence = typeof OccurrenceSentence.Type;
+
+/**
  * The Mistake Pattern an Exercise practices, as the Exercise's notes show it (docs/adr/0054):
  * its example, its Mistake Category, whether an Occurrence of it carries L1 Transfer, and how
  * many times it came back. Neither its Mastery Level nor its Recall.
@@ -260,6 +283,10 @@ export const ExercisePattern = Schema.Struct({
   exampleOriginal: Schema.String,
   l1Transfer: Schema.Boolean,
   occurrenceCount: Schema.Int,
+  /** The pattern's newest Occurrences, newest first, at most four (#424). */
+  occurrences: Schema.Array(PatternOccurrence),
+  /** The sentence around the newest Occurrence; null when its Writing Sample does not hold it. */
+  sentence: Schema.NullOr(OccurrenceSentence),
 });
 export type ExercisePattern = typeof ExercisePattern.Type;
 

@@ -70,6 +70,8 @@ const patternViews = (
         exampleOriginal: pattern.exampleOriginal,
         l1Transfer: l1TransferIds.has(pattern.id),
         occurrenceCount: pattern.occurrenceCount,
+        occurrences: [],
+        sentence: null,
       },
     ])
   );
