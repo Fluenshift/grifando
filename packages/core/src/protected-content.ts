@@ -235,13 +235,35 @@ const QUOTED_ARGUMENT = /(?<=^|[\s=])(?:"(?:\\.|[^"\\])*"|'[^']*')(?=\s|$)/gu;
 const argumentWord = (token: string): string =>
   token.toLowerCase().replaceAll(/^\(+|[)!,.:;?]+$/gu, "");
 
-const readsAsProse = (argumentsText: string): boolean => {
-  const tokens = argumentsText.replaceAll(QUOTED_ARGUMENT, " ").split(/\s+/u);
-  const [first = ""] = argumentsText.trim().split(/\s+/u);
-  const proseWords = tokens
+const proseWordCount = (text: string): number =>
+  text
+    .replaceAll(QUOTED_ARGUMENT, " ")
+    .split(/\s+/u)
     .map(argumentWord)
     .filter((word) => PROSE_WORDS.has(word)).length;
-  return SUBJECT_VERBS.has(argumentWord(first)) || proseWords >= 2;
+
+const readsAsProse = (argumentsText: string): boolean => {
+  const [first = ""] = argumentsText.trim().split(/\s+/u);
+  return (
+    SUBJECT_VERBS.has(argumentWord(first)) || proseWordCount(argumentsText) >= 2
+  );
+};
+
+// A pasted error message, which the Learner may follow with their own English on the same line.
+const ERROR_LINE =
+  /^(?:Uncaught\s+)?(?:[A-Za-z]*Error|Exception|WARN|ERROR|INFO):/u;
+
+// Where an error line's message ends when the Learner's English follows it: at its first sentence
+// end, when the rest of the line holds two prose words (#432). The rest of the line counts, not
+// the next sentence alone: the one such line among the real prompts opens its English with a
+// sentence that holds a single prose word. A verb after the message proves nothing here, so
+// "Did you mean: 'print'?" stays part of it.
+const errorMessageEnd = (line: string): number | undefined => {
+  const sentenceEnd = /[.!?](?=\s)/u.exec(line);
+  const end = sentenceEnd === null ? undefined : sentenceEnd.index + 1;
+  return end !== undefined && proseWordCount(line.slice(end)) >= 2
+    ? end
+    : undefined;
 };
 
 const startsWithShellCommand = (line: string): boolean => {
@@ -1049,13 +1071,19 @@ class ProtectedContentDetector {
   #protectTechnicalLines(): void {
     for (const line of this.#lines) {
       const trimmed = line.content.trim();
+      const messageEnd = ERROR_LINE.test(trimmed)
+        ? errorMessageEnd(trimmed)
+        : undefined;
+      if (messageEnd !== undefined) {
+        const indent = line.content.length - line.content.trimStart().length;
+        this.#addRange(line.start, line.start + indent + messageEnd);
+        continue;
+      }
       if (
         /^[$]\s/u.test(trimmed) ||
         startsWithShellCommand(trimmed) ||
         /^\[(?:TRACE|DEBUG|INFO|WARN|ERROR|FATAL)\](?:\s|:)/u.test(trimmed) ||
-        /^(?:Uncaught\s+)?(?:[A-Za-z]*Error|Exception|WARN|ERROR|INFO):/u.test(
-          trimmed
-        ) ||
+        ERROR_LINE.test(trimmed) ||
         /^\d{4}-\d{2}-\d{2}[ T]\S+\s+(?:TRACE|DEBUG|INFO|WARN|ERROR|FATAL)\b/u.test(
           trimmed
         ) ||
