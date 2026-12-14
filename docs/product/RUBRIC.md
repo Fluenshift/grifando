@@ -18,7 +18,9 @@ Rubric Version is immutable on a stored Evaluation. Versions are incompatible
 by default; combining them in Progress requires an explicit code-level
 compatibility declaration. Changing provider, model, reasoning config,
 structured contract, prompt, word-count rule, or score formula defaults to a
-new incompatible version. Historical rows are never rewritten.
+new incompatible version. A fix that makes Protected Technical Content detection
+match its definition under Scope keeps the version (ADR 0055). Historical rows are never
+rewritten.
 
 ## Scope
 

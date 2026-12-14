@@ -134,9 +134,119 @@ const hasCommandEvidence = (
   return /(?:^|\s)\S+[./\\]\S*(?:\s|$)/u.test(argumentsText);
 };
 
+// English words that a command's arguments hardly ever hold outside quotes. Arguments with two of
+// them are English prose about the command, as in "ssh build-box will run the jobs", and the
+// line's English Passage reaches the Judge (#430).
+const PROSE_WORDS = new Set([
+  "a",
+  "about",
+  "also",
+  "an",
+  "and",
+  "are",
+  "at",
+  "be",
+  "because",
+  "been",
+  "but",
+  "can",
+  "could",
+  "from",
+  "has",
+  "have",
+  "how",
+  "i",
+  "is",
+  "it",
+  "its",
+  "just",
+  "may",
+  "might",
+  "must",
+  "my",
+  "need",
+  "needs",
+  "not",
+  "of",
+  "on",
+  "our",
+  "should",
+  "so",
+  "that",
+  "the",
+  "their",
+  "them",
+  "there",
+  "these",
+  "they",
+  "this",
+  "those",
+  "to",
+  "was",
+  "we",
+  "were",
+  "what",
+  "when",
+  "where",
+  "which",
+  "who",
+  "why",
+  "will",
+  "with",
+  "would",
+  "you",
+  "your",
+]);
+
+// Verbs that make a command's name the subject of a sentence when they follow it: "docker is not
+// running", "npm can't reach the registry".
+const SUBJECT_VERBS = new Set([
+  "are",
+  "can",
+  "can't",
+  "cannot",
+  "could",
+  "did",
+  "didn't",
+  "does",
+  "doesn't",
+  "has",
+  "have",
+  "is",
+  "isn't",
+  "keeps",
+  "may",
+  "might",
+  "must",
+  "needs",
+  "seems",
+  "should",
+  "was",
+  "wasn't",
+  "will",
+  "won't",
+  "would",
+]);
+
+// A shell argument in quotes, which holds a message or a pattern rather than prose about the
+// command: `git commit -m "fix the parser"`.
+const QUOTED_ARGUMENT = /(?<=^|[\s=])(?:"(?:\\.|[^"\\])*"|'[^']*')(?=\s|$)/gu;
+
+const argumentWord = (token: string): string =>
+  token.toLowerCase().replaceAll(/^\(+|[)!,.:;?]+$/gu, "");
+
+const readsAsProse = (argumentsText: string): boolean => {
+  const tokens = argumentsText.replaceAll(QUOTED_ARGUMENT, " ").split(/\s+/u);
+  const [first = ""] = argumentsText.trim().split(/\s+/u);
+  const proseWords = tokens
+    .map(argumentWord)
+    .filter((word) => PROSE_WORDS.has(word)).length;
+  return SUBJECT_VERBS.has(argumentWord(first)) || proseWords >= 2;
+};
+
 const startsWithShellCommand = (line: string): boolean => {
   const shellLine = readShellLine(line);
-  if (shellLine === undefined) {
+  if (shellLine === undefined || readsAsProse(shellLine.arguments ?? "")) {
     return false;
   }
   const executable = shellLine.command;
@@ -963,6 +1073,9 @@ class ProtectedContentDetector {
     for (const pattern of [
       /\bhttps?:\/\/[^\s<>"']+/giu,
       /\b[A-Za-z]:\\[^\s<>"']+/gu,
+      // A long flag and a `key=value` assignment, written inside prose (#430).
+      /(?<![\w-])--[A-Za-z][\w-]*(?:=[^\s<>"']+)?/gu,
+      /(?<![\w.-])[A-Za-z_][\w.-]*=(?:"[^"\s]*"|'[^'\s]*'|[^\s<>"']+)/gu,
     ]) {
       for (const match of this.source.matchAll(pattern)) {
         this.#addRange(
@@ -977,7 +1090,15 @@ class ProtectedContentDetector {
       /\b[0-9A-HJKMNP-TV-Z]{26}\b/gu,
       /\b[0-9a-f]{32,128}\b/giu,
       /\b(?:apps|assets|config|docs|e2e|migrations|node_modules|packages|public|scripts|src|test|tests)(?:\/[\w.@+-]+)+\b/gu,
-      /\b[A-Za-z0-9_][A-Za-z0-9_.-]*\.(?:astro|bash|c|cc|conf|cpp|css|csv|env|go|h|hpp|html|ini|java|js|json|jsx|log|md|mjs|mts|php|py|rb|rs|sh|sql|svg|toml|ts|tsx|txt|xml|yaml|yml)\b/giu,
+      /\b[A-Za-z0-9_][A-Za-z0-9_.-]*\.(?:astro|bak|bash|c|cc|conf|cpp|css|csv|db|env|go|gz|h|hpp|html|ini|java|jpeg|jpg|js|json|jsonl|jsx|lock|log|md|mjs|mts|pdf|php|png|py|rb|rs|sh|sql|sqlite|svg|tar|tgz|toml|ts|tsx|txt|webp|xml|xz|yaml|yml|zip)\b/giu,
+      // A bare domain, an email, a scoped package, a short commit hash and a directory written
+      // with its trailing slash (#430). Each starts only where its run of characters starts, so
+      // a long run is read once.
+      /(?<![\w.-])[A-Za-z0-9][A-Za-z0-9-]*(?:\.[A-Za-z0-9-]+)*\.(?:ai|app|br|cloud|com|dev|gg|io|net|org|xyz)\b(?![-.]?\w)/gu,
+      /(?<![\w.+-])[\w.+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+\b/gu,
+      /(?<![\w@.])@[a-z0-9][\w.-]*\/[\w.-]*\w/giu,
+      /\b(?=[0-9a-f]*\d)(?=[0-9a-f]*[a-f])[0-9a-f]{7,31}\b/gu,
+      /(?<![\w./@~-])(?:[\w@-]+(?:\.[\w@-]+)*\/)+(?=[\s!),:;?]|\.(?:\s|$)|$)/gu,
       /(?<![\w.])\.[A-Za-z][A-Za-z0-9_.-]*\b/gu,
       /\b(?:[\w@+.-]+\/)+(?:[\w@+-]+\.)+[A-Za-z0-9]+\b/gu,
       /(?<![\w])(?:\.{1,2}|~)?\/[\w.@~+\-/]+/gu,
