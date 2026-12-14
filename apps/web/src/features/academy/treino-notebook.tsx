@@ -115,7 +115,8 @@ const ExercisesBox = ({
   );
 };
 
-const PatternToReview = ({
+/** A Mistake Pattern on a line: its example corrected in pen, and how often it came back. */
+export const PatternItem = ({
   pattern,
 }: {
   readonly pattern: NotebookPattern;
@@ -180,7 +181,7 @@ const ToReview = ({
       ) : (
         <ul className="mt-2 list-none p-0">
           {picked.map((pattern) => (
-            <PatternToReview key={pattern.id} pattern={pattern} />
+            <PatternItem key={pattern.id} pattern={pattern} />
           ))}
         </ul>
       )}
