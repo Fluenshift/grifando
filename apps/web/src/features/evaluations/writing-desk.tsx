@@ -168,13 +168,10 @@ const NOTICE_LINK =
 /** The strip's notices: provider setup, no English, or a failed Evaluation and its key link. */
 const StripNotices = ({
   failure,
-  keyPage,
   providerNeedsConfiguration,
   status,
 }: {
   readonly failure: { readonly message: string; readonly needsKey: boolean };
-  // The local server keeps its keys in setup; a hosted visitor's are in settings.
-  readonly keyPage: "/settings" | "/setup";
   readonly providerNeedsConfiguration: boolean;
   readonly status: SubmissionStatus;
 }) => (
@@ -182,7 +179,7 @@ const StripNotices = ({
     {providerNeedsConfiguration ? (
       <div className={NOTICE} role="alert">
         <p className="font-semibold">Falta configurar o provedor.</p>
-        <Link className={NOTICE_LINK} to="/setup">
+        <Link className={NOTICE_LINK} to="/settings">
           Abrir configuração
         </Link>
       </div>
@@ -208,7 +205,7 @@ const StripNotices = ({
           {failure.needsKey ? (
             <>
               {" "}
-              <Link className={NOTICE_LINK} to={keyPage}>
+              <Link className={NOTICE_LINK} to="/settings">
                 Configurar uma chave
               </Link>
             </>
@@ -442,7 +439,6 @@ export const WritingDesk = ({
 
       <StripNotices
         failure={failure}
-        keyPage={deployProfile === "local" ? "/setup" : "/settings"}
         providerNeedsConfiguration={providerNeedsConfiguration}
         status={status}
       />

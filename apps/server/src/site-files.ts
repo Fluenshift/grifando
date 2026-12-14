@@ -3,8 +3,9 @@
 // (docs/adr/0003, docs/adr/0037), and the tags of its Open Graph card, from
 // src/app/opengraph-image.tsx (docs/adr/0040).
 
-// Only public, content-stable routes. Per-Learner pages stay out.
-const PUBLIC_PATHS = ["/", "/technical", "/privacy", "/settings"] as const;
+// Only public, content-stable routes. Per-Learner pages stay out, and so does /privacy, which
+// leads to Configurações at /settings (docs/adr/0046, decision 3.1, #407).
+const PUBLIC_PATHS = ["/", "/technical", "/settings"] as const;
 
 /** Grifando's Open Graph card, a static file at the root of the web build (docs/adr/0040). */
 export const OG_IMAGE_PATH = "/og-image.png";

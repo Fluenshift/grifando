@@ -291,8 +291,8 @@ export const ProgressEvidence = Schema.Struct({
 export type ProgressEvidence = typeof ProgressEvidence.Type;
 
 /**
- * The local profile's Trainer as `/setup` shows it: the provider and model of the key the server
- * holds, or that it holds none (docs/adr/0012, #273).
+ * The local profile's Trainer as Configurações (`/settings`) shows it: the provider and model of the
+ * key the server holds, or that it holds none (docs/adr/0012, #273, #407).
  */
 export const TrainerSetup = Schema.Union([
   Schema.Struct({

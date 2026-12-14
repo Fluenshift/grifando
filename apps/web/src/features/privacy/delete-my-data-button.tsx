@@ -1,22 +1,27 @@
-// Deletes everything the hosted profile stores for the Learner. Ported from Grifando
-// src/components/privacy/DeleteMyDataButton.tsx (74dbb9f): it asks once more, deletes through
-// `DELETE /api/me`, then removes the browser's AI key and loads the start page again, because the
-// session cookie is gone and only a page load mints a new one (docs/adr/0032, docs/adr/0036).
-import { Button } from "@grifando/ui/components/button";
+// Deletes everything the hosted profile stores for the Learner, in Portuguese (docs/adr/0048,
+// #407). Ported from Grifando src/components/privacy/DeleteMyDataButton.tsx (74dbb9f): it asks
+// once more, deletes through `DELETE /api/me`, then removes the browser's AI key and loads the
+// start page again, because the session cookie is gone and only a page load mints a new one
+// (docs/adr/0032, docs/adr/0036).
 import { useRouteContext } from "@tanstack/react-router";
 import { useState } from "react";
 
-import { messageFor } from "../academy/academy-client";
+import { SECONDARY_BUTTON } from "../../components/notebook/buttons";
 import type { AcademyClient } from "../academy/academy-client";
+import { academyFailureMessage } from "../academy/academy-failure";
 import { clearAIKey } from "../settings/ai-key-store";
 
 const FAILURE =
-  "We couldn't delete your data right now. Try again in a minute.";
+  "Não deu para apagar seus dados agora. Tente de novo em um minuto.";
+
+// The red pen's button, for the one action that cannot be undone.
+const DELETE_BUTTON =
+  "bg-pen text-paper hover:bg-ink focus-visible:outline-pen-blue inline-flex cursor-pointer items-center rounded px-5 py-2.5 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-55";
 
 type Step = "idle" | "confirm" | "deleting";
 
-// The message to show for a failed deletion, or null once the data is gone: a rate limit's own
-// message, or the page's (Grifando's errorMessageFor).
+// The message to show for a failed deletion, or null once the data is gone: what a rate limit or
+// an expired session asks, or the page's own message.
 const deleteEverything = async (
   academyClient: AcademyClient
 ): Promise<string | null> => {
@@ -24,7 +29,7 @@ const deleteEverything = async (
     await academyClient.deleteLearner();
     return null;
   } catch (error) {
-    return messageFor(error, FAILURE);
+    return academyFailureMessage(error, FAILURE);
   }
 };
 
@@ -49,53 +54,50 @@ export const DeleteMyDataButton = () => {
   };
 
   return (
-    <div className="space-y-3">
+    <div className="mt-3 space-y-3">
       {step === "idle" ? (
-        <Button
+        <button
+          className={DELETE_BUTTON}
           onClick={() => {
             setStep("confirm");
           }}
           type="button"
-          variant="destructive"
         >
-          Delete my data
-        </Button>
+          Apagar meus dados
+        </button>
       ) : (
-        <div className="space-y-3">
-          <p className="text-destructive">
-            This permanently deletes everything stored for you and removes your
-            AI key from this browser. It cannot be undone.
+        <div className="border-pen space-y-3 border-l-[3px] pl-4">
+          <p className="text-ink font-semibold">
+            Isso apaga para sempre tudo o que guardamos de você e tira sua chave
+            de IA deste navegador. Não dá para desfazer.
           </p>
-          <div
-            className="flex flex-wrap items-center gap-3"
-            data-slot="actions"
-          >
-            <Button
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              className={DELETE_BUTTON}
               disabled={step === "deleting"}
               onClick={() => {
                 void handleDelete();
               }}
               type="button"
-              variant="destructive"
             >
-              {step === "deleting" ? "Deleting…" : "Yes, delete everything"}
-            </Button>
-            <Button
+              {step === "deleting" ? "Apagando…" : "Sim, apagar tudo"}
+            </button>
+            <button
+              className={SECONDARY_BUTTON}
               disabled={step === "deleting"}
               onClick={() => {
                 setStep("idle");
                 setError(null);
               }}
               type="button"
-              variant="ghost"
             >
-              Cancel
-            </Button>
+              Cancelar
+            </button>
           </div>
         </div>
       )}
       {error === null ? null : (
-        <p className="text-destructive" role="alert">
+        <p className="text-pen font-semibold" role="alert">
           {error}
         </p>
       )}

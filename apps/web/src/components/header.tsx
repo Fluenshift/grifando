@@ -1,11 +1,9 @@
 // The application shell's header in Caderno grifado (docs/adr/0054): the wordmark under the
-// highlighter and the navigation in Portuguese (docs/adr/0048). Configurações opens the
-// profile's settings page, Setup & privacy locally and the key settings when hosted, until one
-// settings area replaces them (docs/adr/0046, #407); the hosted profile keeps its privacy page
-// beside it until then (docs/adr/0036). Under 768 px the header takes H's two rows: the wordmark
-// with the profile's links at its right, then the product's links in one row (#417).
-import type { DeployProfile } from "@grifando/contract";
-import { Link, useLocation, useRouteContext } from "@tanstack/react-router";
+// highlighter and the navigation in Portuguese (docs/adr/0048). Configurações opens the one
+// settings area in both Deploy Profiles: the AI key or the server's models, and the privacy page
+// (docs/adr/0046, decision 3.1, #407). Under 768 px the header takes H's two rows: the wordmark
+// with Configurações at its right, then the product's links in one row (#417).
+import { Link, useLocation } from "@tanstack/react-router";
 
 const PRODUCT_LINKS = [
   { exact: true, label: "Escrever", to: "/" },
@@ -38,29 +36,11 @@ const CURRENT_PAGE = {
   "data-status": "active",
 } as const;
 
-const LOCAL_LINKS = [
-  { exact: true, label: "Configurações", to: "/setup" },
-] as const;
-
-const HOSTED_LINKS = [
-  { exact: true, label: "Configurações", to: "/settings" },
-  { exact: true, label: "Privacidade", to: "/privacy" },
-] as const;
-
-const profileLinksOf = (deployProfile: DeployProfile) =>
-  deployProfile === "hosted" ? HOSTED_LINKS : LOCAL_LINKS;
-
 // The current page's link is underlined in the red pen; the others take the highlighter on hover.
 const LINK_CLASS =
   "text-ink-2 hover:border-highlighter hover:text-ink data-[status=active]:border-pen data-[status=active]:text-ink border-b-2 border-transparent py-1 whitespace-nowrap no-underline data-[status=active]:font-semibold";
 
 const Header = () => {
-  const profileLinks = profileLinksOf(
-    useRouteContext({
-      from: "__root__",
-      select: (context) => context.deployProfile,
-    })
-  );
   const onTreino = useLocation({
     select: (location) => isTreinoPath(location.pathname),
   });
@@ -89,17 +69,14 @@ const Header = () => {
           </Link>
         ))}
         {/* On a phone, beside the wordmark: as tall as it, from the header's top padding. */}
-        <span className="flex items-center gap-x-4 max-md:absolute max-md:top-5 max-md:h-[27px] max-md:text-[13.5px] max-sm:right-4 sm:max-md:right-8 md:ml-auto md:gap-x-6">
-          {profileLinks.map(({ exact, label, to }) => (
-            <Link
-              activeOptions={{ exact }}
-              className={LINK_CLASS}
-              key={to}
-              to={to}
-            >
-              {label}
-            </Link>
-          ))}
+        <span className="flex items-center max-md:absolute max-md:top-5 max-md:h-[27px] max-md:text-[13.5px] max-sm:right-4 sm:max-md:right-8 md:ml-auto">
+          <Link
+            activeOptions={{ exact: true }}
+            className={LINK_CLASS}
+            to="/settings"
+          >
+            Configurações
+          </Link>
         </span>
       </nav>
     </header>

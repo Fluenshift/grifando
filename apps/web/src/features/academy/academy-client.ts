@@ -84,29 +84,6 @@ export class AcademyRequestError extends Error {
   }
 }
 
-// The statuses whose message a route writes for the Learner (Grifando's errorMessageFor).
-const SHOWN_STATUSES = new Set([400, 401, 429, 503]);
-
-/**
- * The message to show for a failed request, as Grifando's errorMessageFor chose it: a rate
- * limit's message, or a coded key failure's (`AI_…`); the caller's own message otherwise.
- */
-export const messageFor = (error: unknown, fallback: string): string => {
-  if (
-    !(error instanceof AcademyRequestError) ||
-    !SHOWN_STATUSES.has(error.status) ||
-    error.serverMessage === undefined
-  ) {
-    return fallback;
-  }
-  if (error.status === 429) {
-    return error.serverMessage;
-  }
-  return error.code?.startsWith("AI_") === true
-    ? error.serverMessage
-    : fallback;
-};
-
 // The codes of a server that found no key: none for the Trainer, or none for the hosted Judge
 // (ADR 0035).
 const KEY_REQUIRED_CODES = new Set([
