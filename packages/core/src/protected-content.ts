@@ -253,17 +253,24 @@ const readsAsProse = (argumentsText: string): boolean => {
 const ERROR_LINE =
   /^(?:Uncaught\s+)?(?:[A-Za-z]*Error|Exception|WARN|ERROR|INFO):/u;
 
+// A stack frame pasted after an error message, as `at Object.<anonymous> (index.js:3:5)` or
+// `at node:internal/main:12:3`: its "at" is no prose word (#446).
+const STACK_FRAME =
+  /(?:^|\s)at\s+(?:[^\s()]+\s+)?\(?[^\s()]+:\d+(?::\d+)?\)?(?=\s|$)/u;
+
 // Where an error line's message ends when the Learner's English follows it: at its first sentence
-// end, when the rest of the line holds two prose words (#432). The rest of the line counts, not
-// the next sentence alone: the one such line among the real prompts opens its English with a
-// sentence that holds a single prose word. A verb after the message proves nothing here, so
-// "Did you mean: 'print'?" stays part of it.
+// end, when the rest of the line holds two prose words and no stack frame (#432, #446). The rest
+// of the line counts, not the next sentence alone: the one such line among the real prompts opens
+// its English with a sentence that holds a single prose word. A verb after the message proves
+// nothing here, so "Did you mean: 'print'?" stays part of it.
 const errorMessageEnd = (line: string): number | undefined => {
   const sentenceEnd = /[.!?](?=\s)/u.exec(line);
-  const end = sentenceEnd === null ? undefined : sentenceEnd.index + 1;
-  return end !== undefined && proseWordCount(line.slice(end)) >= 2
-    ? end
-    : undefined;
+  if (sentenceEnd === null) {
+    return undefined;
+  }
+  const end = sentenceEnd.index + 1;
+  const rest = line.slice(end);
+  return proseWordCount(rest) >= 2 && !STACK_FRAME.test(rest) ? end : undefined;
 };
 
 const startsWithShellCommand = (line: string): boolean => {
