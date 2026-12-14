@@ -2,6 +2,7 @@
 // Progress from the Evaluations it holds, as the server does. Ported from PE
 // apps/web/src/features/evaluations/in-memory-evaluation-client.ts (5e831bb).
 import type {
+  CapturedPrompts,
   Evaluation,
   EvaluationSubmissionResult,
   ProficiencyBand,
@@ -15,6 +16,7 @@ import type {
 import { progressByKind, progressSeries } from "@grifando/core/progress-series";
 import { DateTime, Option } from "effect";
 
+import { EvaluationRequestError } from "./evaluation-client";
 import type { EvaluationClient } from "./evaluation-client";
 
 type ScenarioCorrectedText =
@@ -42,6 +44,8 @@ type InMemoryDeletionScenario =
 
 interface InMemoryEvaluationClientOptions {
   readonly attempts?: readonly InMemoryEvaluationScenario[];
+  /** The Captured Prompts the server would list; none, and every agent off, when left out. */
+  readonly capturedPrompts?: CapturedPrompts;
   readonly currentRubricVersion?: string;
   readonly deletionAttempts?: readonly InMemoryDeletionScenario[];
   readonly fallback?: CreatedEvaluationScenario;
@@ -234,8 +238,18 @@ const DEFAULT_NO_CORRECTION_SCENARIO = {
   kind: "created",
 } satisfies CreatedEvaluationScenario;
 
+const NO_CAPTURED_PROMPTS: CapturedPrompts = {
+  agents: [
+    { agent: "claude-code", state: "off" },
+    { agent: "codex", state: "off" },
+  ],
+  counts: { en: 0, mixed: 0, pt: 0, unknown: 0 },
+  prompts: [],
+};
+
 export const createInMemoryEvaluationClient = ({
   attempts = [],
+  capturedPrompts = NO_CAPTURED_PROMPTS,
   currentRubricVersion = "1",
   deletionAttempts = [],
   fallback = DEFAULT_NO_CORRECTION_SCENARIO,
@@ -255,6 +269,8 @@ export const createInMemoryEvaluationClient = ({
   const historySequence = new Map(
     seededEvaluations.map((evaluation, index) => [evaluation.id, index])
   );
+  // The waiting Captured Prompts; one taken off the list leaves it, and its language's count.
+  let captured = capturedPrompts;
   let attemptIndex = 0;
   let deletionAttemptIndex = 0;
   let nextHistorySequence = seededEvaluations.length;
@@ -461,6 +477,32 @@ export const createInMemoryEvaluationClient = ({
 
     getSetupStatus() {
       return Promise.resolve(setupStatus);
+    },
+
+    listCapturedPrompts() {
+      return Promise.resolve(captured);
+    },
+
+    removeCapturedPrompt(capturedPromptId) {
+      const removed = captured.prompts.find(
+        (prompt) => prompt.id === capturedPromptId
+      );
+      if (removed === undefined) {
+        return Promise.reject(
+          new EvaluationRequestError({ status: 404 }, { code: "not-found" })
+        );
+      }
+      captured = {
+        ...captured,
+        counts: {
+          ...captured.counts,
+          [removed.language]: captured.counts[removed.language] - 1,
+        },
+        prompts: captured.prompts.filter(
+          (prompt) => prompt.id !== capturedPromptId
+        ),
+      };
+      return Promise.resolve();
     },
 
     listEvaluations() {

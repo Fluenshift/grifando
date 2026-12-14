@@ -44,6 +44,7 @@ describe("Header", () => {
 
   test.each([
     ["/", "Escrever"],
+    ["/captured", "Coletados"],
     ["/evaluations", "Histórico"],
     ["/progress", "Progresso"],
     ["/settings", "Configurações"],

@@ -9,6 +9,7 @@ import {
   TRAINER_PROVIDER_HEADER,
   AcademyDashboard,
   AttemptExplanation,
+  CapturedPrompts,
   DailyChallenge,
   DeployProfileStatus,
   Evaluation,
@@ -127,6 +128,7 @@ const decodeSummaries = Schema.decodeUnknownOption(
 const decodeProgressSummary = Schema.decodeUnknownOption(ProgressSummary);
 const decodeProgressEvidence = Schema.decodeUnknownOption(ProgressEvidence);
 const decodeSetupStatus = Schema.decodeUnknownOption(SetupStatus);
+const decodeCapturedPrompts = Schema.decodeUnknownOption(CapturedPrompts);
 const decodeDailyChallenge = Schema.decodeUnknownOption(DailyChallenge);
 const decodeAcademyDashboard = Schema.decodeUnknownOption(AcademyDashboard);
 const decodeMistakeNotebook = Schema.decodeUnknownOption(MistakeNotebook);
@@ -297,8 +299,29 @@ export const createHttpEvaluationClient = ({
       return requireJson(await api.setup.$get(), decodeSetupStatus);
     },
 
+    async listCapturedPrompts() {
+      return requireJson(
+        await api["captured-prompts"].$get(),
+        decodeCapturedPrompts
+      );
+    },
+
     async listEvaluations() {
       return requireJson(await api.evaluations.$get(), decodeSummaries);
+    },
+
+    async removeCapturedPrompt(capturedPromptId) {
+      const response = await api["captured-prompts"][
+        ":capturedPromptId"
+      ].$delete({
+        param: { capturedPromptId: encodeURIComponent(capturedPromptId) },
+      });
+      if (!response.ok) {
+        throw new EvaluationRequestError(
+          response,
+          failureOf(await parseJson(response))
+        );
+      }
     },
   };
 };

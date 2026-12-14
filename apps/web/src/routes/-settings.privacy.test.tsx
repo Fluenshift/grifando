@@ -328,20 +328,31 @@ describe("Configurações, the privacy page", () => {
 });
 
 describe("Primary navigation per Deploy Profile", () => {
-  it.each(["hosted", "local"] as const)(
-    "links Configurações alone after the product's links in the %s profile",
-    async (deployProfile) => {
-      renderAt("/settings", { deployProfile });
+  it("links Configurações alone after the product's links in the hosted profile", async () => {
+    renderAt("/settings");
 
-      expect(await primaryLinks()).toStrictEqual([
-        ["Escrever", "/"],
-        ["Histórico", "/evaluations"],
-        ["Progresso", "/progress"],
-        ["Treino", "/academy"],
-        ["Configurações", "/settings"],
-      ]);
-    }
-  );
+    expect(await primaryLinks()).toStrictEqual([
+      ["Escrever", "/"],
+      ["Histórico", "/evaluations"],
+      ["Progresso", "/progress"],
+      ["Treino", "/academy"],
+      ["Configurações", "/settings"],
+    ]);
+  });
+
+  // Only the local profile captures prompts (docs/adr/0056): Coletados follows Escrever there.
+  it("links Coletados after Escrever in the local profile", async () => {
+    renderAt("/settings", { deployProfile: "local" });
+
+    expect(await primaryLinks()).toStrictEqual([
+      ["Escrever", "/"],
+      ["Coletados", "/captured"],
+      ["Histórico", "/evaluations"],
+      ["Progresso", "/progress"],
+      ["Treino", "/academy"],
+      ["Configurações", "/settings"],
+    ]);
+  });
 
   // The header's last control, a music player, left the product (docs/adr/0046): the header holds
   // the product's name and its links, and nothing a visitor presses.

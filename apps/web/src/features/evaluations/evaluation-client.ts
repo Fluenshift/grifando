@@ -3,6 +3,7 @@
 // apps/web/src/features/evaluations/evaluation-client.ts (5e831bb); the types are the Evaluation
 // contract's (docs/adr/0007).
 import type {
+  CapturedPrompts,
   Evaluation,
   EvaluationSubmissionResult,
   EvaluationSummary,
@@ -38,7 +39,14 @@ export interface EvaluationClient {
     readonly timeZone?: string | undefined;
   }) => Promise<ProgressSummary>;
   readonly getSetupStatus: () => Promise<SetupStatus>;
+  /**
+   * The local profile's Captured Prompts, which the server imports from the agents' histories
+   * first (docs/adr/0056).
+   */
+  readonly listCapturedPrompts: () => Promise<CapturedPrompts>;
   readonly listEvaluations: () => Promise<readonly EvaluationSummary[]>;
+  /** Takes a waiting Captured Prompt off the list, evaluated or set aside. */
+  readonly removeCapturedPrompt: (capturedPromptId: string) => Promise<void>;
 }
 
 /** What a failed API answer says about itself; the server's message is never kept. */
