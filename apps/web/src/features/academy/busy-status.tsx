@@ -11,11 +11,12 @@ export const WRITING_STEPS = [
   "Quase lá: textos longos levam até um minuto",
 ];
 
+// The interview's steps, in Portuguese with its screen (docs/adr/0048, #406).
 export const INTERVIEW_STEPS = [
-  "Reading your answer…",
-  "Marking mistakes…",
-  "Thinking of the next question…",
-  "Almost there — long answers take up to a minute",
+  "Lendo sua resposta…",
+  "Marcando os erros…",
+  "Pensando na próxima pergunta…",
+  "Quase lá: respostas longas levam até um minuto",
 ];
 
 // The Exercise's steps, in Portuguese with its screen (docs/adr/0048).

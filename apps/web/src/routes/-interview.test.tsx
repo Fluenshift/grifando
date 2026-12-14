@@ -1,7 +1,10 @@
-// Grifando's /interview page (74dbb9f): InterviewPractice and TurnFeedback, ported from their
-// source under docs/adr/0025, decision 5. Each answer is a practice Writing Sample whose
+// Entrevista (`/interview`) in Caderno grifado (docs/adr/0054, #406), restyled and translated
+// only, since ADR 0046 defers it: the interview on the Treino notebook's left page, the Treino on
+// the right. Grifando's /interview page (74dbb9f): InterviewPractice and TurnFeedback, ported from
+// their source under docs/adr/0025, decision 5. Each answer is a practice Writing Sample whose
 // Evaluation is its feedback, with no separate interview score (docs/adr/0010), and a failed
-// Enrichment keeps the answer and shows the route's message (docs/adr/0024).
+// Enrichment keeps the answer for the Learner to send again (docs/adr/0024). The screen tests
+// assert roles, labels and the Portuguese copy (docs/adr/0049).
 import type {
   Evaluation,
   InterviewAnswerResult,
@@ -13,9 +16,9 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
 import { AcademyRequestError } from "../features/academy/academy-client";
-import { createInMemoryAcademyClient } from "../features/academy/in-memory-academy-client";
 import { createInMemoryEvaluationClient } from "../features/evaluations/in-memory-evaluation-client";
 import { createAppRouter } from "../router";
+import { treinoAcademyClient } from "./-treino.fixtures";
 
 const evaluationOf = (answer: string, correctedText: string): Evaluation => ({
   band: "Clear",
@@ -41,21 +44,17 @@ const firstTurn = {
 };
 
 const renderInterview = async (
-  interview: NonNullable<
-    Parameters<typeof createInMemoryAcademyClient>[0]
-  >["interview"]
+  interview: NonNullable<Parameters<typeof treinoAcademyClient>[0]>["interview"]
 ) => {
-  const client = createInMemoryAcademyClient({ interview });
-  render(
-    <RouterProvider
-      router={createAppRouter({
-        academyClient: client,
-        evaluationClient: createInMemoryEvaluationClient(),
-        history: createMemoryHistory({ initialEntries: ["/interview"] }),
-      })}
-    />
-  );
-  const page = await screen.findByRole("main");
+  const client = treinoAcademyClient({ interview });
+  const router = createAppRouter({
+    academyClient: client,
+    evaluationClient: createInMemoryEvaluationClient(),
+    history: createMemoryHistory({ initialEntries: ["/interview"] }),
+  });
+  await router.load();
+  render(<RouterProvider router={router} />);
+  const page = screen.getByRole("main");
   return { client, page };
 };
 
@@ -80,14 +79,14 @@ const feedbackOn = async (
     started: { sessionId: "session-1", turn: firstTurn },
   });
   await userEvent.click(
-    within(page).getByRole("button", { name: "Start interview" })
+    within(page).getByRole("button", { name: "Começar a entrevista" })
   );
   await userEvent.type(
-    await within(page).findByRole("textbox", { name: "Your answer" }),
+    await within(page).findByRole("textbox", { name: "Sua resposta" }),
     answer
   );
   await userEvent.click(
-    within(page).getByRole("button", { name: "Submit answer" })
+    within(page).getByRole("button", { name: "Enviar resposta" })
   );
   return within(page).findByRole("region", {
     name: "Tell me about a project you worked on recently.",
@@ -95,23 +94,29 @@ const feedbackOn = async (
 };
 
 describe("/interview", () => {
-  it("starts an interview and asks its first question", async () => {
+  it("starts an interview on the left page and asks its first question, in English", async () => {
     const { page } = await renderInterview({
       started: { sessionId: "session-1", turn: firstTurn },
     });
+    expect(
+      within(page).getByRole("region", { name: "Entrevista" })
+    ).toBeInTheDocument();
+    expect(
+      within(page).getByRole("region", { name: "Exercícios" })
+    ).toBeInTheDocument();
     expect(page).toHaveTextContent(
-      "A text-based software engineering interview. The interviewer asks a question, you answer in English, and each answer is evaluated like any other writing."
+      "Uma entrevista de engenharia de software por escrito. O entrevistador faz uma pergunta, você responde em inglês, e cada resposta é avaliada como qualquer outro texto."
     );
     await userEvent.click(
-      within(page).getByRole("button", { name: "Start interview" })
+      within(page).getByRole("button", { name: "Começar a entrevista" })
     );
 
-    expect(await within(page).findByText("Question 1")).toBeVisible();
+    expect(await within(page).findByText("Pergunta 1")).toBeVisible();
     expect(
       within(page).getByRole("heading", {
         name: "Tell me about a project you worked on recently.",
       })
-    ).toBeVisible();
+    ).toHaveAttribute("lang", "en");
   });
 
   it("answers a turn, shows its Evaluation and asks the next question", async () => {
@@ -125,17 +130,17 @@ describe("/interview", () => {
       started: { sessionId: "session-1", turn: firstTurn },
     });
     await userEvent.click(
-      within(page).getByRole("button", { name: "Start interview" })
+      within(page).getByRole("button", { name: "Começar a entrevista" })
     );
     await userEvent.type(
-      await within(page).findByRole("textbox", { name: "Your answer" }),
+      await within(page).findByRole("textbox", { name: "Sua resposta" }),
       "I work in a payments API."
     );
     await userEvent.click(
-      within(page).getByRole("button", { name: "Submit answer" })
+      within(page).getByRole("button", { name: "Enviar resposta" })
     );
 
-    expect(await within(page).findByText("Question 2")).toBeVisible();
+    expect(await within(page).findByText("Pergunta 2")).toBeVisible();
     expect(client.answerRequests).toEqual([
       {
         answer: "I work in a payments API.",
@@ -146,15 +151,15 @@ describe("/interview", () => {
     const feedback = within(page).getByRole("region", {
       name: "Tell me about a project you worked on recently.",
     });
-    expect(feedback).toHaveTextContent("Question 1");
+    expect(feedback).toHaveTextContent("Pergunta 1");
     expect(feedback).toHaveTextContent("I work in a payments API.");
     expect(feedback).toHaveTextContent("One tense mistake.");
     expect(feedback).toHaveTextContent(
-      "Corrected versionI worked on a payments API."
+      "Versão corrigidaI worked on a payments API."
     );
-    expect(feedback).toHaveTextContent("82Clear");
+    expect(feedback).toHaveTextContent("Nota 82 de 100, faixa Claro");
     expect(
-      within(page).getByRole("textbox", { name: "Your answer" })
+      within(page).getByRole("textbox", { name: "Sua resposta" })
     ).toHaveValue("");
   });
 
@@ -170,27 +175,29 @@ describe("/interview", () => {
       started: { sessionId: "session-1", turn: firstTurn },
     });
     await userEvent.click(
-      within(page).getByRole("button", { name: "Start interview" })
+      within(page).getByRole("button", { name: "Começar a entrevista" })
     );
     await userEvent.type(
-      await within(page).findByRole("textbox", { name: "Your answer" }),
+      await within(page).findByRole("textbox", { name: "Sua resposta" }),
       "I shipped it."
     );
     await userEvent.click(
-      within(page).getByRole("button", { name: "Submit answer" })
+      within(page).getByRole("button", { name: "Enviar resposta" })
     );
 
-    expect(await within(page).findByText("Interview complete.")).toBeVisible();
+    expect(
+      await within(page).findByText("Entrevista concluída.")
+    ).toBeVisible();
     expect(
       within(page).getByRole("region", {
         name: "Tell me about a project you worked on recently.",
       })
-    ).not.toHaveTextContent("Corrected version");
+    ).not.toHaveTextContent("Versão corrigida");
     await userEvent.click(
-      within(page).getByRole("button", { name: "Start a new interview" })
+      within(page).getByRole("button", { name: "Começar uma nova entrevista" })
     );
     expect(
-      within(page).getByRole("button", { name: "Start interview" })
+      within(page).getByRole("button", { name: "Começar a entrevista" })
     ).toBeVisible();
   });
 
@@ -205,7 +212,7 @@ describe("/interview", () => {
     );
 
     expect(feedback).toHaveTextContent(
-      "More naturallyI'm working on a payments API."
+      "Versão naturalI'm working on a payments API."
     );
   });
 
@@ -217,7 +224,7 @@ describe("/interview", () => {
     });
 
     expect(feedback).toHaveTextContent("I shipped it.");
-    expect(feedback).not.toHaveTextContent("More naturally");
+    expect(feedback).not.toHaveTextContent("Versão natural");
   });
 
   it("leaves out the natural version the Enrichment did not record", async () => {
@@ -228,10 +235,10 @@ describe("/interview", () => {
     });
 
     expect(feedback).toHaveTextContent("I shipped it.");
-    expect(feedback).not.toHaveTextContent("More naturally");
+    expect(feedback).not.toHaveTextContent("Versão natural");
   });
 
-  it("keeps the answer and shows the route's message when the Enrichment fails", async () => {
+  it("keeps the answer and says so in Portuguese when the Enrichment fails", async () => {
     const { page } = await renderInterview({
       answers: [
         {
@@ -244,23 +251,23 @@ describe("/interview", () => {
       started: { sessionId: "session-1", turn: firstTurn },
     });
     await userEvent.click(
-      within(page).getByRole("button", { name: "Start interview" })
+      within(page).getByRole("button", { name: "Começar a entrevista" })
     );
     await userEvent.type(
-      await within(page).findByRole("textbox", { name: "Your answer" }),
+      await within(page).findByRole("textbox", { name: "Sua resposta" }),
       "I work in a payments API."
     );
     await userEvent.click(
-      within(page).getByRole("button", { name: "Submit answer" })
+      within(page).getByRole("button", { name: "Enviar resposta" })
     );
 
     expect(await within(page).findByRole("alert")).toHaveTextContent(
-      "We couldn't analyze this writing right now. Your text has not been lost — you can try again."
+      "Não deu para analisar esta resposta agora. Ela continua aqui: tente de novo."
     );
     expect(
-      within(page).getByRole("textbox", { name: "Your answer" })
+      within(page).getByRole("textbox", { name: "Sua resposta" })
     ).toHaveValue("I work in a payments API.");
-    expect(within(page).getByText("Question 1")).toBeVisible();
+    expect(within(page).getByText("Pergunta 1")).toBeVisible();
   });
 
   it("ends the interview on request and shows the wrap-up", async () => {
@@ -268,13 +275,15 @@ describe("/interview", () => {
       started: { sessionId: "session-1", turn: firstTurn },
     });
     await userEvent.click(
-      within(page).getByRole("button", { name: "Start interview" })
+      within(page).getByRole("button", { name: "Começar a entrevista" })
     );
     await userEvent.click(
-      await within(page).findByRole("button", { name: "End interview" })
+      await within(page).findByRole("button", { name: "Encerrar a entrevista" })
     );
 
-    expect(await within(page).findByText("Interview complete.")).toBeVisible();
+    expect(
+      await within(page).findByText("Entrevista concluída.")
+    ).toBeVisible();
     expect(client.endRequests).toEqual(["session-1"]);
   });
 
@@ -286,7 +295,7 @@ describe("/interview", () => {
       }),
     });
     await userEvent.click(
-      within(page).getByRole("button", { name: "Start interview" })
+      within(page).getByRole("button", { name: "Começar a entrevista" })
     );
 
     expect(
@@ -297,25 +306,23 @@ describe("/interview", () => {
 
 // The answer sheet of a started interview under a Deploy Profile with these caps.
 const answerSheetUnder = async (limits: SampleLimits) => {
-  render(
-    <RouterProvider
-      router={createAppRouter({
-        academyClient: createInMemoryAcademyClient({
-          interview: { started: { sessionId: "session-1", turn: firstTurn } },
-          sampleLimits: limits,
-        }),
-        evaluationClient: createInMemoryEvaluationClient(),
-        history: createMemoryHistory({ initialEntries: ["/interview"] }),
-      })}
-    />
-  );
-  const page = await screen.findByRole("main");
+  const router = createAppRouter({
+    academyClient: treinoAcademyClient({
+      interview: { started: { sessionId: "session-1", turn: firstTurn } },
+      sampleLimits: limits,
+    }),
+    evaluationClient: createInMemoryEvaluationClient(),
+    history: createMemoryHistory({ initialEntries: ["/interview"] }),
+  });
+  await router.load();
+  render(<RouterProvider router={router} />);
+  const page = screen.getByRole("main");
   await userEvent.click(
-    within(page).getByRole("button", { name: "Start interview" })
+    within(page).getByRole("button", { name: "Começar a entrevista" })
   );
   return {
     page,
-    sheet: await within(page).findByRole("textbox", { name: "Your answer" }),
+    sheet: await within(page).findByRole("textbox", { name: "Sua resposta" }),
   };
 };
 
