@@ -31,6 +31,55 @@ describe("Protected Technical Content", () => {
     expect(protectedText(sample)).toEqual(["scripts/run.sh bad grammar"]);
   });
 
+  // The shapes of real prompts that hid their English as command lines (#430).
+  it("evaluates English prose on a line that starts with a path", () => {
+    const sample =
+      "~/projects/app uses a old version of the library. Review it and see what need to change.";
+
+    expect(protectedText(sample)).toEqual(["~/projects/app"]);
+  });
+
+  it("tells a command line from English prose that starts with a command's name", () => {
+    const commands = [
+      'git commit -m "fix the parser and the lexer"',
+      "echo it works",
+      "grep -rn the src",
+    ];
+    const prose = [
+      "docker is not running on my machine",
+      "npm can't reach the registry",
+      "ssh build-box will run the jobs",
+    ];
+
+    expect(protectedText([...commands, ...prose].join("\n"))).toEqual(commands);
+  });
+
+  it("evaluates English prose quoted after a command's name", () => {
+    const sample = 'She wrote "git is hard to learn" in her notes.';
+
+    expect(protectedText(sample)).toEqual([]);
+  });
+
+  it("protects file names, flags, domains, assignments, packages, hashes and directories inside prose", () => {
+    const tokens = [
+      "local.db.bak",
+      "run.jsonl",
+      "out.tar.xz",
+      "paper.pdf",
+      "--ff-only",
+      "fly.io",
+      "gov.br",
+      "timeout=180s",
+      "@scope/name",
+      "2ad2091",
+      "modules/dataset/",
+    ];
+    const prose = "A -- B, end-to-end, e.g. defaced 1234567 and/or x = 1.";
+    const sample = `Check ${tokens.join(" and ")} now.\n${prose}`;
+
+    expect(protectedText(sample)).toEqual(tokens);
+  });
+
   it("protects extensionless paths beneath known project roots", () => {
     const paths = ["src/components", "packages/db", "docs/product/PRD"];
     const sample = `Open ${paths.join(", ")}.`;
