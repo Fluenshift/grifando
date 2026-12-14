@@ -242,6 +242,7 @@ const NO_CAPTURED_PROMPTS: CapturedPrompts = {
   agents: [
     { agent: "claude-code", state: "off" },
     { agent: "codex", state: "off" },
+    { agent: "antigravity", state: "off" },
   ],
   counts: { en: 0, mixed: 0, pt: 0, unknown: 0 },
   prompts: [],

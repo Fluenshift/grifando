@@ -14,6 +14,15 @@ const claudeCode = (display: unknown, timestamp: unknown = MOMENT) =>
     timestamp,
   });
 
+// One entry of Antigravity CLI's ~/.gemini/antigravity-cli/history.jsonl, Claude Code's shape.
+const antigravity = (display: unknown, timestamp: unknown = MOMENT) =>
+  JSON.stringify({
+    conversationId: "conversation-1",
+    display,
+    timestamp,
+    workspace: "/home/learner/project",
+  });
+
 // One entry of Codex's ~/.codex/history.jsonl, its time in seconds.
 const codex = (text: unknown, ts: unknown = MOMENT / 1000) =>
   JSON.stringify({ session_id: "session-1", text, ts });
@@ -35,6 +44,24 @@ describe("typedPromptOf", () => {
       text: "Explain why the build fails",
       writtenAt: new Date(MOMENT),
     });
+  });
+
+  it("reads the typed prompt and its time from an Antigravity CLI entry", () => {
+    expect(
+      typedPromptOf(
+        "antigravity",
+        antigravity("Explain the failing deploy step")
+      )
+    ).toStrictEqual({
+      text: "Explain the failing deploy step",
+      writtenAt: new Date(MOMENT),
+    });
+  });
+
+  it("captures nothing from an Antigravity CLI slash command", () => {
+    expect(
+      typedPromptOf("antigravity", antigravity("/model gemini"))
+    ).toBeUndefined();
   });
 
   it.each([

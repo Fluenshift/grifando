@@ -32,6 +32,7 @@ import { describeEvaluationFailure } from "../features/evaluations/evaluation-fa
 const routeApi = getRouteApi("/captured");
 
 const AGENT_WORDS: Readonly<Record<CaptureAgent, string>> = {
+  antigravity: "antigravity",
   "claude-code": "Claude Code",
   codex: "Codex",
 };

@@ -4,7 +4,7 @@
 import { Schema } from "effect";
 
 /** The coding agents whose histories the local profile reads. */
-export const CAPTURE_AGENTS = ["claude-code", "codex"] as const;
+export const CAPTURE_AGENTS = ["claude-code", "codex", "antigravity"] as const;
 export const CaptureAgent = Schema.Literals(CAPTURE_AGENTS);
 export type CaptureAgent = typeof CaptureAgent.Type;
 
