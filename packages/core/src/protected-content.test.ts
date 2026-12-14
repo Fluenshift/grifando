@@ -285,6 +285,27 @@ describe("Protected Technical Content", () => {
 
     expect(protectedText(logs.join("\n"))).toEqual(logs);
   });
+
+  // A pasted error message, then the Learner's own English on the same line (#432).
+  it("evaluates the English a Learner writes after an error message on the same line", () => {
+    const sample = [
+      "See this:",
+      "  NameError: name 'x' is not defined. the workflows was copyed from the old data. Take a look at it.",
+    ].join("\n");
+
+    expect(protectedText(sample)).toEqual([
+      "  NameError: name 'x' is not defined.",
+    ]);
+  });
+
+  it("keeps an error line whole when what follows its first sentence is not prose", () => {
+    const sample = [
+      "NameError: name 'pritn' is not defined. Did you mean: 'print'?",
+      "TypeError: Cannot read properties of undefined (reading 'map'). at render",
+    ];
+
+    expect(protectedText(sample.join("\n"))).toEqual(sample);
+  });
 });
 
 describe("Protected Technical Content guards", () => {
