@@ -241,6 +241,7 @@ const DEFAULT_NO_CORRECTION_SCENARIO = {
 const NO_CAPTURED_PROMPTS: CapturedPrompts = {
   counts: { en: 0, mixed: 0, pt: 0, unknown: 0 },
   prompts: [],
+  suggested: [],
 };
 
 export const createInMemoryEvaluationClient = ({
@@ -495,6 +496,9 @@ export const createInMemoryEvaluationClient = ({
           [removed.language]: captured.counts[removed.language] - 1,
         },
         prompts: captured.prompts.filter(
+          (prompt) => prompt.id !== capturedPromptId
+        ),
+        suggested: captured.suggested.filter(
           (prompt) => prompt.id !== capturedPromptId
         ),
       };

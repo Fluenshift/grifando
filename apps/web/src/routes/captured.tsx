@@ -171,6 +171,7 @@ const CapturedPage = () => {
   const navigate = useNavigate();
   const router = useRouter();
   const englishId = useId();
+  const suggestedId = useId();
   const [busy, setBusy] = useState<Busy>();
   const [failures, setFailures] = useState<ReadonlyMap<string, string>>(
     new Map()
@@ -237,8 +238,11 @@ const CapturedPage = () => {
       void setAside(prompt);
     },
   };
-  const english = captured.prompts.filter(isEnglishLike);
-  const others = captured.prompts.filter((prompt) => !isEnglishLike(prompt));
+  // A Suggested Prompt shows under Vale avaliar alone (docs/adr/0059).
+  const suggestedIds = new Set(captured.suggested.map(({ id }) => id));
+  const listed = captured.prompts.filter(({ id }) => !suggestedIds.has(id));
+  const english = listed.filter(isEnglishLike);
+  const others = listed.filter((prompt) => !isEnglishLike(prompt));
   const englishCount = captured.counts.en + captured.counts.mixed;
   const othersCount = captured.counts.pt + captured.counts.unknown;
   const nothingCaptured = englishCount + othersCount === 0;
@@ -268,6 +272,17 @@ const CapturedPage = () => {
             </Link>
           </div>
         )}
+        {captured.suggested.length === 0 ? null : (
+          <section aria-labelledby={suggestedId} className="mt-6">
+            <h2 className="eyebrow m-0" id={suggestedId}>
+              Vale avaliar
+            </h2>
+            <p className="text-ink-3 mt-1 mb-0 text-[13px]">
+              Os prompts com mais inglês fora de código.
+            </p>
+            <PromptList actions={actions} prompts={captured.suggested} />
+          </section>
+        )}
         {nothingCaptured ? (
           <NothingCaptured />
         ) : (
@@ -279,7 +294,7 @@ const CapturedPage = () => {
               {englishCount === 0
                 ? "Nenhum prompt em inglês esperando."
                 : `${countFormatter.format(englishCount)} esperando${
-                    englishCount > english.length
+                    englishCount > english.length + captured.suggested.length
                       ? "; aqui estão os mais recentes."
                       : ""
                   }`}

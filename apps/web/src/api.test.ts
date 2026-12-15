@@ -177,6 +177,7 @@ describe("HTTP Evaluation client", () => {
           writtenAt: "2026-12-14T18:36:15.000Z",
         },
       ],
+      suggested: [],
     };
     const client = createHttpEvaluationClient({
       fetch: (input) => {
