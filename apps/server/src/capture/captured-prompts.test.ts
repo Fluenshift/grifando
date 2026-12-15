@@ -83,9 +83,7 @@ describe("Captured Prompts", () => {
         captureCapturedPrompt(
           typed("Please fix the failing test and explain why.", T1)
         ),
-        captureCapturedPrompt(
-          typed("Corrige o teste que está falhando por favor.", T3)
-        ),
+        captureCapturedPrompt(typed("Refactor src/app.ts handler now", T3)),
         captureCapturedPrompt(
           typed("Why does the build fail on CI?", T2, "codex")
         ),
@@ -101,9 +99,31 @@ describe("Captured Prompts", () => {
     expect(summary(listed.prompts)).toStrictEqual([
       ["codex", "en", "Why does the build fail on CI?", T2],
       ["claude-code", "en", "Please fix the failing test and explain why.", T1],
-      ["claude-code", "pt", "Corrige o teste que está falhando por favor.", T3],
+      ["claude-code", "unknown", "Refactor src/app.ts handler now", T3],
     ]);
-    expect(listed.counts).toStrictEqual({ en: 2, mixed: 0, pt: 1, unknown: 0 });
+    expect(listed.counts).toStrictEqual({ en: 2, mixed: 0, pt: 0, unknown: 1 });
+  });
+
+  // Jhefferson types more Portuguese than English; Grifando sets it aside by itself (#462).
+  it("keeps no Portuguese prompt, and still keeps a mixed one", async () => {
+    const run = await withDatabase();
+
+    const receipts = await run(
+      Effect.all([
+        captureCapturedPrompt(
+          typed("Corrige o teste que está falhando por favor.", T1)
+        ),
+        captureCapturedPrompt(
+          typed("rode o build e see if the tests pass", T2)
+        ),
+      ])
+    );
+    const listed = await run(listCapturedPrompts());
+
+    expect(receipts).toStrictEqual([{ captured: false }, { captured: true }]);
+    expect(summary(listed.prompts)).toStrictEqual([
+      ["claude-code", "mixed", "rode o build e see if the tests pass", T2],
+    ]);
   });
 
   it("keeps nothing of a command or a few words", async () => {
@@ -267,7 +287,7 @@ describe("Captured Prompts", () => {
         ...Array.from({ length: 51 }, (_, index) =>
           captureCapturedPrompt(
             typed(
-              `Corrige o teste número ${index} que está falhando.`,
+              `Refactor src/app${index}.ts handler now`,
               secondsAfterT1(200 + index)
             )
           )
@@ -280,12 +300,12 @@ describe("Captured Prompts", () => {
     expect(listed.counts).toStrictEqual({
       en: 101,
       mixed: 0,
-      pt: 51,
-      unknown: 0,
+      pt: 0,
+      unknown: 51,
     });
     expect([
       languages.filter((language) => language === "en").length,
-      languages.filter((language) => language === "pt").length,
+      languages.filter((language) => language === "unknown").length,
     ]).toStrictEqual([100, 50]);
     expect(listed.prompts[0]?.text).toBe(
       "Please fix test number 100 and explain why."

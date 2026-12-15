@@ -290,7 +290,9 @@ const CapturedPage = () => {
         {othersCount === 0 ? null : (
           <details className="border-rule mt-6 border-t pt-4">
             <summary className="text-ink-2 hover:text-ink cursor-pointer text-sm font-semibold">
-              {`Em português (${countFormatter.format(captured.counts.pt)}) ou sem idioma claro (${countFormatter.format(captured.counts.unknown)})`}
+              {captured.counts.pt === 0
+                ? `Sem idioma claro (${countFormatter.format(captured.counts.unknown)})`
+                : `Em português (${countFormatter.format(captured.counts.pt)}) ou sem idioma claro (${countFormatter.format(captured.counts.unknown)})`}
             </summary>
             {othersCount > others.length ? (
               <p className="text-ink-3 mt-2 mb-0 text-[13px]">

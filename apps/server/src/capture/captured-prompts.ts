@@ -41,8 +41,8 @@ const writtenAtOf = (writtenAt: string | undefined, arrival: Date): Date => {
 };
 
 /**
- * Keeps a prompt an agent's hook sent, when it is a typed prompt within a Writing Sample's cap
- * and not yet held, nor set aside before.
+ * Keeps a prompt an agent's hook sent, when it is a typed prompt within a Writing Sample's cap,
+ * not in Portuguese (#462), and not yet held, nor set aside before.
  */
 export const captureCapturedPrompt = Effect.fn("CapturedPrompts.capture")(
   function* (submission: CapturedPromptSubmission) {
@@ -50,7 +50,8 @@ export const captureCapturedPrompt = Effect.fn("CapturedPrompts.capture")(
     const { limits } = yield* ServerConfig;
     if (
       text === undefined ||
-      new TextEncoder().encode(text).byteLength > limits.sampleMaxBytes
+      new TextEncoder().encode(text).byteLength > limits.sampleMaxBytes ||
+      promptLanguage(text) === "pt"
     ) {
       return { captured: false } satisfies CapturedPromptReceipt;
     }

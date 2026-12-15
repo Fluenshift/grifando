@@ -382,6 +382,27 @@ describe("Coletados", () => {
     expect(screen.getByText("Aqui estão os mais recentes.")).toBeVisible();
   });
 
+  // Portuguese prompts are no longer kept (#462): the group says what it holds.
+  it("names the group of prompts with no clear language alone when no Portuguese one is kept", async () => {
+    renderCaptured({
+      capturedPrompts: {
+        counts: { en: 1, mixed: 0, pt: 0, unknown: 1 },
+        prompts: [
+          ...WAITING.prompts.filter(({ language }) => language === "en"),
+          {
+            agent: "codex",
+            id: "captured-9",
+            language: "unknown",
+            text: "Refactor src/app.ts handler now",
+            writtenAt: "2026-12-14T19:00:00.000Z",
+          },
+        ],
+      },
+    });
+
+    expect(await screen.findByText("Sem idioma claro (1)")).toBeVisible();
+  });
+
   // The hosted profile captures nothing (docs/adr/0056).
   it("sends the hosted profile to the Writing Desk", async () => {
     const { router } = renderCaptured({ deployProfile: "hosted" });
