@@ -13,13 +13,13 @@ import type {
 import { useRouteContext } from "@tanstack/react-router";
 import { useState } from "react";
 
+import { KeyNotice } from "../../components/key-notice";
 import {
   SECONDARY_BUTTON,
   SUBMIT_BUTTON,
 } from "../../components/notebook/buttons";
 import { academyFailureNotice } from "./academy-failure";
 import { BusyStatus, ButtonSpinner, INTERVIEW_STEPS } from "./busy-status";
-import { KeyRequiredNotice } from "./key-required-notice";
 import { TurnFeedback } from "./turn-feedback";
 import type { CompletedTurn } from "./turn-feedback";
 import { WritingSheet } from "./writing-sheet";
@@ -186,7 +186,7 @@ export const InterviewPractice = ({
           como qualquer outro texto.
         </p>
         {state.kind === "idle" && state.keyRequired === true ? (
-          <KeyRequiredNotice />
+          <KeyNotice purpose="corrections" />
         ) : null}
         {state.kind === "idle" && state.errorMessage !== undefined ? (
           <p className="text-pen m-0 text-sm" role="alert">
@@ -260,7 +260,7 @@ export const InterviewPractice = ({
           value={answer}
         />
         {state.kind === "active" && state.keyRequired === true ? (
-          <KeyRequiredNotice />
+          <KeyNotice purpose="corrections" />
         ) : null}
         {state.kind === "active" && state.errorMessage !== undefined ? (
           <p className="text-pen m-0 text-sm" role="alert">

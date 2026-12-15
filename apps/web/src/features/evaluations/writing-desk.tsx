@@ -13,6 +13,7 @@ import { Link, useRouteContext } from "@tanstack/react-router";
 import type { FormEvent, KeyboardEvent } from "react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
+import { KeyLink } from "../../components/key-notice";
 import { PenChoice } from "../../components/notebook/pen-choice";
 import { PROFICIENCY_BAND_WORDS } from "../../words";
 import { AcademyRequestError, isKeyRequired } from "../academy/academy-client";
@@ -138,9 +139,7 @@ const StripNotices = ({
           {failure.needsKey ? (
             <>
               {" "}
-              <Link className={NOTICE_LINK} to="/settings">
-                Configurar uma chave
-              </Link>
+              <KeyLink className={NOTICE_LINK} />
             </>
           ) : null}
         </p>

@@ -11,6 +11,7 @@ import { useRouteContext } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 
+import { KeyNotice } from "../../components/key-notice";
 import { BUTTON, SECONDARY_BUTTON } from "../../components/notebook/buttons";
 import { PenTick } from "../../components/notebook/pen-tick";
 import { EXERCISE_TYPE_WORDS } from "../../words";
@@ -19,7 +20,6 @@ import type { AcademyClient } from "./academy-client";
 import { academyFailureMessage } from "./academy-failure";
 import { AttemptForm, GradedAnswer } from "./attempt-form";
 import { BusyStatus, EXERCISE_STEPS } from "./busy-status";
-import { ExerciseKeyNotice } from "./exercise-key-notice";
 import { ExerciseResult } from "./exercise-result";
 
 /** A round: the Exercises the Learner works through, and whether each answer so far was right. */
@@ -497,7 +497,7 @@ export const ExerciseWorksheet = ({
       ) : (
         <div className="mt-4 space-y-4">
           {"keyRequired" in state.failure ? (
-            <ExerciseKeyNotice />
+            <KeyNotice purpose="exercises" />
           ) : (
             <p className="text-pen m-0 text-sm font-semibold" role="alert">
               {state.failure.message}

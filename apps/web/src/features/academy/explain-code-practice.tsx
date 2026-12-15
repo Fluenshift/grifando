@@ -8,9 +8,9 @@ import type { SampleLimits } from "@grifando/contract";
 import { useRouteContext } from "@tanstack/react-router";
 import { useState } from "react";
 
+import { KeyNotice } from "../../components/key-notice";
 import { SUBMIT_BUTTON } from "../../components/notebook/buttons";
 import { BusyStatus, ButtonSpinner, WRITING_STEPS } from "./busy-status";
-import { KeyRequiredNotice } from "./key-required-notice";
 import { PracticeEvaluation } from "./practice-evaluation";
 import { submitState } from "./practice-writing";
 import type { ViewState } from "./practice-writing";
@@ -73,7 +73,7 @@ export const ExplainCodePractice = ({
         value={text}
       />
       {view.kind === "editing" && view.keyRequired === true ? (
-        <KeyRequiredNotice />
+        <KeyNotice purpose="corrections" />
       ) : null}
       {view.kind === "editing" && view.errorMessage !== undefined ? (
         <p className="text-pen m-0 text-sm" role="alert">
