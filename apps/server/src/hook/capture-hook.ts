@@ -47,19 +47,15 @@ export const promptOf = (event: string): string | undefined => {
 
 type Send = (submission: CapturedPromptSubmission) => Promise<Delivery>;
 
-// A queued prompt older than this is dropped unsent: one Grifando never took in a week will not
-// be taken, and it must not hold the queue back.
-const WEEK_MILLISECONDS = 7 * 24 * 60 * 60 * 1000;
-
 interface DrainLimits {
   readonly budgetMilliseconds: number;
   readonly clock: () => number;
-  readonly oldest: number;
   readonly start: number;
 }
 
 // Sends the queued prompts in order, within the time budget, and forgets each one Grifando took
-// or refused; it stops at the first Grifando cannot take now.
+// or refused; it stops at the first Grifando cannot take now. No prompt goes for its age
+// (docs/adr/0059).
 const drain = async (
   queue: HookQueue,
   send: Send,
@@ -73,12 +69,9 @@ const drain = async (
   ) {
     return;
   }
-  const typedAt = Date.parse(first.submission.writtenAt ?? "");
-  if (Number.isNaN(typedAt) || typedAt >= limits.oldest) {
-    const delivery = await send(first.submission);
-    if (delivery === "unreachable") {
-      return;
-    }
+  const delivery = await send(first.submission);
+  if (delivery === "unreachable") {
+    return;
   }
   await queue.remove(first);
   await drain(queue, send, rest, limits);
@@ -117,7 +110,6 @@ export const runHook = async ({
   await drain(queue, send, await queue.entries(), {
     budgetMilliseconds,
     clock,
-    oldest: moment.getTime() - WEEK_MILLISECONDS,
     start: clock(),
   });
 };

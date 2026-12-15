@@ -11,7 +11,7 @@ import type {
 import { RouterProvider, createMemoryHistory } from "@tanstack/react-router";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { EvaluationClient } from "../features/evaluations/evaluation-client";
 import { createInMemoryEvaluationClient } from "../features/evaluations/in-memory-evaluation-client";
@@ -105,6 +105,16 @@ const itemTexts = (items: readonly HTMLElement[]) =>
   items.map((item) => within(item).getByTestId("prompt-text").textContent);
 
 describe("Coletados", () => {
+  // Coletados reads the time once per load, to say how long a prompt has waited (#479).
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-15T12:00:00.000Z"));
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it("lists the waiting English prompts newest first, with their agent and day", async () => {
     renderCaptured();
 
@@ -458,6 +468,41 @@ describe("Coletados", () => {
         screen.queryByRole("region", { name: "Vale avaliar" })
       ).not.toBeInTheDocument();
     });
+  });
+
+  // ADR 0059: no prompt expires; one that has waited long says so.
+  it("marks a prompt that has waited 14 days or more with how long it has waited", async () => {
+    vi.setSystemTime(new Date("2026-12-29T12:00:00.000Z"));
+    renderCaptured({
+      capturedPrompts: {
+        ...WAITING,
+        prompts: [
+          ...WAITING.prompts.filter(({ id }) => id === "captured-1"),
+          {
+            agent: "codex",
+            id: "captured-7",
+            language: "en",
+            text: "Please rename the helper before the release.",
+            writtenAt: "2026-12-15T13:00:00.000Z",
+          },
+          {
+            agent: "codex",
+            id: "captured-8",
+            language: "en",
+            text: "Please rename the helper now.",
+            writtenAt: "2026-12-28T09:00:00.000Z",
+          },
+        ],
+      },
+    });
+
+    const items = await englishItems();
+
+    expect(items[0]).toHaveTextContent(
+      "Claude Code · 14 de dez. de 2026 · esperando há 14 dias"
+    );
+    expect(items[1]).not.toHaveTextContent("esperando");
+    expect(items[2]).not.toHaveTextContent("esperando");
   });
 
   it("sends the hosted profile to the Writing Desk", async () => {

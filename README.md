@@ -59,7 +59,7 @@ node apps/server/dist/grifando.mjs hook uninstall claude-code
 
 `node apps/server/dist/grifando-hook.mjs install|uninstall <agent>` does the same.
 
-The hook sends to `http://127.0.0.1:3001`, or to the http(s) address given with `--url` at install. When Grifando is not running, prompts wait in `~/.local/state/grifando/queue`, readable by you only, and go with the next prompt; a prompt waiting more than seven days is dropped, and `uninstall` removes the queue. The hook prints nothing, exits within about two seconds, and never blocks a prompt. Prompts in Portuguese, commands and prompts of a few words are not kept.
+The hook sends to `http://127.0.0.1:3001`, or to the http(s) address given with `--url` at install. When Grifando is not running, prompts wait in `~/.local/state/grifando/queue`, readable by you only, and go with the next prompt, however long Grifando stayed away (ADR 0059); `uninstall` removes the queue. The hook prints nothing, exits within about two seconds, and never blocks a prompt. Prompts in Portuguese, commands and prompts of a few words are not kept.
 
 ## License
 
