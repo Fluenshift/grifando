@@ -21,7 +21,7 @@ import {
 } from "node:fs/promises";
 import { homedir } from "node:os";
 import path from "node:path";
-import type { Readable, Writable } from "node:stream";
+import type { Readable } from "node:stream";
 import { text } from "node:stream/consumers";
 
 import type {
@@ -37,6 +37,7 @@ import {
   optionOf,
   queueDirectoryOf,
 } from "./hook-installer";
+import type { InstallRun } from "./hook-installer";
 
 const isAgent = (value: string | undefined): value is CaptureAgent =>
   value === "claude-code" || value === "codex" || value === "antigravity";
@@ -123,13 +124,9 @@ export const httpSend =
     }
   };
 
-interface Run {
-  readonly argv: readonly string[];
-  readonly home: string;
-  readonly nodePath: string;
-  readonly scriptPath: string;
+// As a hook, the command's own file is the hook's file that the agent's settings name.
+interface Run extends InstallRun {
   readonly stdin: Readable;
-  readonly stdout: Writable;
 }
 
 /** Runs the command; its answer is the exit code, 0 whenever it runs as a hook. */

@@ -13,11 +13,11 @@ import { execFile } from "node:child_process";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { homedir, userInfo } from "node:os";
 import path from "node:path";
-import type { Writable } from "node:stream";
 import { promisify } from "node:util";
 
 import { isRecord } from "../hook/capture-hook";
 import { configureHook, optionOf } from "../hook/hook-installer";
+import type { InstallRun } from "../hook/hook-installer";
 import {
   launchdAgent,
   portOfService,
@@ -33,18 +33,14 @@ export type Exec = (
   args: readonly string[]
 ) => Promise<{ readonly code: number; readonly output: string }>;
 
-export interface CommandRun {
+export interface CommandRun extends Omit<InstallRun, "scriptPath"> {
   /** Whether a Grifando answers at the address. */
   readonly answers: (url: string) => Promise<boolean>;
-  readonly argv: readonly string[];
   readonly cwd: string;
   readonly exec: Exec;
-  readonly home: string;
-  readonly nodePath: string;
   readonly platform: string;
   /** This command's own file, `dist/grifando.mjs` in the checkout. */
   readonly scriptPath: string;
-  readonly stdout: Writable;
   readonly uid: number;
 }
 
@@ -298,9 +294,11 @@ const status = async (run: CommandRun, manager: Manager): Promise<number> => {
   return 0;
 };
 
+type ServiceAction = "install" | "start" | "status" | "stop" | "uninstall";
+
 const serviceAction = async (
   run: CommandRun,
-  action: string | undefined
+  action: ServiceAction
 ): Promise<number> => {
   const manager = managerOf(run);
   if (manager === undefined) {
@@ -326,8 +324,8 @@ const serviceAction = async (
       return done ? 0 : 1;
     }
     default: {
-      run.stdout.write(USAGE);
-      return 1;
+      const unknownAction: never = action;
+      return unknownAction;
     }
   }
 };
@@ -343,11 +341,9 @@ export const main = (run: CommandRun): Promise<number> => {
   }
   if (first === "hook" && (second === "install" || second === "uninstall")) {
     return configureHook(second, third, {
+      ...run,
       argv: run.argv.slice(1),
-      home: run.home,
-      nodePath: run.nodePath,
       scriptPath: path.join(path.dirname(run.scriptPath), "grifando-hook.mjs"),
-      stdout: run.stdout,
     });
   }
   run.stdout.write(USAGE);
