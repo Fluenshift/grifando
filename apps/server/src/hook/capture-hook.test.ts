@@ -178,6 +178,38 @@ describe("runHook", () => {
     expect(held()).toStrictEqual([]);
   });
 
+  // docs/product/DATA-POLICY.md stores no credential (#469): such a prompt never reaches the
+  // queue's file. The token is built at run time, so that gitleaks (G7) finds no literal here.
+  it("neither queues nor sends a prompt that carries a credential", async () => {
+    const { held, queue } = memoryQueue();
+    const server = grifando(() => "unreachable");
+
+    await hook(
+      `Push it with ghp_${"a1B".repeat(12)} please`,
+      queue,
+      server.send
+    );
+
+    expect(held()).toStrictEqual([]);
+    expect(server.received).toStrictEqual([]);
+  });
+
+  it("still sends the queue when the prompt carries a credential", async () => {
+    const { held, queue } = memoryQueue([
+      submission("First held prompt here.", "2026-12-14T20:00:00.000Z"),
+    ]);
+    const server = grifando(() => "delivered");
+
+    await hook(
+      `Push it with ghp_${"a1B".repeat(12)} please`,
+      queue,
+      server.send
+    );
+
+    expect(server.received).toStrictEqual(["First held prompt here."]);
+    expect(held()).toStrictEqual([]);
+  });
+
   it("still sends the queue on an event without a prompt", async () => {
     const { held, queue } = memoryQueue([
       submission("First held prompt here."),

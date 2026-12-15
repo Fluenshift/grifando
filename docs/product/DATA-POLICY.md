@@ -40,11 +40,12 @@ When the Learner uses the Academy, it also stores:
 
 When a coding agent's hook sends a prompt (ADR 0057), it also stores it as a Captured Prompt:
 the agent, the typed text, when it was typed, and a hash of the text. A prompt in Portuguese, or
-one that is a command or a few words, is not stored. While Grifando does not answer, the hook keeps
-each prompt in a file under `~/.local/state/grifando/queue` that only the Learner's user reads,
-until Grifando takes it; a prompt left there more than seven days is deleted, and uninstalling the
-hook deletes the queue. Evaluating a Captured
-Prompt or setting it aside erases its text and keeps the hash, so that the same text is not kept
+one that is a command or a few words, is not stored. Nor is a prompt that holds a credential, such
+as an API key, a token or a private key (#469): the hook does not even queue it. While Grifando
+does not answer, the hook keeps each other prompt in a file under `~/.local/state/grifando/queue`
+that only the Learner's user reads, until Grifando takes it; a prompt left there more than seven
+days is deleted, and uninstalling the hook deletes the queue. Evaluating a Captured Prompt or
+setting it aside erases its text and keeps the hash, so that the same text is not kept
 again.
 
 ### Never stored

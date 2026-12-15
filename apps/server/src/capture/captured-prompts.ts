@@ -11,6 +11,7 @@ import type {
   CapturedPrompts,
   CapturedPromptSubmission,
 } from "@grifando/contract";
+import { carriesCredential } from "@grifando/core/credential";
 import { promptLanguage } from "@grifando/core/prompt-language";
 import { typedPromptText } from "@grifando/core/typed-prompt";
 import { capturedPrompts, Database, learners } from "@grifando/db";
@@ -46,7 +47,7 @@ const writtenAtOf = (writtenAt: string | undefined, arrival: Date): Date => {
 
 /**
  * Keeps a prompt an agent's hook sent, when it is a typed prompt within a Writing Sample's cap,
- * not in Portuguese (#462), and not yet held, nor set aside before.
+ * not in Portuguese (#462), holding no credential (#469), and not yet held, nor set aside before.
  */
 export const captureCapturedPrompt = Effect.fn("CapturedPrompts.capture")(
   function* (submission: CapturedPromptSubmission) {
@@ -55,7 +56,8 @@ export const captureCapturedPrompt = Effect.fn("CapturedPrompts.capture")(
     if (
       text === undefined ||
       new TextEncoder().encode(text).byteLength > limits.sampleMaxBytes ||
-      promptLanguage(text) === "pt"
+      promptLanguage(text) === "pt" ||
+      carriesCredential(text)
     ) {
       return { captured: false } satisfies CapturedPromptReceipt;
     }
