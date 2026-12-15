@@ -22,6 +22,34 @@ describe("typedPromptText", () => {
     expect(typedPromptText(text)).toBeUndefined();
   });
 
+  // Claude Code runs the hook for the messages it inserts itself, too (#465).
+  it.each([
+    [
+      "a task notification",
+      "<task-notification>\n<task-id>b1</task-id>\n<status>completed</status>\n</task-notification>",
+    ],
+    [
+      "a system reminder",
+      "<system-reminder>\nThe user has not replied in a while.\n</system-reminder>",
+    ],
+    [
+      "a slash command's record",
+      "<command-name>/clear</command-name>\n<command-message>clear</command-message>",
+    ],
+    [
+      "a local command's output",
+      "  <local-command-stdout>Done, all tests pass</local-command-stdout>",
+    ],
+  ])("keeps nothing of %s the harness inserted", (_name, text) => {
+    expect(typedPromptText(text)).toBeUndefined();
+  });
+
+  it("keeps a typed prompt that mentions a tag after its first word", () => {
+    expect(
+      typedPromptText("Why does <task-notification> show up in my prompts?")
+    ).toBe("Why does <task-notification> show up in my prompts?");
+  });
+
   it("keeps a prompt of exactly three words", () => {
     expect(typedPromptText("yes do it")).toBe("yes do it");
   });
