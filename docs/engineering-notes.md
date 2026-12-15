@@ -13,6 +13,10 @@ Facts about the code that neither the code nor a test makes obvious, gathered by
 - `packages/core/src/shell-line.ts` reads the command and arguments of a line as PE's shell-line pattern matched them, in linear time (#306); its header gives the pattern and the order in which the pattern tries its choices. `shell-line.test.ts` pins 42 lines whose expected values PE's pattern computed. To pin another line, run the pattern from that header outside the repository: in a test file, CodeQL would raise `js/redos` again. Check a change to the reader the same way, against the pattern on millions of generated lines over names, `=`, both quotes, backslashes, whitespace and line terminators, as the review of #315 did.
 - `protected-content.test.ts` times `findProtectedTechnicalContent` on two crafted lines, with a budget of one second. A new pattern that repeats a group whose characters its neighbor also matches needs the same check.
 
+## Local profile
+
+- The `grifando` command (`apps/server/src/cli/`, ADR 0058, #477) writes a systemd user unit or a launchd agent that runs the checkout's `dist/index.mjs` with the node that ran it, and `--env-file-if-exists` on `apps/server/.env`, so that no unit file holds a key. Its tests pass a fake `exec` and a temporary home, so no test touches the machine's services. It refuses paths holding `"`, `\`, `%` or `$`, which systemd would rewrite or cut. `grifando hook` and `grifando-hook.mjs install` share `apps/server/src/hook/hook-installer.ts`, so the hook's entry stays free of the command's code.
+
 ## Hosted profile
 
 - `createApp` takes `profile: "hosted"` only with its `session` (`SessionSettings` of `@grifando/env`) and its `siteUrl`. In that profile `securityHeaders` sets the CSP and Grifando's four headers on every answer, `guard` refuses a body over 256 KiB, then `sessionGate` refuses an API request without a valid `ig_session` cookie (401 `SESSION_REQUIRED`), except `GET /api/health`, and mints a cookie on any other answer but `/assets/` (ADR 0032). `index.ts` builds the server per profile with `Layer.unwrap`; the hosted branch provides `LearnerIdentity.hosted` and `SessionConfig.layer`.
