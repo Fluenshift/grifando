@@ -147,10 +147,15 @@ describe("Configurações, the privacy page", () => {
     expect(portuguese).not.toMatch(/tentativa|vocabulário|Academy/u);
   });
 
-  it("keeps its English version one click away, marked as English", async () => {
+  // HR-08: a reader of the English version finds it without reading Portuguese.
+  it("keeps its English version one click away, labeled and marked as English", async () => {
     renderAt("/settings");
 
     const privacy = await screen.findByRole("region", { name: "Privacidade" });
+    expect(within(privacy).getByText("(English version)")).toHaveAttribute(
+      "lang",
+      "en"
+    );
     await userEvent.click(within(privacy).getByText("Versão em inglês"));
 
     const english = within(privacy).getByRole("region", { name: "Privacy" });
