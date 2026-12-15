@@ -31,7 +31,6 @@ const SettingsPage = () => {
 };
 
 export const Route = createFileRoute("/settings")({
-  component: SettingsPage,
   // Only the local server holds the keys, so only it reports their models (GET /api/setup).
   loader: async ({ context }) =>
     context.deployProfile === "hosted"
@@ -40,4 +39,5 @@ export const Route = createFileRoute("/settings")({
           deployProfile: "local" as const,
           setup: await context.evaluationClient.getSetupStatus(),
         },
+  component: SettingsPage,
 });

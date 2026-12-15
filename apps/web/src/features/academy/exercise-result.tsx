@@ -8,6 +8,7 @@ import { matchingAnswer } from "@grifando/core/answer-checking";
 import { useRouteContext } from "@tanstack/react-router";
 import { useEffect, useId, useRef, useState } from "react";
 
+import { KeyNotice } from "../../components/key-notice";
 import { SECONDARY_BUTTON } from "../../components/notebook/buttons";
 import { Tag } from "../../components/notebook/notes";
 import { PenTick } from "../../components/notebook/pen-tick";
@@ -16,7 +17,6 @@ import { isKeyRequired } from "./academy-client";
 import { academyFailureMessage } from "./academy-failure";
 import { closestAnswer, splitTemplate } from "./attempt-form";
 import { BusyStatus, ButtonSpinner, EXPLAIN_STEPS } from "./busy-status";
-import { ExerciseKeyNotice } from "./exercise-key-notice";
 
 type ExplanationState =
   | { readonly kind: "idle" }
@@ -97,7 +97,7 @@ const ExplainMyAnswer = ({
           {state.message}
         </p>
       ) : null}
-      {state.kind === "keyRequired" ? <ExerciseKeyNotice /> : null}
+      {state.kind === "keyRequired" ? <KeyNotice purpose="exercises" /> : null}
     </div>
   );
 };

@@ -6,7 +6,7 @@ import type { SetupStatus } from "@grifando/contract";
 import { useId } from "react";
 import type { ReactNode } from "react";
 
-import { Page } from "../../components/notebook/spread";
+import { SettingsLeftPage } from "./settings-left-page";
 
 const Model = ({
   children,
@@ -16,8 +16,8 @@ const Model = ({
 }: {
   readonly children: ReactNode;
   readonly ready: boolean;
-  /** "Pronta" or "Pronto", as the title's gender asks. */
-  readonly readyWord: string;
+  /** As the title's gender asks. */
+  readonly readyWord: "Pronta" | "Pronto";
   readonly title: string;
 }) => {
   const headingId = useId();
@@ -46,35 +46,29 @@ const Model = ({
   );
 };
 
-const Restart = ({ children }: { readonly children: ReactNode }) => (
+// What to set, and that the server must restart to read it.
+const RestartHint = ({ children }: { readonly children: ReactNode }) => (
   <p className="text-ink-3 text-[13px] leading-5">
     Defina {children} no ambiente do servidor e reinicie.
   </p>
 );
 
 export const ServerModels = ({ setup }: { readonly setup: SetupStatus }) => {
-  const headingId = useId();
   const { trainer } = setup;
 
   return (
-    <Page aria-labelledby={headingId} className="min-w-0" side="left">
-      <p className="eyebrow">Configurações</p>
-      <h1 className="text-heading text-ink mt-1" id={headingId}>
-        Modelos de IA
-      </h1>
-      <p className="text-ink-3 mt-1 max-w-[60ch] text-sm">
-        Nesta instalação local, as chaves de IA ficam na configuração do
-        servidor.
-      </p>
-
+    <SettingsLeftPage
+      intro="Nesta instalação local, as chaves de IA ficam na configuração do servidor."
+      title="Modelos de IA"
+    >
       <Model readyWord="Pronta" ready={setup.configured} title="Avaliação">
         <p>
           {setup.provider} · {setup.model}
         </p>
         {setup.configured ? null : (
-          <Restart>
+          <RestartHint>
             <code>OPENROUTER_API_KEY</code>
-          </Restart>
+          </RestartHint>
         )}
       </Model>
 
@@ -93,13 +87,13 @@ export const ServerModels = ({ setup }: { readonly setup: SetupStatus }) => {
               ) : null}
             </>
           ) : (
-            <Restart>
+            <RestartHint>
               <code>ANTHROPIC_API_KEY</code>, <code>OPENROUTER_API_KEY</code> ou{" "}
               <code>GEMINI_API_KEY</code> com <code>AI_PROVIDER=gemini</code>
-            </Restart>
+            </RestartHint>
           )}
         </Model>
       )}
-    </Page>
+    </SettingsLeftPage>
   );
 };
