@@ -10,7 +10,7 @@
 // Linux or a launchd agent on macOS, and installs the agents' hooks (docs/adr/0057). It reads no
 // environment variable (only packages/env may): the service's variables are written into its file.
 import { execFile } from "node:child_process";
-import { mkdir, rm, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { homedir, userInfo } from "node:os";
 import path from "node:path";
 import type { Writable } from "node:stream";
@@ -19,6 +19,7 @@ import { promisify } from "node:util";
 import { configureHook, optionOf } from "../hook/hook-installer";
 import {
   launchdAgent,
+  portOfService,
   SERVICE_LABEL,
   SYSTEMD_UNIT,
   systemdUnit,
@@ -48,6 +49,8 @@ export interface CommandRun {
 
 const DEFAULT_PORT = 3001;
 
+const PORT_REFUSED = "--port takes a TCP port, from 1 to 65535.\n";
+
 const USAGE = [
   "Usage:",
   "  grifando service install [--data DIR] [--port PORT]",
@@ -63,18 +66,39 @@ const UNSUPPORTED_PATH = /["\\%$\n]/u;
 
 type Call = readonly [string, readonly string[]];
 
-// How each system installs, removes, starts, stops and checks the service.
+// How each system installs, removes, starts, stops and checks the service. Each action answers
+// whether it succeeded, after reporting the call that failed.
 interface Manager {
   readonly dataDirectory: string;
   readonly file: string;
   readonly fileText: (setup: ServiceSetup) => string;
-  readonly install: readonly Call[];
+  /** Loads the service's file and runs the service from it, whether it ran before or not. */
+  readonly install: () => Promise<boolean>;
   readonly isRunning: Call;
-  readonly start: Call;
-  readonly stop: Call;
+  /** Starts the service, and succeeds when it runs already. */
+  readonly start: () => Promise<boolean>;
+  readonly stop: () => Promise<boolean>;
   readonly uninstall: Call;
   readonly afterUninstall: readonly Call[];
 }
+
+// Runs the calls in order, stopping at the first that fails, which it reports.
+const runCalls = async (
+  run: CommandRun,
+  calls: readonly Call[]
+): Promise<boolean> => {
+  const [first, ...rest] = calls;
+  if (first === undefined) {
+    return true;
+  }
+  const [file, args] = first;
+  const { code, output } = await run.exec(file, args);
+  if (code !== 0) {
+    run.stdout.write(`${[file, ...args].join(" ")} failed: ${output.trim()}\n`);
+    return false;
+  }
+  return runCalls(run, rest);
+};
 
 const systemctl = (...args: string[]): Call => [
   "systemctl",
@@ -94,13 +118,17 @@ const managerOf = (run: CommandRun): Manager | undefined => {
       ),
       file: path.join(run.home, ".config", "systemd", "user", SYSTEMD_UNIT),
       fileText: systemdUnit,
-      install: [
-        systemctl("daemon-reload"),
-        systemctl("enable", "--now", SYSTEMD_UNIT),
-      ],
+      // A running unit keeps the file it started from until it restarts; `restart` also starts a
+      // stopped one.
+      install: () =>
+        runCalls(run, [
+          systemctl("daemon-reload"),
+          systemctl("enable", SYSTEMD_UNIT),
+          systemctl("restart", SYSTEMD_UNIT),
+        ]),
       isRunning: systemctl("is-active", SYSTEMD_UNIT),
-      start: systemctl("start", SYSTEMD_UNIT),
-      stop: systemctl("stop", SYSTEMD_UNIT),
+      start: () => runCalls(run, [systemctl("start", SYSTEMD_UNIT)]),
+      stop: () => runCalls(run, [systemctl("stop", SYSTEMD_UNIT)]),
       uninstall: systemctl("disable", "--now", SYSTEMD_UNIT),
     };
   }
@@ -112,11 +140,16 @@ const managerOf = (run: CommandRun): Manager | undefined => {
       `${SERVICE_LABEL}.plist`
     );
     const domain = `gui/${String(run.uid)}`;
+    const service = `${domain}/${SERVICE_LABEL}`;
     const bootstrap: Call = ["launchctl", ["bootstrap", domain, file]];
-    const bootout: Call = [
-      "launchctl",
-      ["bootout", `${domain}/${SERVICE_LABEL}`],
-    ];
+    const bootout: Call = ["launchctl", ["bootout", service]];
+    const print: Call = ["launchctl", ["print", service]];
+    // `bootstrap` fails on an agent launchd has loaded already.
+    const isLoaded = async () => {
+      const [program, args] = print;
+      const { code } = await run.exec(program, args);
+      return code === 0;
+    };
     return {
       afterUninstall: [],
       dataDirectory: path.join(
@@ -128,10 +161,17 @@ const managerOf = (run: CommandRun): Manager | undefined => {
       ),
       file,
       fileText: launchdAgent,
-      install: [bootstrap],
-      isRunning: ["launchctl", ["print", `${domain}/${SERVICE_LABEL}`]],
-      start: bootstrap,
-      stop: bootout,
+      install: async () =>
+        runCalls(run, (await isLoaded()) ? [bootout, bootstrap] : [bootstrap]),
+      isRunning: print,
+      start: async () =>
+        runCalls(
+          run,
+          (await isLoaded())
+            ? [["launchctl", ["kickstart", service]]]
+            : [bootstrap]
+        ),
+      stop: () => runCalls(run, [bootout]),
       uninstall: bootout,
     };
   }
@@ -158,40 +198,25 @@ const setupOf = (
   };
 };
 
-// The port `--port` names, the default without it, or nothing when it names no TCP port.
-const portOf = (argv: readonly string[]): number | undefined => {
+// The port `--port` names, `fallback` without it, or nothing when it names no TCP port.
+const portOf = (
+  argv: readonly string[],
+  fallback: number
+): number | undefined => {
   if (!argv.includes("--port")) {
-    return DEFAULT_PORT;
+    return fallback;
   }
   const value = optionOf(argv, "--port") ?? "";
   const port = /^\d{1,5}$/u.test(value) ? Number(value) : 0;
   return port >= 1 && port <= 65_535 ? port : undefined;
 };
 
-// Runs the calls in order, stopping at the first that fails, which it reports.
-const runCalls = async (
-  run: CommandRun,
-  calls: readonly Call[]
-): Promise<boolean> => {
-  const [first, ...rest] = calls;
-  if (first === undefined) {
-    return true;
-  }
-  const [file, args] = first;
-  const { code, output } = await run.exec(file, args);
-  if (code !== 0) {
-    run.stdout.write(`${[file, ...args].join(" ")} failed: ${output.trim()}\n`);
-    return false;
-  }
-  return runCalls(run, rest);
-};
-
 const install = async (run: CommandRun, manager: Manager): Promise<number> => {
   const options = run.argv.slice(2);
-  const port = portOf(options);
+  const port = portOf(options, DEFAULT_PORT);
   const data = optionOf(options, "--data");
   if (port === undefined) {
-    run.stdout.write("--port takes a TCP port, from 1 to 65535.\n");
+    run.stdout.write(PORT_REFUSED);
     return 1;
   }
   if (
@@ -220,7 +245,7 @@ const install = async (run: CommandRun, manager: Manager): Promise<number> => {
   }
   await mkdir(path.dirname(manager.file), { recursive: true });
   await writeFile(manager.file, manager.fileText(setup));
-  if (!(await runCalls(run, manager.install))) {
+  if (!(await manager.install())) {
     return 1;
   }
   run.stdout.write(
@@ -243,11 +268,21 @@ const uninstall = async (
   return 0;
 };
 
+// The port the installed service's file names, or the default when there is none.
+const installedPort = async (manager: Manager): Promise<number> => {
+  const text = await readFile(manager.file, "utf-8").catch(() => "");
+  return portOfService(text) ?? DEFAULT_PORT;
+};
+
 const status = async (run: CommandRun, manager: Manager): Promise<number> => {
-  const port = portOf(run.argv.slice(1));
+  const port = portOf(run.argv.slice(1), await installedPort(manager));
+  if (port === undefined) {
+    run.stdout.write(PORT_REFUSED);
+    return 1;
+  }
   const [file, args] = manager.isRunning;
   const { code } = await run.exec(file, args);
-  if (code !== 0 || port === undefined) {
+  if (code !== 0) {
     run.stdout.write("Grifando's service is not running.\n");
     return 1;
   }
@@ -285,7 +320,7 @@ const serviceAction = async (
     }
     case "start":
     case "stop": {
-      const done = await runCalls(run, [manager[action]]);
+      const done = await manager[action]();
       run.stdout.write(done ? `Grifando's service: ${action} done.\n` : "");
       return done ? 0 : 1;
     }
