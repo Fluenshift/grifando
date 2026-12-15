@@ -46,6 +46,19 @@ const dayFormatter = new Intl.DateTimeFormat("pt-BR", {
 
 const countFormatter = new Intl.NumberFormat("pt-BR");
 
+const DAY_MILLISECONDS = 24 * 60 * 60 * 1000;
+// From this many whole days, a waiting prompt says how long it has waited: none expires
+// (docs/adr/0059).
+const LONG_WAIT_DAYS = 14;
+
+// How long a prompt has waited, when that is long, or nothing.
+const waitMark = (writtenAt: string, now: number) => {
+  const days = Math.floor((now - Date.parse(writtenAt)) / DAY_MILLISECONDS);
+  return days >= LONG_WAIT_DAYS
+    ? ` · esperando há ${countFormatter.format(days)} dias`
+    : "";
+};
+
 const NO_ENGLISH = "Não há inglês para avaliar neste prompt.";
 const SET_ASIDE_FAILED =
   "Não deu para deixar este prompt de lado agora. Tente de novo.";
@@ -77,9 +90,12 @@ interface ItemActions {
 
 const PromptItem = ({
   actions,
+  now,
   prompt,
 }: {
   readonly actions: ItemActions;
+  /** When the list was loaded, in milliseconds. */
+  readonly now: number;
   readonly prompt: CapturedPrompt;
 }) => {
   const failure = actions.failures.get(prompt.id);
@@ -99,6 +115,7 @@ const PromptItem = ({
         {AGENT_WORDS[prompt.agent]} ·{" "}
         {dayFormatter.format(new Date(prompt.writtenAt))}
         {prompt.language === "mixed" ? " · misturado" : ""}
+        {waitMark(prompt.writtenAt, now)}
       </p>
       {failure === undefined ? null : (
         <p className="text-pen mt-2 mb-0 text-sm font-semibold" role="alert">
@@ -133,14 +150,16 @@ const PromptItem = ({
 
 const PromptList = ({
   actions,
+  now,
   prompts,
 }: {
   readonly actions: ItemActions;
+  readonly now: number;
   readonly prompts: readonly CapturedPrompt[];
 }) => (
   <ol className="m-0 list-none p-0">
     {prompts.map((prompt) => (
-      <PromptItem actions={actions} key={prompt.id} prompt={prompt} />
+      <PromptItem actions={actions} key={prompt.id} now={now} prompt={prompt} />
     ))}
   </ol>
 );
@@ -166,7 +185,7 @@ const NothingCaptured = () => {
 };
 
 const CapturedPage = () => {
-  const { captured, judgeConfigured } = routeApi.useLoaderData();
+  const { captured, judgeConfigured, loadedAt } = routeApi.useLoaderData();
   const { evaluationClient } = routeApi.useRouteContext();
   const navigate = useNavigate();
   const router = useRouter();
@@ -280,7 +299,11 @@ const CapturedPage = () => {
             <p className="text-ink-3 mt-1 mb-0 text-[13px]">
               Os prompts com mais inglês fora de código.
             </p>
-            <PromptList actions={actions} prompts={captured.suggested} />
+            <PromptList
+              actions={actions}
+              now={loadedAt}
+              prompts={captured.suggested}
+            />
           </section>
         )}
         {nothingCaptured ? (
@@ -299,7 +322,7 @@ const CapturedPage = () => {
                       : ""
                   }`}
             </p>
-            <PromptList actions={actions} prompts={english} />
+            <PromptList actions={actions} now={loadedAt} prompts={english} />
           </section>
         )}
         {othersCount === 0 ? null : (
@@ -314,7 +337,7 @@ const CapturedPage = () => {
                 Aqui estão os mais recentes.
               </p>
             ) : null}
-            <PromptList actions={actions} prompts={others} />
+            <PromptList actions={actions} now={loadedAt} prompts={others} />
           </details>
         )}
       </Page>
@@ -334,11 +357,17 @@ export const Route = createFileRoute("/captured")({
   }): Promise<{
     readonly captured: CapturedPrompts;
     readonly judgeConfigured: boolean;
+    /** When the list was loaded, in milliseconds, for how long each prompt has waited. */
+    readonly loadedAt: number;
   }> => {
     const [captured, setup] = await Promise.all([
       context.evaluationClient.listCapturedPrompts(),
       context.evaluationClient.getSetupStatus(),
     ]);
-    return { captured, judgeConfigured: setup.configured };
+    return {
+      captured,
+      judgeConfigured: setup.configured,
+      loadedAt: Date.now(),
+    };
   },
 });
