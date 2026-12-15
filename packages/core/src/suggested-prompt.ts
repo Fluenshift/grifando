@@ -12,7 +12,7 @@ import { decodeUtf8, encodeUtf8 } from "./utf8";
 export const SUGGESTED_PROMPTS = 3;
 
 /** The words of a text outside its Protected Technical Content. */
-export const wordsOutsideCode = (text: string): number => {
+export const wordsOutsideProtectedContent = (text: string): number => {
   const bytes = encodeUtf8(text);
   for (const span of findProtectedTechnicalContent(text)) {
     bytes.fill(0x20, span.byteStart, span.byteEnd);
@@ -28,7 +28,10 @@ export const suggestedPrompts = <
 ): readonly P[] =>
   prompts
     .filter((prompt) => prompt.language === "en")
-    .map((prompt) => ({ prompt, words: wordsOutsideCode(prompt.text) }))
+    .map((prompt) => ({
+      prompt,
+      words: wordsOutsideProtectedContent(prompt.text),
+    }))
     .filter(({ words }) => words > 0)
     .toSorted((first, second) => second.words - first.words)
     .slice(0, SUGGESTED_PROMPTS)

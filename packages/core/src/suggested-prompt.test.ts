@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { suggestedPrompts, wordsOutsideCode } from "./suggested-prompt";
+import {
+  suggestedPrompts,
+  wordsOutsideProtectedContent,
+} from "./suggested-prompt";
 
 const CODE_QUESTION = [
   "Why does this fail? It should return the value:",
@@ -12,18 +15,20 @@ const CODE_QUESTION = [
 
 const english = (text: string) => ({ language: "en" as const, text });
 
-describe("wordsOutsideCode", () => {
+describe("wordsOutsideProtectedContent", () => {
   it("counts the words of plain text", () => {
-    expect(wordsOutsideCode("Please fix the failing test.")).toBe(5);
+    expect(wordsOutsideProtectedContent("Please fix the failing test.")).toBe(
+      5
+    );
   });
 
   it("leaves out the words of a code block", () => {
-    expect(wordsOutsideCode(CODE_QUESTION)).toBe(9);
+    expect(wordsOutsideProtectedContent(CODE_QUESTION)).toBe(9);
   });
 });
 
 describe("suggestedPrompts", () => {
-  it("suggests the three English prompts with the most words outside code, most first", () => {
+  it("suggests the three English prompts with the most words outside Protected Technical Content, most first", () => {
     const prompts = [
       english(
         "Please fix the failing test and tell me which assertion broke first."

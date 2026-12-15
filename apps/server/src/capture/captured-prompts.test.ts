@@ -148,8 +148,9 @@ describe("Captured Prompts", () => {
     ]);
   });
 
-  // ADR 0059: Coletados suggests the English prompts with the most English outside code.
-  it("suggests the three English prompts with the most words outside code, and the next once one leaves", async () => {
+  // ADR 0059: Coletados suggests the English prompts with the most words outside Protected
+  // Technical Content.
+  it("suggests the three English prompts with the most words outside Protected Technical Content, and the next once one leaves", async () => {
     const run = await withDatabase();
     const texts = [
       "Please fix the failing test and tell me which assertion broke first.",
