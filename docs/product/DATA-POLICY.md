@@ -39,7 +39,8 @@ When the Learner uses the Academy, it also stores:
 - a Category Ability estimate for each Mistake Category.
 
 When a coding agent's hook sends a prompt (ADR 0057), it also stores it as a Captured Prompt:
-the agent, the typed text, when it was typed, and a hash of the text. Evaluating a Captured
+the agent, the typed text, when it was typed, and a hash of the text. A prompt in Portuguese, or
+one that is a command or a few words, is not stored. Evaluating a Captured
 Prompt or setting it aside erases its text and keeps the hash, so that the same text is not kept
 again.
 

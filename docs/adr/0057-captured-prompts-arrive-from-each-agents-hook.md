@@ -26,9 +26,10 @@
    Grifando the Learner runs: the `local` profile, in Docker or not, at a URL the Learner sets.
    #459 builds the hook and its installer.
 2. The server keeps a prompt when it reads as typed (no slash command, shell or memory line, at
-   least three words, without paste placeholders or NUL characters) and fits a Writing Sample's
-   caps, once per text: a text held or set aside before is not kept again. It answers whether the
-   prompt joined the list.
+   least three words, without paste placeholders or NUL characters), fits a Writing Sample's
+   caps, and is not in Portuguese by ADR 0056's language tag (#462: Jhefferson asked that Grifando
+   set Portuguese prompts aside by itself), once per text: a text held or set aside before is not
+   kept again. It answers whether the prompt joined the list.
 3. The hook stamps when the prompt was typed, which a prompt held while Grifando was not running
    carries with it. A missing or impossible time, or one later than the arrival, reads as the
    arrival.
