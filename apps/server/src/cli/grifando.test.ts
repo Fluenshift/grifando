@@ -98,8 +98,102 @@ const exists = (file: string) =>
     () => false
   );
 
+const DONE = { code: 0, output: "" };
+
+// A fake systemd user manager: a running service keeps the unit it started from until it
+// restarts, as systemd's does, so a test sees the port and data the running service uses.
+const fakeSystemd = (home: string) => {
+  const calls: string[] = [];
+  const state: { loaded: string; running: string | undefined } = {
+    loaded: "",
+    running: undefined,
+  };
+  const exec: Exec = async (file, args) => {
+    calls.push([file, ...args].join(" "));
+    switch (args[1]) {
+      case "daemon-reload": {
+        state.loaded = await readFile(unitFile(home), "utf-8").catch(() => "");
+        return DONE;
+      }
+      case "enable": {
+        state.running ??= args.includes("--now") ? state.loaded : undefined;
+        return DONE;
+      }
+      case "start": {
+        state.running ??= state.loaded;
+        return DONE;
+      }
+      case "restart": {
+        state.running = state.loaded;
+        return DONE;
+      }
+      case "stop":
+      case "disable": {
+        state.running = undefined;
+        return DONE;
+      }
+      case "is-active": {
+        return state.running === undefined
+          ? { code: 3, output: "inactive\n" }
+          : { code: 0, output: "active\n" };
+      }
+      default: {
+        return DONE;
+      }
+    }
+  };
+  return { calls, exec, running: () => state.running };
+};
+
+const NOT_LOADED = {
+  code: 113,
+  output:
+    'Could not find service "com.fluenshift.grifando" in domain for port\n',
+};
+
+// A fake launchd: `bootstrap` loads the agent's file and fails on a label already loaded, and
+// `bootout` fails on one that is not, as launchctl does.
+const fakeLaunchd = () => {
+  const calls: string[] = [];
+  const state: { loaded: string | undefined } = { loaded: undefined };
+  const exec: Exec = async (file, args) => {
+    calls.push([file, ...args].join(" "));
+    const [verb, , agent = ""] = args;
+    switch (verb) {
+      case "bootstrap": {
+        if (state.loaded !== undefined) {
+          return {
+            code: 5,
+            output: "Bootstrap failed: 5: Input/output error\n",
+          };
+        }
+        const text = await readFile(agent, "utf-8").catch(() => null);
+        if (text === null) {
+          return {
+            code: 5,
+            output: "Bootstrap failed: 5: Input/output error\n",
+          };
+        }
+        state.loaded = text;
+        return DONE;
+      }
+      case "bootout": {
+        if (state.loaded === undefined) {
+          return { code: 3, output: "Boot-out failed: 3: No such process\n" };
+        }
+        state.loaded = undefined;
+        return DONE;
+      }
+      default: {
+        return state.loaded === undefined ? NOT_LOADED : DONE;
+      }
+    }
+  };
+  return { calls, exec, loaded: () => state.loaded };
+};
+
 describe("grifando service on Linux", () => {
-  it("installs a user unit that runs the checkout's server, then enables and starts it", async () => {
+  it("installs a user unit that runs the checkout's server, then enables and restarts it", async () => {
     const home = await temporaryHome();
     const { calls, exec } = recordingExec();
 
@@ -123,9 +217,25 @@ describe("grifando service on Linux", () => {
     );
     expect(calls).toStrictEqual([
       "systemctl --user daemon-reload",
-      "systemctl --user enable --now grifando.service",
+      "systemctl --user enable grifando.service",
+      "systemctl --user restart grifando.service",
     ]);
     expect(stdout).toContain("http://127.0.0.1:3001");
+  });
+
+  it("restarts a running service when installed again, so that it runs on the new port", async () => {
+    const home = await temporaryHome();
+    const systemd = fakeSystemd(home);
+    await command(["service", "install"], home, { exec: systemd.exec });
+
+    const { code } = await command(
+      ["service", "install", "--port", "3100"],
+      home,
+      { exec: systemd.exec }
+    );
+
+    expect(code).toBe(0);
+    expect(systemd.running()).toContain('Environment="SERVER_PORT=3100"');
   });
 
   it("keeps the data where --data names, from the current directory, on the port --port names", async () => {
@@ -173,7 +283,7 @@ describe("grifando service on Linux", () => {
   it("says what failed when systemd refuses the unit", async () => {
     const home = await temporaryHome();
     const { exec } = recordingExec([
-      "systemctl --user enable --now grifando.service",
+      "systemctl --user enable grifando.service",
     ]);
 
     const { code, stdout } = await command(["service", "install"], home, {
@@ -181,7 +291,7 @@ describe("grifando service on Linux", () => {
     });
 
     expect(code).toBe(1);
-    expect(stdout).toContain("systemctl --user enable --now grifando.service");
+    expect(stdout).toContain("systemctl --user enable grifando.service");
     expect(stdout).toContain("Failed to connect to bus");
   });
 
@@ -270,15 +380,43 @@ describe("grifando service on Linux", () => {
     expect(silent.code).toBe(1);
     expect(silent.asked).toStrictEqual(["http://127.0.0.1:3100"]);
   });
+
+  it("checks the port the service was installed on", async () => {
+    const home = await temporaryHome();
+    const systemd = fakeSystemd(home);
+    await command(["service", "install", "--port", "3100"], home, {
+      exec: systemd.exec,
+    });
+
+    const { asked, code } = await command(["status"], home, {
+      exec: systemd.exec,
+    });
+
+    expect(code).toBe(0);
+    expect(asked).toStrictEqual(["http://127.0.0.1:3100"]);
+  });
+
+  it("refuses a --port that names no TCP port before it checks the service", async () => {
+    const home = await temporaryHome();
+    const { calls, exec } = recordingExec([], "active\n");
+
+    const { code, stdout } = await command(["status", "--port", "web"], home, {
+      exec,
+    });
+
+    expect(code).toBe(1);
+    expect(stdout).toContain("--port takes a TCP port, from 1 to 65535.");
+    expect(calls).toStrictEqual([]);
+  });
 });
 
 describe("grifando service on macOS", () => {
   it("installs a launch agent that keeps its data under Application Support, and loads it", async () => {
     const home = await temporaryHome();
-    const { calls, exec } = recordingExec();
+    const launchd = fakeLaunchd();
 
     const { code } = await command(["service", "install"], home, {
-      exec,
+      exec: launchd.exec,
       platform: "darwin",
     });
 
@@ -286,9 +424,63 @@ describe("grifando service on macOS", () => {
     expect(await readFile(agentFile(home), "utf-8")).toContain(
       `<string>${home}/Library/Application Support/Grifando/pglite</string>`
     );
-    expect(calls).toStrictEqual([
+    expect(launchd.calls).toStrictEqual([
+      "launchctl print gui/501/com.fluenshift.grifando",
       `launchctl bootstrap gui/501 ${agentFile(home)}`,
     ]);
+  });
+
+  it("loads the new agent when installed again over a loaded one", async () => {
+    const home = await temporaryHome();
+    const launchd = fakeLaunchd();
+    await command(["service", "install"], home, {
+      exec: launchd.exec,
+      platform: "darwin",
+    });
+
+    const { code } = await command(
+      ["service", "install", "--port", "3100"],
+      home,
+      { exec: launchd.exec, platform: "darwin" }
+    );
+
+    expect(code).toBe(0);
+    expect(launchd.loaded()).toContain(
+      "<key>SERVER_PORT</key>\n    <string>3100</string>"
+    );
+  });
+
+  it("starts a loaded agent without loading it again", async () => {
+    const home = await temporaryHome();
+    const launchd = fakeLaunchd();
+    await command(["service", "install"], home, {
+      exec: launchd.exec,
+      platform: "darwin",
+    });
+
+    const { code } = await command(["start"], home, {
+      exec: launchd.exec,
+      platform: "darwin",
+    });
+
+    expect(code).toBe(0);
+    expect(launchd.loaded()).toBeDefined();
+  });
+
+  it("checks the port the agent was installed on", async () => {
+    const home = await temporaryHome();
+    const launchd = fakeLaunchd();
+    await command(["service", "install", "--port", "3100"], home, {
+      exec: launchd.exec,
+      platform: "darwin",
+    });
+
+    const { asked } = await command(["status"], home, {
+      exec: launchd.exec,
+      platform: "darwin",
+    });
+
+    expect(asked).toStrictEqual(["http://127.0.0.1:3100"]);
   });
 
   it("unloads and removes the agent on uninstall", async () => {
@@ -311,17 +503,20 @@ describe("grifando service on macOS", () => {
   it.each([
     [
       "start",
-      (home: string) => `launchctl bootstrap gui/501 ${agentFile(home)}`,
+      (home: string) => [
+        "launchctl print gui/501/com.fluenshift.grifando",
+        `launchctl bootstrap gui/501 ${agentFile(home)}`,
+      ],
     ],
-    ["stop", () => "launchctl bootout gui/501/com.fluenshift.grifando"],
-    ["status", () => "launchctl print gui/501/com.fluenshift.grifando"],
-  ])("%s goes through launchctl", async (action, call) => {
+    ["stop", () => ["launchctl bootout gui/501/com.fluenshift.grifando"]],
+    ["status", () => ["launchctl print gui/501/com.fluenshift.grifando"]],
+  ])("%s goes through launchctl", async (action, expected) => {
     const home = await temporaryHome();
-    const { calls, exec } = recordingExec();
+    const launchd = fakeLaunchd();
 
-    await command([action], home, { exec, platform: "darwin" });
+    await command([action], home, { exec: launchd.exec, platform: "darwin" });
 
-    expect(calls).toStrictEqual([call(home)]);
+    expect(launchd.calls).toStrictEqual(expected(home));
   });
 });
 
