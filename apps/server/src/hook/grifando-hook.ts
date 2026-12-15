@@ -29,7 +29,7 @@ import type {
   CapturedPromptSubmission,
 } from "@grifando/contract";
 
-import { runHook } from "./capture-hook";
+import { isRecord, runHook } from "./capture-hook";
 import type { Delivery, HookQueue, QueuedSubmission } from "./capture-hook";
 import {
   configureHook,
@@ -40,9 +40,6 @@ import {
 
 const isAgent = (value: string | undefined): value is CaptureAgent =>
   value === "claude-code" || value === "codex" || value === "antigravity";
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
 
 const queuedOf = (name: string, content: string): QueuedSubmission[] => {
   try {

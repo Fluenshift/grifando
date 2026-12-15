@@ -12,7 +12,7 @@ import {
 import path from "node:path";
 import type { Writable } from "node:stream";
 
-import { withCaptureHook, withoutCaptureHook } from "./capture-hook";
+import { isRecord, withCaptureHook, withoutCaptureHook } from "./capture-hook";
 
 export const DEFAULT_URL = "http://127.0.0.1:3001";
 
@@ -21,9 +21,6 @@ const SETTINGS_FILES: Readonly<Record<string, readonly string[]>> = {
   "claude-code": [".claude", "settings.json"],
   codex: [".codex", "hooks.json"],
 };
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
 
 export const optionOf = (argv: readonly string[], name: string) => {
   const at = argv.indexOf(name);

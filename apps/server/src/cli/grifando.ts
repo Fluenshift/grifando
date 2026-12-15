@@ -16,6 +16,7 @@ import path from "node:path";
 import type { Writable } from "node:stream";
 import { promisify } from "node:util";
 
+import { isRecord } from "../hook/capture-hook";
 import { configureHook, optionOf } from "../hook/hook-installer";
 import {
   launchdAgent,
@@ -352,9 +353,6 @@ export const main = (run: CommandRun): Promise<number> => {
   run.stdout.write(USAGE);
   return Promise.resolve(1);
 };
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
 
 /** Whether the Grifando at `url` answers its health check. */
 const answersAt = async (url: string): Promise<boolean> => {

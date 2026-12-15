@@ -26,7 +26,8 @@ export interface HookQueue {
   readonly remove: (entry: QueuedSubmission) => Promise<void>;
 }
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
+/** Whether a value parsed from JSON is an object, neither null nor an array. */
+export const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
 const parsed = (text: string): unknown => {
