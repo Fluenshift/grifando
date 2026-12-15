@@ -38,14 +38,14 @@ pnpm docker:down                 # stop and remove the container; the data stays
 The `grifando` command runs the built server as a service of your user (ADR 0058): a systemd user unit on Linux, a launchd agent on macOS. It starts at login, without Docker, on `127.0.0.1:3001`, the address the capture hook sends to, and reads the AI keys from `apps/server/.env`, so no service file holds a key. After `pnpm build`:
 
 ```bash
-node apps/server/dist/grifando.mjs service install                    # data in ~/.local/share/grifando/pglite
+node apps/server/dist/grifando.mjs service install                    # data in your user's data directory
 node apps/server/dist/grifando.mjs service install --data .data/pglite # or keep the Docker profile's data
 node apps/server/dist/grifando.mjs status                             # running, and answering?
 node apps/server/dist/grifando.mjs stop                               # or start
 node apps/server/dist/grifando.mjs service uninstall                  # the data stays
 ```
 
-The service and `pnpm docker:up` publish the same port: run one of them. A rebuild takes effect after `grifando stop` and `grifando start`.
+Without `--data`, the data lives in `~/.local/share/grifando/pglite` on Linux and in `~/Library/Application Support/Grifando/pglite` on macOS. The service and `pnpm docker:up` publish the same port: run one of them. A rebuild takes effect after `grifando stop` and `grifando start`.
 
 ## Capturing prompts
 
