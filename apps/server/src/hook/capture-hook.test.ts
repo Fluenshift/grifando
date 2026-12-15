@@ -291,18 +291,22 @@ describe("runHook's limits", () => {
     expect(held()).toStrictEqual(["Why does the build fail on CI?"]);
   });
 
-  it("drops a queued prompt older than seven days without sending it", async () => {
+  // ADR 0059: no prompt is lost, however long Grifando stayed away.
+  it("sends a queued prompt of any age once Grifando answers", async () => {
     const { held, queue } = memoryQueue([
       submission(
-        "Stale held prompt here.",
-        new Date(NOW.getTime() - 8 * 24 * 60 * 60 * 1000).toISOString()
+        "Long held prompt here.",
+        new Date(NOW.getTime() - 30 * 24 * 60 * 60 * 1000).toISOString()
       ),
     ]);
     const server = grifando(() => "delivered");
 
     await hook("Why does the build fail on CI?", queue, server.send);
 
-    expect(server.received).toStrictEqual(["Why does the build fail on CI?"]);
+    expect(server.received).toStrictEqual([
+      "Long held prompt here.",
+      "Why does the build fail on CI?",
+    ]);
     expect(held()).toStrictEqual([]);
   });
 });
