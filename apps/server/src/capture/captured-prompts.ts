@@ -31,11 +31,15 @@ const isCaptureAgent = Schema.is(CaptureAgent);
 const hashOf = (text: string) =>
   createHash("sha256").update(text, "utf-8").digest("hex");
 
-// When the hook says the prompt was typed: its time when it reads as an instant no later than
+// The earliest time a hook may give: no agent hook ran before 2000, and Postgres holds no time
+// before 4713 BC, which a forged one could ask for.
+const EARLIEST = Date.parse("2000-01-01T00:00:00.000Z");
+
+// When the hook says the prompt was typed: its time when it reads as an instant between 2000 and
 // now, which a prompt held while Grifando was not running carries; the arrival otherwise.
 const writtenAtOf = (writtenAt: string | undefined, arrival: Date): Date => {
   const typed = writtenAt === undefined ? Number.NaN : Date.parse(writtenAt);
-  return Number.isNaN(typed) || typed > arrival.getTime()
+  return Number.isNaN(typed) || typed < EARLIEST || typed > arrival.getTime()
     ? arrival
     : new Date(typed);
 };

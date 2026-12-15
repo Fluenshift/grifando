@@ -52,8 +52,13 @@ const submission = (text: string) => ({
   writtenAt: "2026-12-14T21:00:00.000Z",
 });
 
-// A Grifando on a free loopback port that answers every request with `status`, after `delay`.
-const grifandoAnswering = async (status: number, delay = 0) => {
+// A Grifando on a free loopback port that answers every request with `status` and `body`, after
+// `delay`.
+const grifandoAnswering = async (
+  status: number,
+  delay = 0,
+  body = JSON.stringify({ captured: true })
+) => {
   const received: unknown[] = [];
   const { promise, resolve } = Promise.withResolvers<string>();
   const server = createServer((request, response) => {
@@ -67,7 +72,7 @@ const grifandoAnswering = async (status: number, delay = 0) => {
       });
       setTimeout(() => {
         response.writeHead(status, { "content-type": "application/json" });
-        response.end(JSON.stringify({ captured: true }));
+        response.end(body);
       }, delay);
     });
   });
@@ -204,6 +209,19 @@ describe("httpSend", () => {
 
     expect(await httpSend(grifando.url)(submission("Why does it fail?"))).toBe(
       delivery
+    );
+  });
+
+  // Another program on Grifando's port must not swallow the queue (#467).
+  it("reads a success that is not Grifando's receipt as unreachable", async () => {
+    const other = await grifandoAnswering(
+      200,
+      0,
+      "<html>Vite dev server</html>"
+    );
+
+    expect(await httpSend(other.url)(submission("Why does it fail?"))).toBe(
+      "unreachable"
     );
   });
 
@@ -347,6 +365,56 @@ describe("the command", () => {
         ],
       },
     });
+  });
+
+  // A settings file it cannot read is the Learner's, not Grifando's, to fix (#467).
+  it("leaves a settings file that is not JSON as it is", async () => {
+    const home = await temporaryDirectory();
+    const settingsPath = path.join(home, ".claude", "settings.json");
+    await mkdir(path.dirname(settingsPath), { recursive: true });
+    await writeFile(settingsPath, '{ "theme": "light", }\n');
+
+    const installed = await run(["install", "claude-code"], home);
+    const uninstalled = await run(["uninstall", "claude-code"], home);
+    const content = await readFile(settingsPath, "utf-8");
+
+    expect([installed.code, uninstalled.code]).toStrictEqual([1, 1]);
+    expect(content).toBe('{ "theme": "light", }\n');
+  });
+
+  it("refuses an address that is not http or https", async () => {
+    const home = await temporaryDirectory();
+
+    const result = await run(
+      ["install", "claude-code", "--url", "127.0.0.1:3001"],
+      home
+    );
+    const settings = await readFile(
+      path.join(home, ".claude", "settings.json"),
+      "utf-8"
+    ).catch(() => "none");
+
+    expect([result.code, settings]).toStrictEqual([1, "none"]);
+  });
+
+  // Prompts never delivered are the Learner's text: uninstalling takes them away too (#467).
+  it("removes the queue on uninstall", async () => {
+    const home = await temporaryDirectory();
+    const queueDirectory = path.join(
+      home,
+      ".local",
+      "state",
+      "grifando",
+      "queue"
+    );
+    await mkdir(queueDirectory, { recursive: true });
+    await writeFile(path.join(queueDirectory, "0001-held.json"), "{}");
+
+    await run(["install", "claude-code"], home);
+    await run(["uninstall", "claude-code"], home);
+    const left = await readdir(queueDirectory).catch(() => "removed");
+
+    expect(left).toBe("removed");
   });
 
   it("refuses to install for an agent it does not know", async () => {

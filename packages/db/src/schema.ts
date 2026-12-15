@@ -559,9 +559,9 @@ export const capturedPrompts = pgTable(
       foreignColumns: [learners.id],
       name: "captured_prompts_learner_fk",
     }).onDelete("cascade"),
-    unique("captured_prompts_learner_agent_hash_unique").on(
+    // Once per text, whichever agent sent it (docs/adr/0057, decision 2).
+    unique("captured_prompts_learner_hash_unique").on(
       table.learnerId,
-      table.agent,
       table.textHash
     ),
     index("captured_prompts_learner_written_at_idx").on(

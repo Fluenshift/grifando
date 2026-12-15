@@ -1,0 +1,2 @@
+ALTER TABLE "captured_prompts" DROP CONSTRAINT "captured_prompts_learner_agent_hash_unique";--> statement-breakpoint
+ALTER TABLE "captured_prompts" ADD CONSTRAINT "captured_prompts_learner_hash_unique" UNIQUE("learner_id","text_hash");

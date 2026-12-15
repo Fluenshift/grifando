@@ -45,70 +45,99 @@ export const promptOf = (event: string): string | undefined => {
 
 type Send = (submission: CapturedPromptSubmission) => Promise<Delivery>;
 
-// Sends the queued prompts in order and forgets each one Grifando took or refused; answers
-// whether Grifando could still be reached after the last one tried.
-const flush = async (
+// A queued prompt older than this is dropped unsent: one Grifando never took in a week will not
+// be taken, and it must not hold the queue back.
+const WEEK_MILLISECONDS = 7 * 24 * 60 * 60 * 1000;
+
+interface DrainLimits {
+  readonly budgetMilliseconds: number;
+  readonly clock: () => number;
+  readonly oldest: number;
+  readonly start: number;
+}
+
+// Sends the queued prompts in order, within the time budget, and forgets each one Grifando took
+// or refused; it stops at the first Grifando cannot take now.
+const drain = async (
   queue: HookQueue,
   send: Send,
-  entries: readonly QueuedSubmission[]
-): Promise<boolean> => {
+  entries: readonly QueuedSubmission[],
+  limits: DrainLimits
+): Promise<void> => {
   const [first, ...rest] = entries;
-  if (first === undefined) {
-    return true;
+  if (
+    first === undefined ||
+    limits.clock() - limits.start >= limits.budgetMilliseconds
+  ) {
+    return;
   }
-  const delivery = await send(first.submission);
-  if (delivery === "unreachable") {
-    return false;
+  const typedAt = Date.parse(first.submission.writtenAt ?? "");
+  if (Number.isNaN(typedAt) || typedAt >= limits.oldest) {
+    const delivery = await send(first.submission);
+    if (delivery === "unreachable") {
+      return;
+    }
   }
   await queue.remove(first);
-  return flush(queue, send, rest);
+  await drain(queue, send, rest, limits);
 };
 
 /**
- * Runs the hook for one event: the queue first, oldest first, then the event's prompt, dated now;
- * a prompt Grifando cannot take now joins the queue, behind those still waiting.
+ * Runs the hook for one event: its prompt, dated now, joins the queue first, so that an agent
+ * that kills the hook loses nothing; then the queue goes to Grifando, oldest first, within the
+ * time budget, and what is left waits for the next prompt.
  */
 export const runHook = async ({
   agent,
+  budgetMilliseconds,
+  clock,
   event,
   now,
   queue,
   send,
 }: {
   readonly agent: CaptureAgent;
+  /** How long the queue may take to send, by `clock`, before the rest waits for the next prompt. */
+  readonly budgetMilliseconds: number;
+  /** Milliseconds, for the budget. */
+  readonly clock: () => number;
   readonly event: string;
   readonly now: () => Date;
   readonly queue: HookQueue;
   readonly send: Send;
 }): Promise<void> => {
-  const reachable = await flush(queue, send, await queue.entries());
+  const moment = now();
   const text = promptOf(event);
-  if (text === undefined) {
-    return;
+  if (text !== undefined) {
+    await queue.add({ agent, text, writtenAt: moment.toISOString() });
   }
-  const submission: CapturedPromptSubmission = {
-    agent,
-    text,
-    writtenAt: now().toISOString(),
-  };
-  const delivery = reachable ? await send(submission) : "unreachable";
-  if (delivery === "unreachable") {
-    await queue.add(submission);
-  }
+  await drain(queue, send, await queue.entries(), {
+    budgetMilliseconds,
+    clock,
+    oldest: moment.getTime() - WEEK_MILLISECONDS,
+    start: clock(),
+  });
 };
 
 // The mark of the capture hook among an agent's hooks: the command names its file.
 const MARK = "grifando-hook";
 
-const isCaptureHook = (group: unknown) =>
-  isRecord(group) &&
-  Array.isArray(group.hooks) &&
-  group.hooks.some(
-    (hook) =>
-      isRecord(hook) &&
-      typeof hook.command === "string" &&
-      hook.command.includes(MARK)
-  );
+const isCaptureCommand = (hook: unknown) =>
+  isRecord(hook) &&
+  typeof hook.command === "string" &&
+  hook.command.includes(MARK);
+
+// A group of hooks without Grifando's, gone when nothing else was in it.
+const withoutCaptureCommand = (group: unknown): unknown[] => {
+  if (!isRecord(group) || !Array.isArray(group.hooks)) {
+    return [group];
+  }
+  const kept = group.hooks.filter((hook) => !isCaptureCommand(hook));
+  if (kept.length === group.hooks.length) {
+    return [group];
+  }
+  return kept.length === 0 ? [] : [{ ...group, hooks: kept }];
+};
 
 const hooksOf = (settings: Record<string, unknown>) =>
   isRecord(settings.hooks) ? settings.hooks : {};
@@ -127,7 +156,7 @@ export const withCaptureHook = (
     hooks: {
       ...hooks,
       UserPromptSubmit: [
-        ...promptHooksOf(hooks).filter((group) => !isCaptureHook(group)),
+        ...promptHooksOf(hooks).flatMap(withoutCaptureCommand),
         { hooks: [{ command, timeout: 5, type: "command" }] },
       ],
     },
@@ -143,9 +172,7 @@ export const withoutCaptureHook = (
 ): Record<string, unknown> => {
   const { hooks: _hooks, ...rest } = settings;
   const { UserPromptSubmit: _prompts, ...otherEvents } = hooksOf(settings);
-  const kept = promptHooksOf(hooksOf(settings)).filter(
-    (group) => !isCaptureHook(group)
-  );
+  const kept = promptHooksOf(hooksOf(settings)).flatMap(withoutCaptureCommand);
   const hooks =
     kept.length === 0
       ? otherEvents
