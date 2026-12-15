@@ -46,7 +46,7 @@ The Profiles column names the Deploy Profiles a requirement binds (ADR 0003): `l
 | OK-01 | `AI_PROVIDER=openrouter` selects OpenRouter for the Trainer, with `OPENROUTER_API_KEY` and the Trainer's existing OpenRouter model pins (`OPENROUTER_MODEL`, `OPENROUTER_FALLBACK_MODEL`). | local |
 | OK-02 | With `AI_PROVIDER` empty, no Anthropic or Gemini key and an OpenRouter key present, the Trainer uses OpenRouter. | local |
 | OK-03 | An existing Anthropic or Gemini setup behaves exactly as today. | local |
-| OK-04 | The Setup page names the Trainer's provider and says when it shares the Judge's key. | local |
+| OK-04 | Configurações names the Trainer's provider and says when it shares the Judge's key. | local |
 | OK-05 | No key appears in any log line or response (as the key-in-logs tests of `apps/server/src/practice/practice-writing-routes.test.ts` check today). | local |
 | TK-01 | A Writing Sample request may carry one Text Kind; a missing one is stored as `other`. | both |
 | TK-02 | An unknown Text Kind is rejected with 400 and stores nothing. | both |
