@@ -178,7 +178,17 @@ const NothingCaptured = () => {
         <code>pnpm build</code>:
       </p>
       <p className="text-ink-2 mt-2 text-sm">
-        <code>node apps/server/dist/grifando-hook.mjs install claude-code</code>
+        <code>node apps/server/dist/grifando.mjs hook install claude-code</code>
+      </p>
+      <p className="text-ink-2 mt-2 text-sm">
+        Para o Codex, troque claude-code por codex.
+      </p>
+      <p className="text-ink-2 mt-4 text-sm">
+        Para o Grifando ligar sozinho quando você entra no computador, sem
+        Docker:
+      </p>
+      <p className="text-ink-2 mt-2 text-sm">
+        <code>node apps/server/dist/grifando.mjs service install</code>
       </p>
     </section>
   );
@@ -297,7 +307,7 @@ const CapturedPage = () => {
               Vale avaliar
             </h2>
             <p className="text-ink-3 mt-1 mb-0 text-[13px]">
-              Os prompts com mais inglês fora de código.
+              Os prompts em inglês com mais palavras fora dos trechos de código.
             </p>
             <PromptList
               actions={actions}

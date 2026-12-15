@@ -297,7 +297,15 @@ describe("Coletados", () => {
     );
     expect(
       within(empty).getByText(
-        "node apps/server/dist/grifando-hook.mjs install claude-code"
+        "node apps/server/dist/grifando.mjs hook install claude-code"
+      ).tagName
+    ).toBe("CODE");
+    expect(empty).toHaveTextContent(
+      "Para o Codex, troque claude-code por codex."
+    );
+    expect(
+      within(empty).getByText(
+        "node apps/server/dist/grifando.mjs service install"
       ).tagName
     ).toBe("CODE");
     expect(
@@ -417,7 +425,6 @@ describe("Coletados", () => {
     expect(await screen.findByText("Sem idioma claro (1)")).toBeVisible();
   });
 
-  // The hosted profile captures nothing (docs/adr/0056).
   // ADR 0059: the prompts most worth evaluating come first, each listed once.
   it("puts the Suggested Prompts under Vale avaliar, and leaves them out of the English group", async () => {
     renderCaptured({
@@ -428,7 +435,7 @@ describe("Coletados", () => {
       name: "Vale avaliar",
     });
     expect(suggested).toHaveTextContent(
-      "Os prompts com mais inglês fora de código."
+      "Os prompts em inglês com mais palavras fora dos trechos de código."
     );
     expect(
       within(suggested).getByText("Why does the build fail on CI?")
@@ -505,6 +512,7 @@ describe("Coletados", () => {
     expect(items[2]).not.toHaveTextContent("esperando");
   });
 
+  // The hosted profile captures nothing (docs/adr/0056).
   it("sends the hosted profile to the Writing Desk", async () => {
     const { router } = renderCaptured({ deployProfile: "hosted" });
 

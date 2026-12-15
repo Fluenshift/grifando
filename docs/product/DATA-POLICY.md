@@ -9,8 +9,11 @@ remote analytics; adding any needs a new ADR and a change to this policy (ADR 00
 ### Stored locally
 
 A successful Evaluation stays in the local database until deliberately deleted. No
-expiration. The database is PGlite in the data directory the profile configures, `./.data`
-when Grifando runs with Docker (ADR 0017).
+expiration. The database is PGlite in the data directory the profile configures: `./.data`
+when Grifando runs with Docker (ADR 0017), and the user's data directory when it runs as a
+user service, `~/.local/share/grifando/pglite` on Linux and
+`~/Library/Application Support/Grifando/pglite` on macOS, unless `--data` names another
+(ADR 0058).
 
 Original Writing Sample and its content hash; its origin, work or practice; its Text Kind, as
 the Learner declared it, other by default and always other on practice; submission and
@@ -85,7 +88,8 @@ product must never describe it as one.** See
 ### Local access boundary
 
 The application has no authentication, so it must stay host-only. Compose publishes to IPv4
-loopback explicitly. The server also rejects unexpected Host headers and cross-origin
+loopback explicitly, and the user service listens on `127.0.0.1` only, the server's default
+address. The server also rejects unexpected Host headers and cross-origin
 requests: loopback binding alone does not stop a hostile web page from driving the local app.
 CORS is off.
 
