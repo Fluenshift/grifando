@@ -6,17 +6,16 @@
 import { useRouteContext } from "@tanstack/react-router";
 import { useState } from "react";
 
-import { SECONDARY_BUTTON } from "../../components/notebook/buttons";
+import {
+  PEN_BUTTON,
+  SECONDARY_BUTTON,
+} from "../../components/notebook/buttons";
 import type { AcademyClient } from "../academy/academy-client";
 import { academyFailureMessage } from "../academy/academy-failure";
 import { clearAIKey } from "../settings/ai-key-store";
 
 const FAILURE =
   "Não deu para apagar seus dados agora. Tente de novo em um minuto.";
-
-// The red pen's button, for the one action that cannot be undone.
-const DELETE_BUTTON =
-  "bg-pen text-paper hover:bg-ink focus-visible:outline-pen-blue inline-flex cursor-pointer items-center rounded px-5 py-2.5 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-55";
 
 type Step = "idle" | "confirm" | "deleting";
 
@@ -57,7 +56,7 @@ export const DeleteMyDataButton = () => {
     <div className="mt-3 space-y-3">
       {step === "idle" ? (
         <button
-          className={DELETE_BUTTON}
+          className={PEN_BUTTON}
           onClick={() => {
             setStep("confirm");
           }}
@@ -73,7 +72,7 @@ export const DeleteMyDataButton = () => {
           </p>
           <div className="flex flex-wrap items-center gap-3">
             <button
-              className={DELETE_BUTTON}
+              className={PEN_BUTTON}
               disabled={step === "deleting"}
               onClick={() => {
                 void handleDelete();
