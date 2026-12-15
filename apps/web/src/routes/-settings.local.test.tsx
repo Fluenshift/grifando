@@ -39,7 +39,7 @@ const listItems = (container: HTMLElement) =>
     .map((item) => item.textContent);
 
 describe("Configurações in the local profile", () => {
-  test("names the Evaluation's model and asks for its key when the server holds none", async () => {
+  test("names the Judge's model and asks for its key when the server holds none", async () => {
     renderAt("/settings", { ...SETUP, configured: false });
 
     const models = await screen.findByRole("region", {
@@ -66,7 +66,7 @@ describe("Configurações in the local profile", () => {
     expect(within(models).queryByRole("textbox")).not.toBeInTheDocument();
   });
 
-  test("says when the Evaluation's model is ready", async () => {
+  test("says when the Judge's model is ready", async () => {
     renderAt("/settings");
 
     const evaluation = await screen.findByRole("region", {
@@ -78,17 +78,17 @@ describe("Configurações in the local profile", () => {
   });
 
   // The Academy runs on a second key, which the server holds too (docs/adr/0012, #273).
-  test("asks for the Treino's key when the server holds none", async () => {
+  test("asks for the Trainer's key when the server holds none", async () => {
     renderAt("/settings", { ...SETUP, trainer: { configured: false } });
 
-    const treino = await screen.findByRole("region", { name: "Treino" });
-    expect(within(treino).getByText("Falta configurar")).toBeVisible();
-    expect(treino).toHaveTextContent(
+    const trainer = await screen.findByRole("region", { name: "Treino" });
+    expect(within(trainer).getByText("Falta configurar")).toBeVisible();
+    expect(trainer).toHaveTextContent(
       "Defina ANTHROPIC_API_KEY, OPENROUTER_API_KEY ou GEMINI_API_KEY com AI_PROVIDER=gemini no ambiente do servidor e reinicie."
     );
   });
 
-  test("shows no Treino when the server reports none", async () => {
+  test("shows no Trainer when the server reports none", async () => {
     renderAt("/settings");
 
     await screen.findByRole("region", { name: "Avaliação" });
@@ -99,7 +99,7 @@ describe("Configurações in the local profile", () => {
 
   // Practice writing reaches the Trainer's provider, and once the Learner has practiced, every
   // Evaluation does too (docs/adr/0041).
-  test("names the Treino's model and what the Treino sends its provider", async () => {
+  test("names the Trainer's model and what the Trainer sends its provider", async () => {
     renderAt("/settings", {
       ...SETUP,
       trainer: {
@@ -109,10 +109,10 @@ describe("Configurações in the local profile", () => {
       },
     });
 
-    const treino = await screen.findByRole("region", { name: "Treino" });
-    expect(within(treino).getByText("Pronto")).toBeVisible();
-    expect(treino).toHaveTextContent("Anthropic · claude-sonnet-5");
-    expect(treino).not.toHaveTextContent(SHARED_KEY);
+    const trainer = await screen.findByRole("region", { name: "Treino" });
+    expect(within(trainer).getByText("Pronto")).toBeVisible();
+    expect(trainer).toHaveTextContent("Anthropic · claude-sonnet-5");
+    expect(trainer).not.toHaveTextContent(SHARED_KEY);
     expect(
       listItems(screen.getByRole("region", { name: "Privacidade" }))
     ).toStrictEqual([
@@ -125,7 +125,7 @@ describe("Configurações in the local profile", () => {
     ]);
   });
 
-  test("states the local facts without the Treino when the Treino has no key", async () => {
+  test("states the local facts without the Trainer when the Trainer has no key", async () => {
     renderAt("/settings", { ...SETUP, trainer: { configured: false } });
 
     const privacy = await screen.findByRole("region", { name: "Privacidade" });
@@ -143,7 +143,7 @@ describe("Configurações in the local profile", () => {
     ).not.toBeInTheDocument();
   });
 
-  test("says the Treino shares the Evaluation's OpenRouter key", async () => {
+  test("says the Trainer shares the Judge's OpenRouter key", async () => {
     renderAt("/settings", {
       ...SETUP,
       trainer: {
@@ -153,11 +153,11 @@ describe("Configurações in the local profile", () => {
       },
     });
 
-    const treino = await screen.findByRole("region", { name: "Treino" });
-    expect(treino).toHaveTextContent(SHARED_KEY);
+    const trainer = await screen.findByRole("region", { name: "Treino" });
+    expect(trainer).toHaveTextContent(SHARED_KEY);
   });
 
-  test("does not claim a shared key when the Evaluation is not on OpenRouter", async () => {
+  test("does not claim a shared key when the Judge is not on OpenRouter", async () => {
     renderAt("/settings", {
       ...SETUP,
       provider: "Anthropic",
@@ -168,8 +168,8 @@ describe("Configurações in the local profile", () => {
       },
     });
 
-    const treino = await screen.findByRole("region", { name: "Treino" });
-    expect(treino).not.toHaveTextContent(SHARED_KEY);
+    const trainer = await screen.findByRole("region", { name: "Treino" });
+    expect(trainer).not.toHaveTextContent(SHARED_KEY);
   });
 
   test("brings the old Setup & privacy page to Configurações", async () => {

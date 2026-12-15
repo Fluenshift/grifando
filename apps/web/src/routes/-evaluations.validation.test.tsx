@@ -184,7 +184,7 @@ describe("the Writing Desk's notices", () => {
       "Falta configurar o provedor."
     );
     expect(
-      screen.getByRole("link", { name: "Abrir configuração" })
+      screen.getByRole("link", { name: "Abrir Configurações" })
     ).toHaveAttribute("href", "/settings");
     expect(evaluateWriting).not.toHaveBeenCalled();
   });
