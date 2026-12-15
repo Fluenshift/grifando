@@ -74,6 +74,14 @@ const xmlText = (value: string) =>
 const element = (name: string, value: string) =>
   `<${name}>${xmlText(value)}</${name}>`;
 
+/** The port a service's file names, as `systemdUnit` and `launchdAgent` write it. */
+export const portOfService = (text: string): number | undefined => {
+  const digits = /SERVER_PORT(?:=|<\/key>\s*<string>)(?<port>\d{1,5})\b/u.exec(
+    text
+  )?.groups?.port;
+  return digits === undefined ? undefined : Number(digits);
+};
+
 export const launchdAgent = (setup: ServiceSetup): string =>
   [
     '<?xml version="1.0" encoding="UTF-8"?>',
