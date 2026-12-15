@@ -1,6 +1,11 @@
 # 0034. The SPA reads its Deploy Profile; only the hosted one sends the browser's AI key
 
 - Status: Accepted on 2026-11-20 by the session (ADR 0020), with the Phase 6 BYOK unit (#229).
+- ADR 0046, decision 3.1, supersedes decisions 5 and 6 (#407): Configurações (`/settings`) is the
+  settings area of both profiles. Every key notice links `/settings`, the header links
+  Configurações alone, and `/setup` redirects to `/settings`. There the hosted profile shows its
+  key page with `AIKeyForm`, and the local profile shows the server's models, so a local browser
+  still never stores a key.
 - Phase 6, requirement HR-05. No ledger row changes its disposition: Grifando's `/settings`
   page, `AIKeyForm` and the callers of `aiFetch` have no test at the baseline and port from
   source (ADR 0025, decision 5); `academy-spec`'s `grifando:fix-commit:2a86084` stays `port`.

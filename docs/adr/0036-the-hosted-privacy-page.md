@@ -3,8 +3,9 @@
 - Status: Accepted on 2026-11-20 by the session (ADR 0020), with the Phase 6 privacy unit (#240).
   ADR 0045 supersedes the product's name in decision 2: the page says Grifando.
 - ADR 0046, decision 3.1, supersedes decisions 1 and 3 (#407): Configurações (`/settings`) holds
-  the privacy page in both profiles, in Portuguese with its English version a click away, and
-  `/privacy` and `/setup` lead to it; the primary navigation links Configurações alone.
+  the privacy page in both profiles, and `/privacy` and `/setup` lead to it; the primary
+  navigation links Configurações alone. PR #448, which built it, chose to keep the English version
+  a click away, closed by default.
 - Phase 6, requirements HR-07 and HR-08. No ledger row changes its disposition: Grifando's
   `/privacy` page and `DeleteMyDataButton` have no test at the baseline and port from source
   (ADR 0025, decision 5).
