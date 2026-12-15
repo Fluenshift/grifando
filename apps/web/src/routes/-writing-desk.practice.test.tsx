@@ -246,19 +246,11 @@ describe("practice on the Writing Desk", () => {
   );
 
   test.each([
-    {
-      code: "AI_KEY_REQUIRED",
-      href: "/settings",
-      profile: "local" as const,
-    },
-    {
-      code: "AI_JUDGE_KEY_REQUIRED",
-      href: "/settings",
-      profile: "hosted" as const,
-    },
+    { code: "AI_KEY_REQUIRED", profile: "local" as const },
+    { code: "AI_JUDGE_KEY_REQUIRED", profile: "hosted" as const },
   ])(
-    "points to the $profile profile's key page when $code answers practice",
-    async ({ code, href, profile }) => {
+    "points to Configurações when $code answers practice in the $profile profile",
+    async ({ code, profile }) => {
       const user = userEvent.setup();
       renderDesk(
         new AcademyRequestError(401, { code, error: "Set up a key." }),
@@ -274,7 +266,7 @@ describe("practice on the Writing Desk", () => {
       );
       expect(
         within(alert).getByRole("link", { name: "Configurar uma chave" })
-      ).toHaveAttribute("href", href);
+      ).toHaveAttribute("href", "/settings");
     }
   );
 });
