@@ -9,6 +9,9 @@ const PLACEHOLDER =
 const WORD = /[A-Za-zÀ-ÿ']+/gu;
 // A slash command, a shell line or a memory line.
 const COMMAND_STARTS: ReadonlySet<string> = new Set(["/", "!", "#"]);
+// A message the agent's harness inserts in the conversation, such as Claude Code's
+// <task-notification> or <system-reminder>, for which it runs the prompt hook too (#465).
+const HARNESS_TAG = /^<[a-z][a-z-]*>/u;
 const LEAST_WORDS = 3;
 // Postgres refuses this character in text, so a prompt never carries it.
 const NUL = String.fromCodePoint(0);
@@ -16,7 +19,11 @@ const NUL = String.fromCodePoint(0);
 /** The prompt's text as it joins the list, or nothing when it is not one. */
 export const typedPromptText = (text: string): string | undefined => {
   const typed = text.trim();
-  if (typed === "" || COMMAND_STARTS.has(typed.charAt(0))) {
+  if (
+    typed === "" ||
+    COMMAND_STARTS.has(typed.charAt(0)) ||
+    HARNESS_TAG.test(typed)
+  ) {
     return undefined;
   }
   const kept = typed.replaceAll(PLACEHOLDER, " ").replaceAll(NUL, "").trim();
