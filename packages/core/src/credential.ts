@@ -13,13 +13,13 @@ const CREDENTIAL_SHAPES: readonly RegExp[] = [
   // GitLab, Slack, AWS, Google, Hugging Face and npm.
   /(?<![\w-])glpat-[\w-]{20,}/u,
   /(?<![\w-])xox[abeoprs]-[\w-]{10,}/u,
-  /(?<![\w-])(?:AKIA|ASIA)[A-Z\d]{16}(?![\w-])/u,
+  /(?<![\w-])(?:AKIA|ASIA)[A-Z\d]{16}/u,
   /(?<![\w-])AIza[\w-]{35}/u,
   /(?<![\w-])hf_[A-Za-z\d]{30,}/u,
   /(?<![\w-])npm_[A-Za-z\d]{36}/u,
   // A private key block, and a JSON Web Token.
   /-{5}BEGIN [A-Z ]*PRIVATE KEY(?: BLOCK)?-{5}/u,
-  /(?<![\w-])eyJ[\w-]{10,}\.eyJ[\w-]{10,}\.[\w-]{10,}/u,
+  /(?<![\w-])eyJ[\w-]+\.eyJ[\w-]+\.[\w-]+/u,
 ];
 
 /** True when the text holds an API key, a token or a private key. */

@@ -27,6 +27,10 @@ describe("carriesCredential", () => {
     ["an npm token", `npm_${"Er5".repeat(12)}`],
     ["a private key", PRIVATE_KEY],
     [
+      "a PGP private key block",
+      ["-----BEGIN", "PGP PRIVATE KEY BLOCK-----"].join(" "),
+    ],
+    [
       "a JSON Web Token",
       `eyJ${"hbGciOi".repeat(3)}.eyJ${"zdWIiOi".repeat(3)}.${"Sf1K".repeat(8)}`,
     ],
@@ -56,7 +60,8 @@ describe("carriesCredential", () => {
       "a word that ends in sk before a hyphen",
       "Run the task-runner-for-every-package-in-repo2 now",
     ],
-    ["a key prefix with too little after it", "Is sk-or-test a valid key?"],
+    ["a key prefix with too little after it", "Is the sk-or-v1 prefix right?"],
+    ["a key prefix with a word after it", "Is sk-or-test a valid key?"],
     [
       "a key prefix with no digit after it",
       "Name it sk-learning-materials-overview",
