@@ -18,8 +18,91 @@ export interface ServiceSetup {
 export const SERVICE_LABEL = "com.fluenshift.grifando";
 export const SYSTEMD_UNIT = "grifando.service";
 
+// The server's command line, and the variables of a built server in the local profile
+// (packages/env), in the order both files list them.
+const commandOf = (setup: ServiceSetup) => [
+  setup.nodePath,
+  `--env-file-if-exists=${setup.envFile}`,
+  setup.serverPath,
+];
+
+const variablesOf = (
+  setup: ServiceSetup
+): readonly (readonly [string, string])[] => [
+  ["DATA_DIRECTORY", setup.dataDirectory],
+  ["MIGRATIONS_PATH", setup.migrationsPath],
+  ["NODE_ENV", "production"],
+  ["SERVER_PORT", String(setup.port)],
+  ["WEB_DIST_PATH", setup.webDistPath],
+];
+
+// The command refuses paths holding `"`, `\`, `%` or `$` (`./grifando.ts`), so double quotes keep
+// each value whole, spaces included, and systemd rewrites none of it.
+const quoted = (value: string) => `"${value}"`;
+
 export const systemdUnit = (setup: ServiceSetup): string =>
-  setup.nodePath.slice(0, 0);
+  [
+    "[Unit]",
+    "Description=Grifando, the local profile (docs/adr/0058)",
+    "",
+    "[Service]",
+    `ExecStart=${commandOf(setup).map(quoted).join(" ")}`,
+    `WorkingDirectory=${setup.workingDirectory}`,
+    ...variablesOf(setup).map(
+      ([name, value]) => `Environment=${quoted(`${name}=${value}`)}`
+    ),
+    "Restart=on-failure",
+    "RestartSec=5",
+    "",
+    "[Install]",
+    "WantedBy=default.target",
+    "",
+  ].join("\n");
+
+const XML_ESCAPES: Readonly<Record<string, string>> = {
+  "&": "&amp;",
+  "<": "&lt;",
+  ">": "&gt;",
+};
+
+const xmlText = (value: string) =>
+  value.replaceAll(
+    /[&<>]/gu,
+    (character) => XML_ESCAPES[character] ?? character
+  );
+
+const element = (name: string, value: string) =>
+  `<${name}>${xmlText(value)}</${name}>`;
 
 export const launchdAgent = (setup: ServiceSetup): string =>
-  setup.nodePath.slice(0, 0);
+  [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">',
+    '<plist version="1.0">',
+    "<dict>",
+    `  ${element("key", "Label")}`,
+    `  ${element("string", SERVICE_LABEL)}`,
+    `  ${element("key", "ProgramArguments")}`,
+    "  <array>",
+    ...commandOf(setup).map((argument) => `    ${element("string", argument)}`),
+    "  </array>",
+    `  ${element("key", "WorkingDirectory")}`,
+    `  ${element("string", setup.workingDirectory)}`,
+    `  ${element("key", "EnvironmentVariables")}`,
+    "  <dict>",
+    ...variablesOf(setup).flatMap(([name, value]) => [
+      `    ${element("key", name)}`,
+      `    ${element("string", value)}`,
+    ]),
+    "  </dict>",
+    `  ${element("key", "RunAtLoad")}`,
+    "  <true/>",
+    `  ${element("key", "KeepAlive")}`,
+    "  <dict>",
+    `    ${element("key", "SuccessfulExit")}`,
+    "    <false/>",
+    "  </dict>",
+    "</dict>",
+    "</plist>",
+    "",
+  ].join("\n");
