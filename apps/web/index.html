@@ -4,6 +4,11 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Grifando</title>
+    <!-- The page installs as a web app (docs/adr/0058). Its icon is provisional until the logo is
+         chosen (#333). -->
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="theme-color" content="#fdfbf6" />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
     <!-- Old Grifando's metadata (src/app/layout.tsx, 74dbb9f), under the product's name
          (docs/adr/0045). The hosted server adds the Open Graph card's tags at its public origin
          (docs/adr/0040). -->
