@@ -113,7 +113,7 @@ const StripNotices = ({
       <div className={NOTICE} role="alert">
         <p className="font-semibold">Falta configurar o provedor.</p>
         <Link className={NOTICE_LINK} to="/settings">
-          Abrir configuração
+          Abrir Configurações
         </Link>
       </div>
     ) : null}

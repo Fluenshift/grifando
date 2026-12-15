@@ -67,7 +67,10 @@ const EnglishVersion = () => {
   return (
     <details className="border-rule mt-8 border-t pt-4">
       <summary className="text-ink-2 hover:text-ink cursor-pointer text-sm font-semibold">
-        Versão em inglês
+        Versão em inglês{" "}
+        <span className="text-ink-3 font-normal" lang="en">
+          (English version)
+        </span>
       </summary>
       <section aria-labelledby={headingId} className="mt-4" lang="en">
         <h3 className="text-heading-sm text-ink m-0" id={headingId}>
