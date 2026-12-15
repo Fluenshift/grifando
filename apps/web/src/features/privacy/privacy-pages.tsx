@@ -15,33 +15,10 @@ import type { SetupStatus } from "@grifando/contract";
 import { useId } from "react";
 import type { ReactNode } from "react";
 
+import { EyebrowSection } from "../../components/notebook/eyebrow-section";
 import { Page } from "../../components/notebook/spread";
 import { DeleteMyDataButton } from "./delete-my-data-button";
 import { PRIVACY_ANCHOR } from "./privacy-anchor";
-
-const Block = ({
-  children,
-  level = 3,
-  title,
-}: {
-  readonly children: ReactNode;
-  readonly level?: 3 | 4;
-  readonly title: string;
-}) => {
-  const headingId = useId();
-  const Heading = level === 3 ? "h3" : "h4";
-
-  return (
-    <section aria-labelledby={headingId} className="mt-6">
-      <Heading className="eyebrow m-0" id={headingId}>
-        {title}
-      </Heading>
-      <div className="text-ink-2 mt-2 max-w-[62ch] space-y-2 text-sm leading-relaxed">
-        {children}
-      </div>
-    </section>
-  );
-};
 
 const PrivacyPage = ({ children }: { readonly children: ReactNode }) => {
   const headingId = useId();
@@ -80,7 +57,7 @@ const EnglishVersion = () => {
           No sign-up, no email. Here is what Grifando keeps, what it sends out,
           and how to wipe it.
         </p>
-        <Block level={4} title="What we store">
+        <EyebrowSection level={4} title="What we store">
           <p>
             The texts you write, their Evaluations, your Mistake Patterns,
             exercises and attempts, and your interview practice answers. They
@@ -91,8 +68,8 @@ const EnglishVersion = () => {
             To limit requests, we also keep a hash of your IP address, with
             counts of your recent requests, for 2 days.
           </p>
-        </Block>
-        <Block level={4} title="What we send to an AI provider">
+        </EyebrowSection>
+        <EyebrowSection level={4} title="What we send to an AI provider">
           <p>
             To give feedback on your writing and make exercises, your text is
             sent to the AI provider of the key you saved, using your own key. An
@@ -111,23 +88,23 @@ const EnglishVersion = () => {
             On Gemini&rsquo;s free tier, Google may use what you send to improve
             its products. Use a paid key or Anthropic for anything sensitive.
           </p>
-        </Block>
-        <Block level={4} title="What we never store">
+        </EyebrowSection>
+        <EyebrowSection level={4} title="What we never store">
           <p>
             Your AI key. It stays in this browser, travels with each request to
             your provider, and is not saved or logged on our side.
           </p>
-        </Block>
-        <Block level={4} title="Analytics">
+        </EyebrowSection>
+        <EyebrowSection level={4} title="Analytics">
           <p>We collect no analytics or telemetry.</p>
-        </Block>
-        <Block level={4} title="How long we keep it">
+        </EyebrowSection>
+        <EyebrowSection level={4} title="How long we keep it">
           <p>
             Data is deleted automatically after 90 days without activity. To
             delete it now, use the &ldquo;
             <span lang="pt-BR">Apagar meus dados</span>&rdquo; button above.
           </p>
-        </Block>
+        </EyebrowSection>
       </section>
     </details>
   );
@@ -139,7 +116,7 @@ export const HostedPrivacy = () => (
       Sem cadastro e sem e-mail. Aqui está o que o Grifando guarda, o que envia
       para fora e como apagar tudo.
     </p>
-    <Block title="O que guardamos">
+    <EyebrowSection level={3} title="O que guardamos">
       <p>
         Os textos que você escreve, as avaliações, seus padrões de erro, os
         exercícios e as respostas que você dá neles e nas entrevistas de treino.
@@ -150,8 +127,8 @@ export const HostedPrivacy = () => (
         Para limitar o número de pedidos, também guardamos por 2 dias um hash do
         seu endereço IP, com a contagem dos seus pedidos recentes.
       </p>
-    </Block>
-    <Block title="O que enviamos a um provedor de IA">
+    </EyebrowSection>
+    <EyebrowSection level={3} title="O que enviamos a um provedor de IA">
       <p>
         Para dar feedback sobre sua escrita e criar exercícios, seu texto é
         enviado ao provedor de IA da chave que você salvou, usando a sua própria
@@ -171,23 +148,23 @@ export const HostedPrivacy = () => (
         melhorar os produtos dele. Use uma chave paga ou a Anthropic para
         qualquer coisa sensível.
       </p>
-    </Block>
-    <Block title="O que nunca guardamos">
+    </EyebrowSection>
+    <EyebrowSection level={3} title="O que nunca guardamos">
       <p>
         Sua chave de IA. Ela fica só neste navegador, vai junto de cada pedido
         ao seu provedor e não é salva nem registrada do nosso lado.
       </p>
-    </Block>
-    <Block title="Métricas de uso">
+    </EyebrowSection>
+    <EyebrowSection level={3} title="Métricas de uso">
       <p>Não coletamos métricas de uso nem telemetria.</p>
-    </Block>
-    <Block title="Por quanto tempo guardamos">
+    </EyebrowSection>
+    <EyebrowSection level={3} title="Por quanto tempo guardamos">
       <p>
         Os dados são apagados automaticamente após 90 dias sem atividade. Você
         pode apagar tudo agora:
       </p>
       <DeleteMyDataButton />
-    </Block>
+    </EyebrowSection>
     <EnglishVersion />
   </PrivacyPage>
 );
