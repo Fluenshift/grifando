@@ -191,6 +191,8 @@ export const main = async (run: Run): Promise<number> => {
     if (isAgent(first)) {
       await runHook({
         agent: first,
+        budgetMilliseconds: 1500,
+        clock: () => performance.now(),
         event,
         now: () => new Date(),
         queue: directoryQueue(

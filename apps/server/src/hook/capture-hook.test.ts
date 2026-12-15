@@ -74,6 +74,8 @@ const hook = (
 ) =>
   runHook({
     agent: "claude-code",
+    budgetMilliseconds: 1500,
+    clock: () => 0,
     event: event(prompt),
     now: () => NOW,
     queue,
@@ -184,6 +186,8 @@ describe("runHook", () => {
 
     await runHook({
       agent: "codex",
+      budgetMilliseconds: 1500,
+      clock: () => 0,
       event: JSON.stringify({ hook_event_name: "UserPromptSubmit" }),
       now: () => NOW,
       queue,
@@ -204,6 +208,72 @@ const CAVEMAN = {
     { command: "node caveman-mode-tracker.js", timeout: 5, type: "command" },
   ],
 };
+
+describe("runHook's limits", () => {
+  // The agent kills a hook after its timeout: a prompt saved before any send survives it (#467).
+  it("keeps the new prompt in the queue before it sends anything", async () => {
+    const steps: string[] = [];
+    const { queue } = memoryQueue([submission("First held prompt here.")]);
+    const logged: HookQueue = {
+      add: async (queued) => {
+        steps.push(`keep ${queued.text}`);
+        await queue.add(queued);
+      },
+      entries: queue.entries,
+      remove: queue.remove,
+    };
+
+    await hook("Why does the build fail on CI?", logged, (sent) => {
+      steps.push(`send ${sent.text}`);
+      return Promise.resolve("delivered");
+    });
+
+    expect(steps).toStrictEqual([
+      "keep Why does the build fail on CI?",
+      "send First held prompt here.",
+      "send Why does the build fail on CI?",
+    ]);
+  });
+
+  it("sends within its time budget and leaves the rest for the next prompt", async () => {
+    const { held, queue } = memoryQueue([
+      submission("First held prompt here."),
+      submission("Second held prompt here."),
+      submission("Third held prompt here."),
+    ]);
+    let elapsed = 0;
+
+    await runHook({
+      agent: "claude-code",
+      budgetMilliseconds: 1000,
+      clock: () => elapsed,
+      event: event("Why does the build fail on CI?"),
+      now: () => NOW,
+      queue,
+      send: () => {
+        elapsed += 400;
+        return Promise.resolve("delivered");
+      },
+    });
+
+    expect(held()).toStrictEqual(["Why does the build fail on CI?"]);
+  });
+
+  it("drops a queued prompt older than seven days without sending it", async () => {
+    const { held, queue } = memoryQueue([
+      submission(
+        "Stale held prompt here.",
+        new Date(NOW.getTime() - 8 * 24 * 60 * 60 * 1000).toISOString()
+      ),
+    ]);
+    const server = grifando(() => "delivered");
+
+    await hook("Why does the build fail on CI?", queue, server.send);
+
+    expect(server.received).toStrictEqual(["Why does the build fail on CI?"]);
+    expect(held()).toStrictEqual([]);
+  });
+});
 
 describe("withCaptureHook", () => {
   it("adds the hook on each prompt and keeps the other settings and hooks", () => {
@@ -257,6 +327,33 @@ describe("withCaptureHook", () => {
 });
 
 describe("withoutCaptureHook", () => {
+  it("removes only Grifando's hook from a group it shares with another", () => {
+    expect(
+      withoutCaptureHook({
+        hooks: {
+          UserPromptSubmit: [
+            {
+              hooks: [
+                { command: "node caveman-mode-tracker.js", type: "command" },
+                { command: COMMAND, type: "command" },
+              ],
+            },
+          ],
+        },
+      })
+    ).toStrictEqual({
+      hooks: {
+        UserPromptSubmit: [
+          {
+            hooks: [
+              { command: "node caveman-mode-tracker.js", type: "command" },
+            ],
+          },
+        ],
+      },
+    });
+  });
+
   it("removes only the capture hook", () => {
     expect(
       withoutCaptureHook(

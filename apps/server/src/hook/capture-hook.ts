@@ -76,6 +76,10 @@ export const runHook = async ({
   send,
 }: {
   readonly agent: CaptureAgent;
+  /** How long the queue may take to send, by `clock`, before the rest waits for the next prompt. */
+  readonly budgetMilliseconds: number;
+  /** Milliseconds, for the budget. */
+  readonly clock: () => number;
   readonly event: string;
   readonly now: () => Date;
   readonly queue: HookQueue;

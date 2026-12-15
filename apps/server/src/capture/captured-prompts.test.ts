@@ -141,6 +141,48 @@ describe("Captured Prompts", () => {
     expect(listed.prompts).toStrictEqual([]);
   });
 
+  // ADR 0057, decision 2: once per text, whichever agent sends it (#467).
+  it("keeps a text once, whichever agent sends it", async () => {
+    const run = await withDatabase();
+
+    const receipts = await run(
+      Effect.all([
+        captureCapturedPrompt(typed("Why does the build fail on CI?", T1)),
+        captureCapturedPrompt(
+          typed("Why does the build fail on CI?", T2, "codex")
+        ),
+      ])
+    );
+    const listed = await run(listCapturedPrompts());
+
+    expect(receipts).toStrictEqual([{ captured: true }, { captured: false }]);
+    expect(listed.prompts).toHaveLength(1);
+  });
+
+  it("dates a prompt by its arrival when the hook's time is before 2000 or beyond what a date holds", async () => {
+    const run = await withDatabase();
+    const before = Date.now();
+
+    await run(
+      Effect.all([
+        captureCapturedPrompt(
+          typed(
+            "Please fix the failing test now.",
+            "-010000-01-01T00:00:00.000Z"
+          )
+        ),
+        captureCapturedPrompt(
+          typed("Why does the build fail on CI?", "0001-01-01T00:00:00.000Z")
+        ),
+      ])
+    );
+    const listed = await run(listCapturedPrompts());
+
+    expect(
+      listed.prompts.every(({ writtenAt }) => Date.parse(writtenAt) >= before)
+    ).toBe(true);
+  });
+
   it("keeps a prompt once, however often it is sent", async () => {
     const run = await withDatabase();
 
