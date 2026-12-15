@@ -13,6 +13,7 @@ import type {
 } from "@grifando/contract";
 import { carriesCredential } from "@grifando/core/credential";
 import { promptLanguage } from "@grifando/core/prompt-language";
+import { suggestedPrompts } from "@grifando/core/suggested-prompt";
 import { typedPromptText } from "@grifando/core/typed-prompt";
 import { capturedPrompts, Database, learners } from "@grifando/db";
 import { ServerConfig } from "@grifando/env";
@@ -90,7 +91,10 @@ export const captureCapturedPrompt = Effect.fn("CapturedPrompts.capture")(
 const isEnglishLike = (prompt: CapturedPrompt) =>
   prompt.language === "en" || prompt.language === "mixed";
 
-/** The waiting prompts, newest first, English and mixed ones in front. */
+/**
+ * The waiting prompts, newest first, English and mixed ones in front, and the Suggested Prompts
+ * (docs/adr/0059).
+ */
 export const listCapturedPrompts = Effect.fn("CapturedPrompts.list")(
   function* () {
     const database = yield* Database;
@@ -140,7 +144,7 @@ export const listCapturedPrompts = Effect.fn("CapturedPrompts.list")(
           .filter((prompt) => !isEnglishLike(prompt))
           .slice(0, LISTED_OTHERS),
       ],
-      suggested: prompts.slice(0, 0),
+      suggested: suggestedPrompts(prompts),
     } satisfies CapturedPrompts;
   }
 );

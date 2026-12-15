@@ -498,6 +498,9 @@ export const createInMemoryEvaluationClient = ({
         prompts: captured.prompts.filter(
           (prompt) => prompt.id !== capturedPromptId
         ),
+        suggested: captured.suggested.filter(
+          (prompt) => prompt.id !== capturedPromptId
+        ),
       };
       return Promise.resolve();
     },
