@@ -1,13 +1,15 @@
 // The capture hook (docs/adr/0057, #459): what each coding agent runs on every prompt, the way
 // WakaTime's plugins hand events to `wakatime-cli`. It reads the agent's `UserPromptSubmit` event,
 // sends the prompt to the Grifando the Learner runs, and keeps it in a local queue when Grifando
-// does not answer, to send before the next prompt. Plain Node and the contract's types only, so it
-// starts fast on every prompt; it never prints, and its caller always exits 0, since Claude Code
-// adds a hook's output to the prompt and blocks the prompt on exit code 2.
+// does not answer, to send before the next prompt. Plain Node, the contract's types and core's
+// credential check only, so it starts fast on every prompt; it never prints, and its caller
+// always exits 0, since Claude Code adds a hook's output to the prompt and blocks the prompt on
+// exit code 2.
 import type {
   CaptureAgent,
   CapturedPromptSubmission,
 } from "@grifando/contract";
+import { carriesCredential } from "@grifando/core/credential";
 
 /** What sending one prompt to Grifando came to. */
 export type Delivery = "delivered" | "rejected" | "unreachable";
@@ -84,8 +86,9 @@ const drain = async (
 
 /**
  * Runs the hook for one event: its prompt, dated now, joins the queue first, so that an agent
- * that kills the hook loses nothing; then the queue goes to Grifando, oldest first, within the
- * time budget, and what is left waits for the next prompt.
+ * that kills the hook loses nothing, unless it holds a credential, which never reaches the
+ * queue's file (#469); then the queue goes to Grifando, oldest first, within the time budget,
+ * and what is left waits for the next prompt.
  */
 export const runHook = async ({
   agent,
@@ -108,7 +111,7 @@ export const runHook = async ({
 }): Promise<void> => {
   const moment = now();
   const text = promptOf(event);
-  if (text !== undefined) {
+  if (text !== undefined && !carriesCredential(text)) {
     await queue.add({ agent, text, writtenAt: moment.toISOString() });
   }
   await drain(queue, send, await queue.entries(), {
