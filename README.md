@@ -33,15 +33,31 @@ pnpm docker:logs                 # follow its logs
 pnpm docker:down                 # stop and remove the container; the data stays in ./.data
 ```
 
+## Local profile as a service
+
+The `grifando` command runs the built server as a service of your user (ADR 0058): a systemd user unit on Linux, a launchd agent on macOS. It starts at login, without Docker, on `127.0.0.1:3001`, the address the capture hook sends to, and reads the AI keys from `apps/server/.env`, so no service file holds a key. After `pnpm build`:
+
+```bash
+node apps/server/dist/grifando.mjs service install                    # data in ~/.local/share/grifando/pglite
+node apps/server/dist/grifando.mjs service install --data .data/pglite # or keep the Docker profile's data
+node apps/server/dist/grifando.mjs status                             # running, and answering?
+node apps/server/dist/grifando.mjs stop                               # or start
+node apps/server/dist/grifando.mjs service uninstall                  # the data stays
+```
+
+The service and `pnpm docker:up` publish the same port: run one of them. A rebuild takes effect after `grifando stop` and `grifando start`.
+
 ## Capturing prompts
 
 Grifando's hook sends each prompt you type into Claude Code or Codex to your local Grifando as you send it (ADR 0057), and Coletados lists it until you evaluate it or set it aside; no model reads it before. After `pnpm build`, install it once per agent and restart the agent:
 
 ```bash
-node apps/server/dist/grifando-hook.mjs install claude-code   # writes ~/.claude/settings.json, keeping a backup
-node apps/server/dist/grifando-hook.mjs install codex         # writes ~/.codex/hooks.json; trust the hook in Codex
-node apps/server/dist/grifando-hook.mjs uninstall claude-code
+node apps/server/dist/grifando.mjs hook install claude-code   # writes ~/.claude/settings.json, keeping a backup
+node apps/server/dist/grifando.mjs hook install codex         # writes ~/.codex/hooks.json; trust the hook in Codex
+node apps/server/dist/grifando.mjs hook uninstall claude-code
 ```
+
+`node apps/server/dist/grifando-hook.mjs install|uninstall <agent>` does the same.
 
 The hook sends to `http://127.0.0.1:3001`, or to the http(s) address given with `--url` at install. When Grifando is not running, prompts wait in `~/.local/state/grifando/queue`, readable by you only, and go with the next prompt; a prompt waiting more than seven days is dropped, and `uninstall` removes the queue. The hook prints nothing, exits within about two seconds, and never blocks a prompt. Prompts in Portuguese, commands and prompts of a few words are not kept.
 
