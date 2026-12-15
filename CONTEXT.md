@@ -51,6 +51,11 @@ Learner evaluates it or sets it aside. No model reads it before the Learner eval
 makes it a work Writing Sample of Text Kind prompt (ADR 0056, ADR 0057).
 _Not: capture, draft, inbox item; nor a Writing Sample before it is evaluated._
 
+**Suggested Prompt**: a waiting Captured Prompt that Coletados puts before the others because it
+holds more English outside Protected Technical Content than they do (ADR 0059). It is only a
+suggestion: the Learner still evaluates it or sets it aside.
+_Not: pick, recommendation, priority._
+
 **English Passage**: a meaning-bearing span of natural-language English inside a Writing
 Sample. Non-English text and Protected Technical Content are excluded, even when the latter
 contains English words.
@@ -228,6 +233,7 @@ examples and the practice itself.
 | Proficiency Band | **Faixa**: Precisa de revisão, Compreensível, Claro, Natural | nível |
 | Text Kind | **Tipo de texto**: Prompt, Issue, Pull request, Outro | |
 | Captured Prompt | **prompt coletado**; their screen is **Coletados** | captura, rascunho |
+| Suggested Prompt | **sugerido**; their group on Coletados is **Vale avaliar** | escolhido, recomendado |
 | Finding Rate | **Taxa de erros**, in **erros por 100 palavras** | |
 | Progress | **Progresso** | |
 | Progress Insight | **Observação** | |
