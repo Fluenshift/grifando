@@ -241,6 +241,7 @@ const DEFAULT_NO_CORRECTION_SCENARIO = {
 const NO_CAPTURED_PROMPTS: CapturedPrompts = {
   counts: { en: 0, mixed: 0, pt: 0, unknown: 0 },
   prompts: [],
+  suggested: [],
 };
 
 export const createInMemoryEvaluationClient = ({

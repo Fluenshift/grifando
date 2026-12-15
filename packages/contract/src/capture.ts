@@ -42,8 +42,9 @@ export const CapturedPrompt = Schema.Struct({
 export type CapturedPrompt = typeof CapturedPrompt.Type;
 
 /**
- * What `GET /api/captured-prompts` answers: how many prompts wait in each language, and the
- * newest waiting prompts, newest first.
+ * What `GET /api/captured-prompts` answers: how many prompts wait in each language, the newest
+ * waiting prompts, newest first, and the Suggested Prompts, most worth evaluating first
+ * (docs/adr/0059), which may also be among the newest.
  */
 export const CapturedPrompts = Schema.Struct({
   counts: Schema.Struct({
@@ -53,5 +54,6 @@ export const CapturedPrompts = Schema.Struct({
     unknown: Schema.Int,
   }),
   prompts: Schema.Array(CapturedPrompt),
+  suggested: Schema.Array(CapturedPrompt),
 });
 export type CapturedPrompts = typeof CapturedPrompts.Type;

@@ -43,6 +43,7 @@ const WAITING: CapturedPrompts = {
       writtenAt: "2026-12-14T19:00:00.000Z",
     },
   ],
+  suggested: [],
 };
 
 const CONFIGURED: SetupStatus = {
@@ -274,6 +275,7 @@ describe("Coletados", () => {
       capturedPrompts: {
         counts: { en: 0, mixed: 0, pt: 0, unknown: 0 },
         prompts: [],
+        suggested: [],
       },
     });
 
@@ -298,6 +300,7 @@ describe("Coletados", () => {
       capturedPrompts: {
         counts: { en: 0, mixed: 0, pt: 1, unknown: 0 },
         prompts: WAITING.prompts.filter(({ language }) => language === "pt"),
+        suggested: [],
       },
     });
 
@@ -397,6 +400,7 @@ describe("Coletados", () => {
             writtenAt: "2026-12-14T19:00:00.000Z",
           },
         ],
+        suggested: [],
       },
     });
 
@@ -404,6 +408,58 @@ describe("Coletados", () => {
   });
 
   // The hosted profile captures nothing (docs/adr/0056).
+  // ADR 0059: the prompts most worth evaluating come first, each listed once.
+  it("puts the Suggested Prompts under Vale avaliar, and leaves them out of the English group", async () => {
+    renderCaptured({
+      capturedPrompts: { ...WAITING, suggested: WAITING.prompts.slice(0, 1) },
+    });
+
+    const suggested = await screen.findByRole("region", {
+      name: "Vale avaliar",
+    });
+    expect(suggested).toHaveTextContent(
+      "Os prompts com mais inglês fora de código."
+    );
+    expect(
+      within(suggested).getByText("Why does the build fail on CI?")
+    ).toBeVisible();
+    expect(
+      within(suggested).getByRole("button", { name: "Avaliar" })
+    ).toBeEnabled();
+    const english = screen.getByRole("region", { name: "Em inglês" });
+    expect(english).not.toHaveTextContent("Why does the build fail on CI?");
+    expect(english).not.toHaveTextContent("mais recentes");
+  });
+
+  it("shows no Vale avaliar while nothing is suggested", async () => {
+    renderCaptured();
+
+    await screen.findByRole("region", { name: "Em inglês" });
+
+    expect(
+      screen.queryByRole("region", { name: "Vale avaliar" })
+    ).not.toBeInTheDocument();
+  });
+
+  it("takes a Suggested Prompt off Vale avaliar once set aside", async () => {
+    renderCaptured({
+      capturedPrompts: { ...WAITING, suggested: WAITING.prompts.slice(0, 1) },
+    });
+
+    const suggested = await screen.findByRole("region", {
+      name: "Vale avaliar",
+    });
+    await userEvent.click(
+      within(suggested).getByRole("button", { name: "Deixar de lado" })
+    );
+
+    await waitFor(() => {
+      expect(
+        screen.queryByRole("region", { name: "Vale avaliar" })
+      ).not.toBeInTheDocument();
+    });
+  });
+
   it("sends the hosted profile to the Writing Desk", async () => {
     const { router } = renderCaptured({ deployProfile: "hosted" });
 

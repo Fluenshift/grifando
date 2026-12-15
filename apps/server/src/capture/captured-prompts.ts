@@ -140,6 +140,7 @@ export const listCapturedPrompts = Effect.fn("CapturedPrompts.list")(
           .filter((prompt) => !isEnglishLike(prompt))
           .slice(0, LISTED_OTHERS),
       ],
+      suggested: prompts.slice(0, 0),
     } satisfies CapturedPrompts;
   }
 );

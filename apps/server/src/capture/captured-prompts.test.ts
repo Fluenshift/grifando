@@ -3,7 +3,7 @@ import { rm } from "node:fs/promises";
 import type { CapturedPromptSubmission } from "@grifando/contract";
 import { capturedPrompts, Database } from "@grifando/db";
 import { eq } from "drizzle-orm";
-import { Effect } from "effect";
+import { Effect, pipe } from "effect";
 import type { Layer } from "effect";
 import { afterEach, describe, expect, it } from "vitest";
 
@@ -145,6 +145,47 @@ describe("Captured Prompts", () => {
     expect(receipts).toStrictEqual([{ captured: false }, { captured: true }]);
     expect(listed.prompts.map(({ text }) => text)).toStrictEqual([
       checksumPrompt,
+    ]);
+  });
+
+  // ADR 0059: Coletados suggests the English prompts with the most English outside code.
+  it("suggests the three English prompts with the most words outside code, and the next once one leaves", async () => {
+    const run = await withDatabase();
+    const texts = [
+      "Please fix the failing test and tell me which assertion broke first.",
+      "Please explain why the build fails on CI and what the logs say about it.",
+      "Can you review this change and tell me if the naming is clear?",
+      [
+        "Why does this fail? It should return the value:",
+        "```ts",
+        "export const computeTheTotalAmountForEveryCustomerOrder = (orders) => orders.reduce((total, order) => total + order.amount, 0);",
+        "```",
+      ].join("\n"),
+      "rode o build e depois see if the tests pass and tell me what broke in the pipeline today",
+    ];
+    await run(
+      pipe(
+        texts,
+        Effect.forEach((text, index) =>
+          captureCapturedPrompt(typed(text, secondsAfterT1(index)))
+        )
+      )
+    );
+
+    const before = await run(listCapturedPrompts());
+    const [top] = before.suggested;
+    await run(removeCapturedPrompt(top?.id ?? ""));
+    const after = await run(listCapturedPrompts());
+
+    expect(before.suggested.map(({ text }) => text)).toStrictEqual([
+      texts[1],
+      texts[2],
+      texts[0],
+    ]);
+    expect(after.suggested.map(({ text }) => text)).toStrictEqual([
+      texts[2],
+      texts[0],
+      texts[3],
     ]);
   });
 
