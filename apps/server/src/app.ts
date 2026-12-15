@@ -473,25 +473,17 @@ const webFallback = (
   };
 };
 
-/** A web app file from the root of the web build, by its fixed name (docs/adr/0058). */
-const webAppFile =
+/**
+ * A file from the root of the web build, by its fixed name: the web app's files (docs/adr/0058)
+ * and Grifando's Open Graph card (docs/adr/0040).
+ */
+const webBuildFile =
   (webDistPath: string, file: string, type: string): Handler =>
   (context) =>
     serveFile(context, path.resolve(webDistPath, `.${file}`), {
       "cache-control": "public, max-age=86400",
       "content-type": type,
     });
-
-/** Grifando's Open Graph card from the root of the web build (docs/adr/0040). */
-const ogImage = (webDistPath: string): Handler => {
-  const card = path.resolve(webDistPath, `.${OG_IMAGE_PATH}`);
-
-  return (context) =>
-    serveFile(context, card, {
-      "cache-control": "public, max-age=86400",
-      "content-type": "image/png",
-    });
-};
 
 const asBuilt = (html: string) => html;
 
@@ -1707,11 +1699,14 @@ export const createApp = <R = never>(options: AppOptions<R>) => {
   // origin; the local profile serves the shell as built (docs/adr/0040).
   if (options.serveWeb) {
     if (options.profile === "hosted") {
-      app.get(OG_IMAGE_PATH, ogImage(options.webDistPath));
+      app.get(
+        OG_IMAGE_PATH,
+        webBuildFile(options.webDistPath, OG_IMAGE_PATH, "image/png")
+      );
     }
     // The web app's manifest and icons, from which the browser installs Grifando (docs/adr/0058).
     for (const [file, type] of Object.entries(WEB_APP_FILES)) {
-      app.get(file, webAppFile(options.webDistPath, file, type));
+      app.get(file, webBuildFile(options.webDistPath, file, type));
     }
     app.get(
       "/*",
