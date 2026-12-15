@@ -136,6 +136,25 @@ describe("Configurações, the AI key", () => {
   });
 
   // One language, with no switcher (docs/adr/0048): the old page's English guides are gone.
+  // The page's title is its one first-level heading, and each note sits one level below it.
+  it("heads each note of the key page one level below the page's title", async () => {
+    renderSettings();
+
+    const keyPage = await screen.findByRole("region", {
+      name: "Sua chave de IA",
+    });
+    expect(
+      within(keyPage)
+        .getAllByRole("heading", { level: 2 })
+        .map((heading) => heading.textContent)
+    ).toStrictEqual([
+      "Onde sua chave fica",
+      "Antes de usar uma chave grátis",
+      "Como pegar uma chave do OpenRouter",
+      "Como pegar uma chave grátis do Gemini",
+    ]);
+  });
+
   it("writes no English guide", async () => {
     renderSettings();
     await screen.findByRole("region", { name: "Sua chave de IA" });
