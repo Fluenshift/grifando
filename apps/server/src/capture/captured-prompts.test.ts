@@ -126,6 +126,28 @@ describe("Captured Prompts", () => {
     ]);
   });
 
+  // docs/product/DATA-POLICY.md stores no credential (#469); the key is built at run time, so
+  // that gitleaks (G7) finds no key-shaped literal here.
+  it("keeps no prompt that carries a credential, and still keeps one with a checksum", async () => {
+    const run = await withDatabase();
+    const checksumPrompt = `Verify the download against ${"9f".repeat(32)} please`;
+
+    const receipts = await run(
+      Effect.all([
+        captureCapturedPrompt(
+          typed(`sk-or-v1-${"0a".repeat(32)} try this key`, T1)
+        ),
+        captureCapturedPrompt(typed(checksumPrompt, T2)),
+      ])
+    );
+    const listed = await run(listCapturedPrompts());
+
+    expect(receipts).toStrictEqual([{ captured: false }, { captured: true }]);
+    expect(listed.prompts.map(({ text }) => text)).toStrictEqual([
+      checksumPrompt,
+    ]);
+  });
+
   it("keeps nothing of a command or a few words", async () => {
     const run = await withDatabase();
 
