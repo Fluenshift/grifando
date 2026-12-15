@@ -10,11 +10,26 @@ const PUBLIC_PATHS = ["/", "/technical", "/settings"] as const;
 /** Grifando's Open Graph card, a static file at the root of the web build (docs/adr/0040). */
 export const OG_IMAGE_PATH = "/og-image.png";
 
-/** The paths the session gate leaves without a cookie, as Grifando's proxy matcher did. */
+/**
+ * The web app's manifest and icons, static files at the root of the web build, by their types:
+ * the browser installs Grifando from them in either profile (docs/adr/0058, #480).
+ */
+export const WEB_APP_FILES: Readonly<Record<string, string>> = {
+  "/icon-192.png": "image/png",
+  "/icon-512.png": "image/png",
+  "/icon.svg": "image/svg+xml",
+  "/manifest.webmanifest": "application/manifest+json",
+};
+
+/**
+ * The paths the session gate leaves without a cookie: robots.txt, sitemap.xml and the card, as
+ * Grifando's proxy matcher did, and the web app's files, which a browser fetches like assets.
+ */
 export const SITE_FILE_PATHS: ReadonlySet<string> = new Set([
   "/robots.txt",
   "/sitemap.xml",
   OG_IMAGE_PATH,
+  ...Object.keys(WEB_APP_FILES),
 ]);
 
 const OG_IMAGE_ALT =

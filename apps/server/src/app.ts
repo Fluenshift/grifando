@@ -96,6 +96,7 @@ import { rateLimited } from "./session/rate-limit";
 import type { RateLimitBucket, RateLimitedError } from "./session/rate-limit";
 import {
   OG_IMAGE_PATH,
+  WEB_APP_FILES,
   robotsTxt,
   sitemapXml,
   withLinkPreview,
@@ -471,6 +472,15 @@ const webFallback = (
     });
   };
 };
+
+/** A web app file from the root of the web build, by its fixed name (docs/adr/0058). */
+const webAppFile =
+  (webDistPath: string, file: string, type: string): Handler =>
+  (context) =>
+    serveFile(context, path.resolve(webDistPath, `.${file}`), {
+      "cache-control": "public, max-age=86400",
+      "content-type": type,
+    });
 
 /** Grifando's Open Graph card from the root of the web build (docs/adr/0040). */
 const ogImage = (webDistPath: string): Handler => {
@@ -1698,6 +1708,10 @@ export const createApp = <R = never>(options: AppOptions<R>) => {
   if (options.serveWeb) {
     if (options.profile === "hosted") {
       app.get(OG_IMAGE_PATH, ogImage(options.webDistPath));
+    }
+    // The web app's manifest and icons, from which the browser installs Grifando (docs/adr/0058).
+    for (const [file, type] of Object.entries(WEB_APP_FILES)) {
+      app.get(file, webAppFile(options.webDistPath, file, type));
     }
     app.get(
       "/*",
