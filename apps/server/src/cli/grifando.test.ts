@@ -1,6 +1,13 @@
 // The `grifando` command (docs/adr/0058, #477). Every call to systemctl or launchctl goes to a fake
 // runner, so no test touches the machine's services; files go to a temporary home.
-import { mkdir, mkdtemp, readFile, rm, stat } from "node:fs/promises";
+import {
+  mkdir,
+  mkdtemp,
+  readFile,
+  rm,
+  stat,
+  writeFile,
+} from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { Writable } from "node:stream";
@@ -546,6 +553,22 @@ describe("the grifando command", () => {
     ).toContain(
       `\\"/usr/bin/node\\" \\"${CHECKOUT}/apps/server/dist/grifando-hook.mjs\\" claude-code`
     );
+  });
+
+  it("points the hook at the installed service's port", async () => {
+    const home = await temporaryHome();
+    const unit = path.join(home, ".config", "systemd", "user");
+    await mkdir(unit, { recursive: true });
+    await writeFile(
+      path.join(unit, "grifando.service"),
+      'Environment="SERVER_PORT=4000"\n'
+    );
+
+    await command(["hook", "install", "claude-code"], home);
+
+    expect(
+      await readFile(path.join(home, ".claude", "settings.json"), "utf-8")
+    ).toContain("claude-code --url http://127.0.0.1:4000");
   });
 
   it("uninstalls an agent's hook", async () => {
