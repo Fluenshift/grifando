@@ -95,9 +95,13 @@ export const directoryQueue = (directory: string): HookQueue => ({
   },
 });
 
-// Answers that no retry changes: a malformed or too large prompt, a server that refuses the
-// hook's host or origin, or one that fails on this prompt, which must not hold the queue back.
-const REFUSED = new Set([400, 403, 413, 422, 500]);
+// Answers that no retry changes: a malformed or too large prompt.
+const REFUSED = new Set([400, 413, 422]);
+
+// Answers a later try may not meet (#493): a server failing for a moment (PGlite still
+// migrating, a bad upgrade) or refusing the hook's host or origin, as after a `--url` it does
+// not expect. The prompt is kept, since dropping it on either would empty the queue.
+const FAILED = new Set([403, 500]);
 
 // Grifando's receipt, which tells it apart from another program that took the port.
 const isReceipt = (body: unknown) =>
@@ -118,7 +122,10 @@ export const httpSend =
       if (response.ok) {
         return isReceipt(body) ? "delivered" : "unreachable";
       }
-      return REFUSED.has(response.status) ? "rejected" : "unreachable";
+      if (REFUSED.has(response.status)) {
+        return "rejected";
+      }
+      return FAILED.has(response.status) ? "failed" : "unreachable";
     } catch {
       return "unreachable";
     }

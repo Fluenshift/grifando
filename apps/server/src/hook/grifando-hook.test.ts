@@ -200,8 +200,10 @@ describe("httpSend", () => {
 
   it.each([
     [400, "rejected"],
-    [403, "rejected"],
     [413, "rejected"],
+    [422, "rejected"],
+    [403, "failed"],
+    [500, "failed"],
     [404, "unreachable"],
     [503, "unreachable"],
   ])("reads an answer of %i as %s", async (status, delivery) => {
