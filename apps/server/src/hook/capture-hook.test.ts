@@ -178,6 +178,27 @@ describe("runHook", () => {
     expect(held()).toStrictEqual([]);
   });
 
+  // A server failing for a moment must not empty the queue (#493), and a prompt it keeps failing
+  // on must not hold back the ones behind it.
+  it("keeps a prompt Grifando fails on, and sends the ones after it", async () => {
+    const { held, queue } = memoryQueue([
+      submission("Failed held prompt here."),
+      submission("Second held prompt here."),
+    ]);
+    const server = grifando((text) =>
+      text === "Failed held prompt here." ? "failed" : "delivered"
+    );
+
+    await hook("Why does the build fail on CI?", queue, server.send);
+
+    expect(server.received).toStrictEqual([
+      "Failed held prompt here.",
+      "Second held prompt here.",
+      "Why does the build fail on CI?",
+    ]);
+    expect(held()).toStrictEqual(["Failed held prompt here."]);
+  });
+
   // docs/product/DATA-POLICY.md stores no credential (#469): such a prompt never reaches the
   // queue's file. The token is built at run time, so that gitleaks (G7) finds no literal here.
   it("neither queues nor sends a prompt that carries a credential", async () => {

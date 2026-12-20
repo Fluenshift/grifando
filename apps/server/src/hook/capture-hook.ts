@@ -11,8 +11,11 @@ import type {
 } from "@grifando/contract";
 import { carriesCredential } from "@grifando/core/credential";
 
-/** What sending one prompt to Grifando came to. */
-export type Delivery = "delivered" | "rejected" | "unreachable";
+/**
+ * What sending one prompt to Grifando came to: taken; refused for good, so dropped; refused for
+ * now, by an error a later try may not meet (#493), so kept while the queue moves on; or no answer.
+ */
+export type Delivery = "delivered" | "rejected" | "failed" | "unreachable";
 
 export interface QueuedSubmission {
   readonly name: string;
@@ -74,7 +77,10 @@ const drain = async (
   if (delivery === "unreachable") {
     return;
   }
-  await queue.remove(first);
+  // A failed prompt stays for the next run, and does not hold back the ones behind it.
+  if (delivery !== "failed") {
+    await queue.remove(first);
+  }
   await drain(queue, send, rest, limits);
 };
 

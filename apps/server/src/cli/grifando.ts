@@ -330,6 +330,28 @@ const serviceAction = async (
   }
 };
 
+// Without --url, the hook sends to the installed service's port, so that a service on another
+// port does not leave every prompt "unreachable" in the queue (#493).
+const hookAction = async (
+  run: CommandRun,
+  action: "install" | "uninstall",
+  agent: string | undefined
+): Promise<number> => {
+  const argv = run.argv.slice(1);
+  const manager = managerOf(run);
+  const port =
+    manager === undefined ? DEFAULT_PORT : await installedPort(manager);
+  const pinned =
+    optionOf(argv, "--url") === undefined && port !== DEFAULT_PORT
+      ? [...argv, "--url", `http://127.0.0.1:${port}`]
+      : argv;
+  return configureHook(action, agent, {
+    ...run,
+    argv: pinned,
+    scriptPath: path.join(path.dirname(run.scriptPath), "grifando-hook.mjs"),
+  });
+};
+
 /** Runs the command; its answer is the exit code. */
 export const main = (run: CommandRun): Promise<number> => {
   const [first, second, third] = run.argv;
@@ -340,11 +362,7 @@ export const main = (run: CommandRun): Promise<number> => {
     return serviceAction(run, first);
   }
   if (first === "hook" && (second === "install" || second === "uninstall")) {
-    return configureHook(second, third, {
-      ...run,
-      argv: run.argv.slice(1),
-      scriptPath: path.join(path.dirname(run.scriptPath), "grifando-hook.mjs"),
-    });
+    return hookAction(run, second, third);
   }
   run.stdout.write(USAGE);
   return Promise.resolve(1);

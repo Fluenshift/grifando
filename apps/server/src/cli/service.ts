@@ -32,6 +32,9 @@ const variablesOf = (
   ["DATA_DIRECTORY", setup.dataDirectory],
   ["MIGRATIONS_PATH", setup.migrationsPath],
   ["NODE_ENV", "production"],
+  // The local profile has no sign-in: a SERVER_HOST left in `.env` must not put it on the LAN
+  // (#493). Node's --env-file never overrides a variable the service already set.
+  ["SERVER_HOST", "127.0.0.1"],
   ["SERVER_PORT", String(setup.port)],
   ["WEB_DIST_PATH", setup.webDistPath],
 ];

@@ -26,6 +26,19 @@ describe("carriesCredential", () => {
     ["a Hugging Face token", `hf_${"Qw4".repeat(12)}`],
     ["an npm token", `npm_${"Er5".repeat(12)}`],
     ["a private key", PRIVATE_KEY],
+    ["a Stripe live key", `${"sk"}_live_${"4eC3".repeat(6)}`],
+    ["a Stripe restricted key", `${"rk"}_live_${"9Zq2".repeat(6)}`],
+    ["a SendGrid key", `${"SG"}.${"aB3-".repeat(5)}.${"cD4_".repeat(8)}`],
+    ["a Google OAuth token", `${"ya29"}.${"a0Af".repeat(8)}`],
+    ["a bearer header", `Authorization: Bearer ${"opq7".repeat(8)}`],
+    [
+      "a connection string with a password",
+      `postgres://app:${"s3cr".repeat(3)}@db.internal:5432/main`,
+    ],
+    ["a database URL line", `DATABASE_URL=${"mysql"}://db.internal/main`],
+    ["a secret env line", `SESSION_SECRET=${"f00d".repeat(8)}`],
+    ["a password assignment", `password=${"hunter".repeat(2)}`],
+    ["an api_key in a query string", `/v1/items?api_key=${"Kq8".repeat(8)}`],
     [
       "a PGP private key block",
       ["-----BEGIN", "PGP PRIVATE KEY BLOCK-----"].join(" "),
@@ -67,6 +80,12 @@ describe("carriesCredential", () => {
       "Name it sk-learning-materials-overview",
     ],
     ["the words of a key block", "Where does the private key go?"],
+    ["a URL with a port", "Open https://localhost:5173/settings and look"],
+    ["a URL with a user only", "Clone ssh://git@github.com/org/repo.git"],
+    ["code that assigns a token", "Why does const token = getToken() fail?"],
+    ["an env line that names a variable", "Set DATABASE_URL=$PROD_URL in CI"],
+    ["the word bearer", "Which header carries the Bearer token?"],
+    ["a sentence about passwords", "The password field should accept 64 chars"],
   ])("finds nothing in %s", (_name, text) => {
     expect(carriesCredential(text)).toBe(false);
   });
