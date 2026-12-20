@@ -13,6 +13,7 @@ import path from "node:path";
 import type { Writable } from "node:stream";
 
 import { isRecord, withCaptureHook, withoutCaptureHook } from "./capture-hook";
+import { queueDirectoryOf } from "./hook-queue";
 
 export const DEFAULT_URL = "http://127.0.0.1:3001";
 
@@ -50,9 +51,6 @@ const isHttpAddress = (url: string) => {
     return false;
   }
 };
-
-export const queueDirectoryOf = (home: string) =>
-  path.join(home, ".local", "state", "grifando", "queue");
 
 /** What installing the hook needs: the options, the home, and the hook command's own file. */
 export interface InstallRun {

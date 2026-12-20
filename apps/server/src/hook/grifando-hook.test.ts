@@ -17,7 +17,8 @@ import { Readable, Writable } from "node:stream";
 
 import { afterEach, describe, expect, it } from "vitest";
 
-import { directoryQueue, httpSend, main } from "./grifando-hook";
+import { httpSend, main } from "./grifando-hook";
+import { directoryQueue } from "./hook-queue";
 
 const directories: string[] = [];
 const servers: Server[] = [];

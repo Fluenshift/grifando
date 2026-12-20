@@ -10,90 +10,17 @@
 // As a hook it prints nothing and exits 0 whatever happens: Claude Code adds a hook's output to
 // the prompt and blocks the prompt on exit code 2. No prompt text is ever written but to the
 // queue, which only its owner reads.
-import { randomUUID } from "node:crypto";
-import {
-  mkdir,
-  readdir,
-  readFile,
-  rename,
-  rm,
-  writeFile,
-} from "node:fs/promises";
 import { homedir } from "node:os";
-import path from "node:path";
 import type { Readable } from "node:stream";
 import { text } from "node:stream/consumers";
 
-import type {
-  CaptureAgent,
-  CapturedPromptSubmission,
-} from "@grifando/contract";
+import type { CapturedPromptSubmission } from "@grifando/contract";
 
 import { isRecord, runHook } from "./capture-hook";
-import type { Delivery, HookQueue, QueuedSubmission } from "./capture-hook";
-import {
-  configureHook,
-  DEFAULT_URL,
-  optionOf,
-  queueDirectoryOf,
-} from "./hook-installer";
+import type { Delivery } from "./capture-hook";
+import { configureHook, DEFAULT_URL, optionOf } from "./hook-installer";
 import type { InstallRun } from "./hook-installer";
-
-const isAgent = (value: string | undefined): value is CaptureAgent =>
-  value === "claude-code" || value === "codex" || value === "antigravity";
-
-const queuedOf = (name: string, content: string): QueuedSubmission[] => {
-  try {
-    const value: unknown = JSON.parse(content);
-    return isRecord(value) &&
-      isAgent(typeof value.agent === "string" ? value.agent : undefined) &&
-      typeof value.text === "string"
-      ? [
-          {
-            name,
-            submission: {
-              agent: value.agent as CaptureAgent,
-              text: value.text,
-              ...(typeof value.writtenAt === "string"
-                ? { writtenAt: value.writtenAt }
-                : {}),
-            },
-          },
-        ]
-      : [];
-  } catch {
-    return [];
-  }
-};
-
-/** A queue of one file per prompt in `directory`, each written whole and readable by its owner only. */
-export const directoryQueue = (directory: string): HookQueue => ({
-  add: async (submission) => {
-    await mkdir(directory, { mode: 0o700, recursive: true });
-    const name = `${String(Date.now()).padStart(15, "0")}-${randomUUID()}.json`;
-    const partial = path.join(directory, `.${name}.partial`);
-    await writeFile(partial, JSON.stringify(submission), { mode: 0o600 });
-    await rename(partial, path.join(directory, name));
-  },
-  entries: async () => {
-    const names = await readdir(directory).catch(() => []);
-    const queued = await Promise.all(
-      names
-        .filter((name) => name.endsWith(".json") && !name.startsWith("."))
-        .toSorted()
-        .map(async (name) =>
-          queuedOf(
-            name,
-            await readFile(path.join(directory, name), "utf-8").catch(() => "")
-          )
-        )
-    );
-    return queued.flat();
-  },
-  remove: async (entry) => {
-    await rm(path.join(directory, entry.name), { force: true });
-  },
-});
+import { directoryQueue, isAgent, queueDirectoryOf } from "./hook-queue";
 
 // Answers that no retry changes: a malformed or too large prompt.
 const REFUSED = new Set([400, 413, 422]);
