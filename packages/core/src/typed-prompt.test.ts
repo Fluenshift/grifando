@@ -44,6 +44,15 @@ describe("typedPromptText", () => {
     expect(typedPromptText(text)).toBeUndefined();
   });
 
+  // A harness tag's name holds a hyphen, and no standard HTML element's does (#503).
+  it.each([
+    "<div> overflows its parent on mobile",
+    "<p> tags get an extra margin here",
+    "<button> stays disabled after the submit",
+  ])("keeps a prompt that starts with an HTML tag: %s", (text) => {
+    expect(typedPromptText(text)).toBe(text);
+  });
+
   it("keeps a typed prompt that mentions a tag after its first word", () => {
     expect(
       typedPromptText("Why does <task-notification> show up in my prompts?")

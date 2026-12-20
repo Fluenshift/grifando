@@ -18,7 +18,7 @@ import { Readable, Writable } from "node:stream";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { httpSend, main } from "./grifando-hook";
-import { directoryQueue } from "./hook-queue";
+import { directoryQueue, queueDirectoryOf } from "./hook-queue";
 
 const directories: string[] = [];
 const servers: Server[] = [];
@@ -164,6 +164,23 @@ describe("directoryQueue", () => {
     }
 
     expect([empty, await queue.entries()]).toStrictEqual([[], []]);
+  });
+
+  // A hook killed between its write and its rename leaves a partial file that no run reads
+  // (#503): listing the queue removes one more than a minute old, and leaves a fresh one to the
+  // hook still writing it.
+  it("removes a partial file left more than a minute ago, and keeps a fresh one", async () => {
+    const directory = path.join(await temporaryDirectory(), "queue");
+    await mkdir(directory, { recursive: true });
+    const stale = `.${String(Date.now() - 61_000).padStart(15, "0")}-stale.json.partial`;
+    const fresh = `.${String(Date.now()).padStart(15, "0")}-fresh.json.partial`;
+    await Promise.all(
+      [stale, fresh].map((name) => writeFile(path.join(directory, name), ""))
+    );
+
+    await directoryQueue(directory).entries();
+
+    expect(await readdir(directory)).toStrictEqual([fresh]);
   });
 
   it("skips a file it cannot read as a prompt", async () => {
@@ -385,6 +402,36 @@ describe("the command", () => {
     expect(content).toBe('{ "theme": "light", }\n');
   });
 
+  // Only a missing file means no settings yet: one it cannot read is the Learner's to fix (#503).
+  it("refuses a settings file it cannot read, changing nothing", async () => {
+    const home = await temporaryDirectory();
+    const settingsPath = path.join(home, ".claude", "settings.json");
+    await mkdir(settingsPath, { recursive: true });
+
+    const installed = await run(["install", "claude-code"], home);
+
+    expect(installed).toStrictEqual({
+      code: 1,
+      stdout: `${settingsPath} cannot be read; fix it first. Nothing changed.\n`,
+    });
+    expect(await readdir(path.dirname(settingsPath))).toStrictEqual([
+      "settings.json",
+    ]);
+  });
+
+  // A backup holds the Learner's settings from before Grifando, so there is none to keep when
+  // the agent had no settings file (#503).
+  it("leaves no backup behind when the agent had no settings file", async () => {
+    const home = await temporaryDirectory();
+
+    await run(["install", "codex"], home);
+    await run(["uninstall", "codex"], home);
+
+    expect(await readdir(path.join(home, ".codex"))).toStrictEqual([
+      "hooks.json",
+    ]);
+  });
+
   it("refuses an address that is not http or https", async () => {
     const home = await temporaryDirectory();
 
@@ -418,6 +465,25 @@ describe("the command", () => {
     const left = await readdir(queueDirectory).catch(() => "removed");
 
     expect(left).toBe("removed");
+  });
+
+  // An agent's undelivered prompts leave with its own hook, and another agent's stay (#503).
+  it("removes only the uninstalled agent's prompts from the queue", async () => {
+    const home = await temporaryDirectory();
+    const queue = directoryQueue(queueDirectoryOf(home));
+    await queue.add(submission("Claude Code prompt held here."));
+    await queue.add({
+      ...submission("Codex prompt held here."),
+      agent: "codex",
+    });
+
+    await run(["install", "codex"], home);
+    await run(["uninstall", "codex"], home);
+    const left = await queue.entries();
+
+    expect(left.map(({ submission: held }) => held.text)).toStrictEqual([
+      "Claude Code prompt held here.",
+    ]);
   });
 
   it("refuses to install for an agent it does not know", async () => {
