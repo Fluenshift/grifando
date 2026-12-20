@@ -10,8 +10,10 @@ const WORD = /[A-Za-zÀ-ÿ']+/gu;
 // A slash command, a shell line or a memory line.
 const COMMAND_STARTS: ReadonlySet<string> = new Set(["/", "!", "#"]);
 // A message the agent's harness inserts in the conversation, such as Claude Code's
-// <task-notification> or <system-reminder>, for which it runs the prompt hook too (#465).
-const HARNESS_TAG = /^<[a-z][a-z-]*>/u;
+// <task-notification> or <system-reminder>, for which it runs the prompt hook too (#465). Its
+// tag's name holds a hyphen, and no standard HTML element's does, so a prompt that starts with
+// <div> stays (#503).
+const HARNESS_TAG = /^<[a-z]+(?:-[a-z]+)+>/u;
 const LEAST_WORDS = 3;
 // Postgres refuses this character in text, so a prompt never carries it.
 const NUL = String.fromCodePoint(0);

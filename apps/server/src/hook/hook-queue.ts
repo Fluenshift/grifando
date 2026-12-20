@@ -47,7 +47,19 @@ const queuedOf = (name: string, content: string): QueuedSubmission[] => {
   }
 };
 
-/** A queue of one file per prompt in `directory`, each written whole and readable by its owner only. */
+// A partial file written longer ago than this belongs to no hook still running (#503).
+const STALE_PARTIAL_MILLISECONDS = 60_000;
+
+// A hook killed between its write and its rename leaves `.<milliseconds>-<uuid>.json.partial`.
+const isStalePartial = (name: string, now: number) =>
+  name.startsWith(".") &&
+  name.endsWith(".partial") &&
+  now - Number(name.slice(1, 16)) > STALE_PARTIAL_MILLISECONDS;
+
+/**
+ * A queue of one file per prompt in `directory`, each written whole and readable by its owner
+ * only. Listing it also removes the partial files that killed hooks left.
+ */
 export const directoryQueue = (directory: string): HookQueue => ({
   add: async (submission) => {
     await mkdir(directory, { mode: 0o700, recursive: true });
@@ -58,6 +70,12 @@ export const directoryQueue = (directory: string): HookQueue => ({
   },
   entries: async () => {
     const names = await readdir(directory).catch(() => []);
+    const now = Date.now();
+    await Promise.all(
+      names
+        .filter((name) => isStalePartial(name, now))
+        .map((name) => rm(path.join(directory, name), { force: true }))
+    );
     const queued = await Promise.all(
       names
         .filter((name) => name.endsWith(".json") && !name.startsWith("."))
