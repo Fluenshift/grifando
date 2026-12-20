@@ -13,6 +13,7 @@ import path from "node:path";
 import type { Writable } from "node:stream";
 
 import { isRecord, withCaptureHook, withoutCaptureHook } from "./capture-hook";
+import { directoryQueue, queueDirectoryOf } from "./hook-queue";
 
 export const DEFAULT_URL = "http://127.0.0.1:3001";
 
@@ -27,18 +28,47 @@ export const optionOf = (argv: readonly string[], name: string) => {
   return at === -1 ? undefined : argv[at + 1];
 };
 
-// An agent's settings, empty when the file does not exist yet, or nothing when it exists and is
-// not a JSON object, which the Learner, not Grifando, must fix.
-const readSettings = async (
-  file: string
-): Promise<Record<string, unknown> | undefined> => {
-  const content = await readFile(file, "utf-8").catch(() => "{}");
+const jsonObjectOf = (content: string): Record<string, unknown> | undefined => {
   try {
     const value: unknown = JSON.parse(content);
     return isRecord(value) ? value : undefined;
   } catch {
     return undefined;
   }
+};
+
+// An agent's settings, empty when the file does not exist yet, or why Grifando leaves the file as
+// it is: one it cannot read (#503), or one that is not a JSON object. The Learner, not Grifando,
+// must fix either.
+const readSettings = async (
+  file: string
+): Promise<Record<string, unknown> | string> => {
+  const content = await readFile(file, "utf-8").catch((error: unknown) =>
+    isRecord(error) && error.code === "ENOENT" ? "{}" : undefined
+  );
+  if (content === undefined) {
+    return `${file} cannot be read; fix it first. Nothing changed.\n`;
+  }
+  return (
+    jsonObjectOf(content) ??
+    `${file} is not a JSON object; fix it first. Nothing changed.\n`
+  );
+};
+
+// Prompts never delivered are the Learner's text: an agent's leave with its hook. The queue goes
+// whole, with any file no hook can read, once no other agent's prompt is left in it (#503).
+const forgetQueuedPrompts = async (directory: string, agent: string) => {
+  const queue = directoryQueue(directory);
+  const entries = await queue.entries();
+  if (entries.every(({ submission }) => submission.agent === agent)) {
+    await rm(directory, { force: true, recursive: true });
+    return;
+  }
+  await Promise.all(
+    entries
+      .filter(({ submission }) => submission.agent === agent)
+      .map((entry) => queue.remove(entry))
+  );
 };
 
 // An address Grifando's hook can post to: http or https, written in full.
@@ -50,9 +80,6 @@ const isHttpAddress = (url: string) => {
     return false;
   }
 };
-
-export const queueDirectoryOf = (home: string) =>
-  path.join(home, ".local", "state", "grifando", "queue");
 
 /** What installing the hook needs: the options, the home, and the hook command's own file. */
 export interface InstallRun {
@@ -84,10 +111,8 @@ export const configureHook = async (
     return 1;
   }
   const settings = await readSettings(file);
-  if (settings === undefined) {
-    run.stdout.write(
-      `${file} is not a JSON object; fix it first. Nothing changed.\n`
-    );
+  if (typeof settings === "string") {
+    run.stdout.write(settings);
     return 1;
   }
   const command = `"${run.nodePath}" "${run.scriptPath}" ${agent}${url === undefined ? "" : ` --url ${url}`}`;
@@ -96,15 +121,17 @@ export const configureHook = async (
       ? withCaptureHook(settings, command)
       : withoutCaptureHook(settings);
   await mkdir(path.dirname(file), { recursive: true });
-  // The first backup stays: a later install must not overwrite it with Grifando's own settings.
-  await Promise.allSettled([copyFile(file, `${file}.before-grifando`, 1)]);
+  if (action === "install") {
+    // The first backup stays: a later install must not overwrite it with Grifando's own
+    // settings, and an uninstall has no settings from before Grifando to keep (#503).
+    await Promise.allSettled([copyFile(file, `${file}.before-grifando`, 1)]);
+  }
   // Written whole, then renamed over the file, so that the agent never reads half of it.
   const partial = `${file}.grifando-partial`;
   await writeFile(partial, `${JSON.stringify(next, null, 2)}\n`);
   await rename(partial, file);
   if (action === "uninstall") {
-    // Prompts never delivered are the Learner's text: they leave with the hook.
-    await rm(queueDirectoryOf(run.home), { force: true, recursive: true });
+    await forgetQueuedPrompts(queueDirectoryOf(run.home), agent);
   }
   run.stdout.write(
     action === "install"
