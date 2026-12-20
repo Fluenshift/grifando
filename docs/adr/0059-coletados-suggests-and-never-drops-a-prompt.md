@@ -3,6 +3,8 @@
 - Status: Accepted on 2026-12-15 by the session (ADR 0020), in #464, from Jhefferson's answers
   the same day.
 - Changes the hook's queue of #459: a queued prompt no longer goes after seven days.
+- Amended in #503: uninstalling one agent's hook deletes that agent's queued prompts, and the
+  whole queue only when no other agent's prompt is left in it.
 
 ## Context
 
@@ -35,8 +37,8 @@
 
 - The Judge still reads the Portuguese of a mixed prompt, and its tokens are paid for; the fixed
   part of the Judge's prompt, about 2,000 tokens a call, dwarfs them.
-- The queue can grow while Grifando never runs. Uninstalling the hook still deletes it, and the
-  user service (ADR 0058) keeps Grifando running.
+- The queue can grow while Grifando never runs. Uninstalling an agent's hook still deletes that
+  agent's prompts from it, and the user service (ADR 0058) keeps Grifando running.
 - `docs/product/DATA-POLICY.md` changes with the queue: a prompt stays there until Grifando takes
   or refuses it.
 

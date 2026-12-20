@@ -57,9 +57,9 @@ interface DrainLimits {
   readonly start: number;
 }
 
-// Sends the queued prompts in order, within the time budget, and forgets each one Grifando took
-// or refused; it stops at the first Grifando cannot take now. No prompt goes for its age
-// (docs/adr/0059).
+// Sends the queued prompts in order, within the time budget: it forgets each one Grifando took or
+// refused for good, keeps each one Grifando failed on for now (#493), and stops at the first that
+// gets no answer. No prompt goes for its age (docs/adr/0059).
 const drain = async (
   queue: HookQueue,
   send: Send,
@@ -146,6 +146,15 @@ const hooksOf = (settings: Record<string, unknown>) =>
 
 const promptHooksOf = (hooks: Record<string, unknown>): readonly unknown[] =>
   Array.isArray(hooks.UserPromptSubmit) ? hooks.UserPromptSubmit : [];
+
+/** Whether an agent's settings already run the capture hook on each prompt. */
+export const holdsCaptureHook = (settings: Record<string, unknown>): boolean =>
+  promptHooksOf(hooksOf(settings)).some(
+    (group) =>
+      isRecord(group) &&
+      Array.isArray(group.hooks) &&
+      group.hooks.some(isCaptureCommand)
+  );
 
 /** An agent's settings with the capture hook on each prompt, replacing an earlier one. */
 export const withCaptureHook = (

@@ -47,9 +47,10 @@ one that is a command or a few words, is not stored. Nor is a prompt that holds 
 as an API key, a token or a private key (#469): the hook does not even queue it. While Grifando
 does not answer, the hook keeps each other prompt in a file under `~/.local/state/grifando/queue`
 that only the Learner's user reads, until Grifando takes or refuses it, however long that takes
-(ADR 0059); uninstalling the hook deletes the queue. A Captured Prompt never expires: one that has
-waited 14 days or more says so on Coletados. Evaluating a Captured Prompt or setting it aside
-erases its text and keeps the hash, so that the same text is not kept again.
+(ADR 0059); uninstalling an agent's hook deletes that agent's prompts from the queue. A Captured
+Prompt never expires: one that has waited 14 days or more says so on Coletados. Evaluating a
+Captured Prompt or setting it aside erases its text and keeps the hash, so that the same text is
+not kept again.
 
 ### Never stored
 

@@ -412,7 +412,7 @@ describe("the command", () => {
 
     expect(installed).toStrictEqual({
       code: 1,
-      stdout: `${settingsPath} cannot be read; fix it first. Nothing changed.\n`,
+      stdout: `${settingsPath} cannot be read (EISDIR); fix it first. Nothing changed.\n`,
     });
     expect(await readdir(path.dirname(settingsPath))).toStrictEqual([
       "settings.json",
@@ -420,11 +420,12 @@ describe("the command", () => {
   });
 
   // A backup holds the Learner's settings from before Grifando, so there is none to keep when
-  // the agent had no settings file (#503).
+  // the agent had no settings file, however often the hook is installed again (#503, #506).
   it("leaves no backup behind when the agent had no settings file", async () => {
     const home = await temporaryDirectory();
 
     await run(["install", "codex"], home);
+    await run(["install", "codex", "--url", "http://127.0.0.1:3005"], home);
     await run(["uninstall", "codex"], home);
 
     expect(await readdir(path.join(home, ".codex"))).toStrictEqual([

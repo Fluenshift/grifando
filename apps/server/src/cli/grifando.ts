@@ -16,7 +16,7 @@ import path from "node:path";
 import { promisify } from "node:util";
 
 import { isRecord } from "../hook/capture-hook";
-import { configureHook, optionOf } from "../hook/hook-installer";
+import { configureHook, DEFAULT_URL, optionOf } from "../hook/hook-installer";
 import type { InstallRun } from "../hook/hook-installer";
 import {
   launchdAgent,
@@ -341,9 +341,10 @@ const hookAction = async (
   const manager = managerOf(run);
   const port =
     manager === undefined ? DEFAULT_PORT : await installedPort(manager);
+  const url = `http://127.0.0.1:${String(port)}`;
   const pinned =
-    optionOf(argv, "--url") === undefined && port !== DEFAULT_PORT
-      ? [...argv, "--url", `http://127.0.0.1:${port}`]
+    optionOf(argv, "--url") === undefined && url !== DEFAULT_URL
+      ? [...argv, "--url", url]
       : argv;
   return configureHook(action, agent, {
     ...run,

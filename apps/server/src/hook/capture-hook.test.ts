@@ -4,6 +4,7 @@ import type { CapturedPromptSubmission } from "@grifando/contract";
 import { describe, expect, it } from "vitest";
 
 import {
+  holdsCaptureHook,
   promptOf,
   runHook,
   withCaptureHook,
@@ -329,6 +330,34 @@ describe("runHook's limits", () => {
       "Why does the build fail on CI?",
     ]);
     expect(held()).toStrictEqual([]);
+  });
+});
+
+// The installer backs up only settings without Grifando's hook (#506).
+describe("holdsCaptureHook", () => {
+  it("finds Grifando's hook in any group, beside another tool's", () => {
+    expect(
+      holdsCaptureHook({
+        hooks: {
+          UserPromptSubmit: [
+            CAVEMAN,
+            {
+              hooks: [
+                { command: "node caveman-mode-tracker.js", type: "command" },
+                { command: COMMAND, type: "command" },
+              ],
+            },
+          ],
+        },
+      })
+    ).toBe(true);
+  });
+
+  it("finds none among other tools' hooks, or in settings without hooks", () => {
+    expect([
+      holdsCaptureHook({ hooks: { UserPromptSubmit: [CAVEMAN] } }),
+      holdsCaptureHook({ theme: "light" }),
+    ]).toStrictEqual([false, false]);
   });
 });
 

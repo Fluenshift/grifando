@@ -57,9 +57,9 @@ node apps/server/dist/grifando.mjs hook install codex         # writes ~/.codex/
 node apps/server/dist/grifando.mjs hook uninstall claude-code
 ```
 
-`node apps/server/dist/grifando-hook.mjs install|uninstall <agent>` does the same.
+`node apps/server/dist/grifando-hook.mjs install|uninstall <agent>` does the same, except that it reads no service's port: give it `--url` when the service runs on another one.
 
-The hook sends to `http://127.0.0.1:3001`, or to the http(s) address given with `--url` at install. When Grifando is not running, prompts wait in `~/.local/state/grifando/queue`, readable by you only, and go with the next prompt, however long Grifando stayed away (ADR 0059); `uninstall` removes the queue. The hook prints nothing, exits within about two seconds, and never blocks a prompt. Prompts in Portuguese, commands and prompts of a few words are not kept.
+The hook sends to the installed service's port on `127.0.0.1`, which is 3001 unless `service install` was given `--port`, or to the http(s) address given with `--url` at install. When Grifando is not running, prompts wait in `~/.local/state/grifando/queue`, readable by you only, and go with the next prompt, however long Grifando stayed away (ADR 0059); uninstalling an agent's hook removes that agent's prompts from the queue. The hook prints nothing, exits within about two seconds, and never blocks a prompt. Prompts in Portuguese, commands and prompts of a few words are not kept.
 
 ## License
 
