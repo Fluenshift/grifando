@@ -50,11 +50,16 @@ const queuedOf = (name: string, content: string): QueuedSubmission[] => {
 // A partial file written longer ago than this belongs to no hook still running (#503).
 const STALE_PARTIAL_MILLISECONDS = 60_000;
 
-// A hook killed between its write and its rename leaves `.<milliseconds>-<uuid>.json.partial`.
-const isStalePartial = (name: string, now: number) =>
-  name.startsWith(".") &&
-  name.endsWith(".partial") &&
-  now - Number(name.slice(1, 16)) > STALE_PARTIAL_MILLISECONDS;
+// What a hook killed between its write and its rename leaves: `add` names the file it writes.
+const PARTIAL = /^\.(?<writtenAt>\d{15})-[\w-]+\.json\.partial$/u;
+
+const isStalePartial = (name: string, now: number) => {
+  const writtenAt = PARTIAL.exec(name)?.groups?.writtenAt;
+  return (
+    writtenAt !== undefined &&
+    now - Number(writtenAt) > STALE_PARTIAL_MILLISECONDS
+  );
+};
 
 /**
  * A queue of one file per prompt in `directory`, each written whole and readable by its owner
