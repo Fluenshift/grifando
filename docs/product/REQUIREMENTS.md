@@ -28,7 +28,7 @@ The Profiles column names the Deploy Profiles a requirement binds (ADR 0003): `l
 | FR-12 | Provider, model, Rubric Version, and evaluated English word count are retained and shown. | both |
 | FR-13 | Stored records are immutable — readable and deletable only. | both |
 | FR-14 | History lists Evaluations newest first with date, summary, score, and band. | both |
-| FR-15 | Opening a record shows original text, corrected text, all Findings, all Suggestions, and context. | both |
+| FR-15 | Opening a record shows original text, all Findings with their Corrections, all Suggestions, and context; the corrected text stays stored, and only the Academy's screens show it (ADR 0060, ADR 0061). | both |
 | FR-16 | Identical text submitted twice creates two separately addressable records. | both |
 | FR-17 | Progress covers last 7 days, last 30 days, and all compatible history. | both |
 | FR-18 | Finding Rate is the primary measure and shows its underlying counts. | both |

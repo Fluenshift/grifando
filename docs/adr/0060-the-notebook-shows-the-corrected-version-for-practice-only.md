@@ -4,6 +4,8 @@
   of #486 the same day, as Levy had voted on 2026-12-18.
 - Changes ADR 0054, decision 2.4: on a narrow screen, a work text's notebook stacks Novo texto,
   the text and the Errors, with no corrected version after them.
+- Decision 2 superseded by ADR 0061 on 2026-12-20: a practice text's notebook shows no corrected
+  version either, and only the Academy's screens show it.
 
 ## Context
 
