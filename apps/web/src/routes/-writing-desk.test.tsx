@@ -132,7 +132,7 @@ describe("the Writing Desk", () => {
       "Depois de avaliar, seu texto aparece aqui, com cada erro grifado e a correção escrita acima."
     );
     expect(rightPage()).toHaveTextContent(
-      "A nota, uma anotação para cada erro e sugestão e a versão corrigida aparecem aqui."
+      "A nota e uma anotação para cada erro e sugestão aparecem aqui."
     );
   });
 
@@ -198,7 +198,7 @@ describe("the Writing Desk", () => {
     );
   });
 
-  test("writes the corrections on the right page: the counts, the Score, the notes and the corrected version", async () => {
+  test("writes the corrections on the right page: the counts, the Score and the notes, with no corrected version (#486)", async () => {
     const user = userEvent.setup();
     renderDesk();
 
@@ -232,13 +232,14 @@ describe("the Writing Desk", () => {
     expect(
       within(suggestion).getByText("Sugestão, não é erro")
     ).toBeInTheDocument();
+    // A work text's Evaluation hands over no rewritten text: each Finding keeps its Correction.
     expect(
-      within(right).getByRole("heading", { name: "Versão corrigida" })
-    ).toBeInTheDocument();
-    expect(within(right).getByText(correctedText)).toHaveAttribute(
-      "lang",
-      "en"
-    );
+      within(right).queryByRole("heading", { name: "Versão corrigida" })
+    ).not.toBeInTheDocument();
+    expect(within(right).queryByText(correctedText)).not.toBeInTheDocument();
+    expect(
+      within(right).queryByRole("button", { name: "Copiar" })
+    ).not.toBeInTheDocument();
     expect(
       within(right).getByRole("link", { name: "Abrir avaliação" })
     ).toHaveAttribute("href", "/evaluations/evaluation-001");
@@ -381,23 +382,7 @@ describe("the Writing Desk", () => {
     expect(findingNote).toHaveAttribute("data-active", "true");
   });
 
-  test("copies the corrected version", async () => {
-    const user = userEvent.setup();
-    renderDesk();
-
-    await evaluate(user);
-    await waitUntilReady();
-    await user.click(
-      within(rightPage()).getByRole("button", { name: "Copiar" })
-    );
-
-    expect(await navigator.clipboard.readText()).toBe(correctedText);
-    expect(
-      within(rightPage()).getByRole("button", { name: "Copiado" })
-    ).toBeInTheDocument();
-  });
-
-  test("stacks in reading order: the strip, the left page, then the right page with its Errors before the corrected version", async () => {
+  test("stacks in reading order: the strip, the left page, then the right page", async () => {
     const user = userEvent.setup();
     renderDesk();
 
@@ -407,16 +392,10 @@ describe("the Writing Desk", () => {
     const input = await strip();
     const left = leftPage();
     const right = rightPage();
-    const corrected = within(right).getByRole("heading", {
-      name: "Versão corrigida",
-    });
     expect(input.compareDocumentPosition(left)).toBe(
       Node.DOCUMENT_POSITION_FOLLOWING
     );
     expect(left.compareDocumentPosition(right)).toBe(
-      Node.DOCUMENT_POSITION_FOLLOWING
-    );
-    expect(notesList().compareDocumentPosition(corrected)).toBe(
       Node.DOCUMENT_POSITION_FOLLOWING
     );
   });

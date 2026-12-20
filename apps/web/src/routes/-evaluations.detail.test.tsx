@@ -1,6 +1,6 @@
 // The Evaluation page in Caderno grifado (docs/adr/0054, #414): the Writing Desk's notebook without
 // its strip, with the way back to History and Apagar above it and the nearby Evaluations under it.
-// The notebook's marks, notes, Copiar and counts are the Writing Desk's, covered in
+// The notebook's marks, notes and counts are the Writing Desk's, covered in
 // -writing-desk.test.tsx; these screen tests assert what this page shows and its Portuguese copy
 // (docs/adr/0049).
 import type { Evaluation } from "@grifando/contract";
@@ -81,12 +81,24 @@ test("lays the Evaluation on the notebook: the text on the left page, the correc
     within(right).getByText("Nota 85 de 100, faixa Natural")
   ).toBeInTheDocument();
   expect(within(right).getByText("Um erro de ortografia.")).toBeInTheDocument();
-  expect(within(right).getByText("I sent the report.")).toHaveAttribute(
-    "lang",
-    "en"
-  );
   expect(
     within(right).queryByRole("link", { name: "Abrir avaliação" })
+  ).not.toBeInTheDocument();
+});
+
+// The Evaluation keeps the Judge's corrected version; the notebook leaves it out (#486).
+test("shows no corrected version and nothing to copy", async () => {
+  await renderEvaluationPage(evaluation);
+
+  const right = screen.getByRole("region", { name: "Correções" });
+  expect(
+    within(right).queryByRole("heading", { name: "Versão corrigida" })
+  ).not.toBeInTheDocument();
+  expect(
+    within(right).queryByText("I sent the report.")
+  ).not.toBeInTheDocument();
+  expect(
+    within(right).queryByRole("button", { name: "Copiar" })
   ).not.toBeInTheDocument();
 });
 

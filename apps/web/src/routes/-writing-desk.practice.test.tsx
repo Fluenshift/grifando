@@ -197,6 +197,34 @@ describe("practice on the Writing Desk", () => {
     expect(screen.getByRole("radio", { name: "Prompt" })).toBeChecked();
   });
 
+  // Practice is where Grifando teaches, so a practice text keeps its corrected version (#486).
+  test("keeps the corrected version of a practice text after its notes, and copies it", async () => {
+    const user = userEvent.setup();
+    renderDesk();
+
+    await user.click(await practiceBox());
+    await evaluate(user);
+    await waitUntilReady();
+    const right = screen.getByRole("region", { name: "Correções" });
+    await user.click(within(right).getByRole("button", { name: "Copiar" }));
+
+    expect(await navigator.clipboard.readText()).toBe("I went home.");
+    expect(
+      within(right).getByRole("button", { name: "Copiado" })
+    ).toBeInTheDocument();
+    expect(within(right).getByText("I went home.")).toHaveAttribute(
+      "lang",
+      "en"
+    );
+    expect(
+      within(right)
+        .getByRole("list", { name: "Erros e sugestões" })
+        .compareDocumentPosition(
+          within(right).getByRole("heading", { name: "Versão corrigida" })
+        )
+    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
   test.each([
     {
       answer: {
