@@ -12,7 +12,12 @@ import {
 import path from "node:path";
 import type { Writable } from "node:stream";
 
-import { isRecord, withCaptureHook, withoutCaptureHook } from "./capture-hook";
+import {
+  holdsCaptureHook,
+  isRecord,
+  withCaptureHook,
+  withoutCaptureHook,
+} from "./capture-hook";
 import { directoryQueue, queueDirectoryOf } from "./hook-queue";
 
 export const DEFAULT_URL = "http://127.0.0.1:3001";
@@ -37,22 +42,28 @@ const jsonObjectOf = (content: string): Record<string, unknown> | undefined => {
   }
 };
 
+// Why Node could not read a file, by its code, such as `EISDIR` or `EACCES`.
+const reasonOf = (error: unknown) =>
+  isRecord(error) && typeof error.code === "string"
+    ? error.code
+    : String(error);
+
 // An agent's settings, empty when the file does not exist yet, or why Grifando leaves the file as
-// it is: one it cannot read (#503), or one that is not a JSON object. The Learner, not Grifando,
-// must fix either.
+// it is: one it cannot read, with the error (#503, #506), or one that is not a JSON object. The
+// Learner, not Grifando, must fix either.
 const readSettings = async (
   file: string
 ): Promise<Record<string, unknown> | string> => {
-  const content = await readFile(file, "utf-8").catch((error: unknown) =>
-    isRecord(error) && error.code === "ENOENT" ? "{}" : undefined
-  );
-  if (content === undefined) {
-    return `${file} cannot be read; fix it first. Nothing changed.\n`;
+  try {
+    return (
+      jsonObjectOf(await readFile(file, "utf-8")) ??
+      `${file} is not a JSON object; fix it first. Nothing changed.\n`
+    );
+  } catch (error) {
+    return isRecord(error) && error.code === "ENOENT"
+      ? {}
+      : `${file} cannot be read (${reasonOf(error)}); fix it first. Nothing changed.\n`;
   }
-  return (
-    jsonObjectOf(content) ??
-    `${file} is not a JSON object; fix it first. Nothing changed.\n`
-  );
 };
 
 // Prompts never delivered are the Learner's text: an agent's leave with its hook. The queue goes
@@ -121,9 +132,9 @@ export const configureHook = async (
       ? withCaptureHook(settings, command)
       : withoutCaptureHook(settings);
   await mkdir(path.dirname(file), { recursive: true });
-  if (action === "install") {
-    // The first backup stays: a later install must not overwrite it with Grifando's own
-    // settings, and an uninstall has no settings from before Grifando to keep (#503).
+  // A backup holds the Learner's settings from before Grifando, so only an install makes one, of
+  // settings without Grifando's hook, and the first one stays (#503, #506).
+  if (action === "install" && !holdsCaptureHook(settings)) {
     await Promise.allSettled([copyFile(file, `${file}.before-grifando`, 1)]);
   }
   // Written whole, then renamed over the file, so that the agent never reads half of it.
