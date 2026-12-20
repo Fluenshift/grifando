@@ -32,8 +32,16 @@ describe("carriesCredential", () => {
     ["a Google OAuth token", `${"ya29"}.${"a0Af".repeat(8)}`],
     ["a bearer header", `Authorization: Bearer ${"opq7".repeat(8)}`],
     [
+      "a bearer header in lowercase",
+      `authorization: bearer ${"opq7".repeat(8)}`,
+    ],
+    [
       "a connection string with a password",
       `postgres://app:${"s3cr".repeat(3)}@db.internal:5432/main`,
+    ],
+    [
+      "a connection string with a password and no user",
+      `redis://:${"s3cr".repeat(3)}@cache.internal:6379/0`,
     ],
     ["a database URL line", `DATABASE_URL=${"mysql"}://db.internal/main`],
     ["a secret env line", `SESSION_SECRET=${"f00d".repeat(8)}`],
@@ -85,6 +93,10 @@ describe("carriesCredential", () => {
     ["code that assigns a token", "Why does const token = getToken() fail?"],
     ["an env line that names a variable", "Set DATABASE_URL=$PROD_URL in CI"],
     ["the word bearer", "Which header carries the Bearer token?"],
+    [
+      "the word bearer before a long word",
+      "Bearer authentication/authorization or bearer authentication/authorization?",
+    ],
     ["a sentence about passwords", "The password field should accept 64 chars"],
   ])("finds nothing in %s", (_name, text) => {
     expect(carriesCredential(text)).toBe(false);
