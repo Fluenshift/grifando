@@ -197,8 +197,9 @@ describe("practice on the Writing Desk", () => {
     expect(screen.getByRole("radio", { name: "Prompt" })).toBeChecked();
   });
 
-  // Practice is where Grifando teaches, so a practice text keeps its corrected version (#486).
-  test("keeps the corrected version of a practice text after its notes, and copies it", async () => {
+  // Only the Academy's own screens hand over the corrected version: a practice text on the
+  // Writing Desk keeps each Finding's Correction instead (#486, #507).
+  test("leaves out the corrected version of a practice text, keeping each Finding's Correction", async () => {
     const user = userEvent.setup();
     renderDesk();
 
@@ -206,23 +207,19 @@ describe("practice on the Writing Desk", () => {
     await evaluate(user);
     await waitUntilReady();
     const right = screen.getByRole("region", { name: "Correções" });
-    await user.click(within(right).getByRole("button", { name: "Copiar" }));
 
-    expect(await navigator.clipboard.readText()).toBe("I went home.");
     expect(
-      within(right).getByRole("button", { name: "Copiado" })
-    ).toBeInTheDocument();
-    expect(within(right).getByText("I went home.")).toHaveAttribute(
-      "lang",
-      "en"
-    );
+      within(right).queryByRole("heading", { name: "Versão corrigida" })
+    ).not.toBeInTheDocument();
+    expect(within(right).queryByText("I went home.")).not.toBeInTheDocument();
     expect(
-      within(right)
-        .getByRole("list", { name: "Erros e sugestões" })
-        .compareDocumentPosition(
-          within(right).getByRole("heading", { name: "Versão corrigida" })
-        )
-    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+      within(right).queryByRole("button", { name: "Copiar" })
+    ).not.toBeInTheDocument();
+    expect(
+      within(
+        within(right).getByRole("list", { name: "Erros e sugestões" })
+      ).getByText("went")
+    ).toHaveAttribute("lang", "en");
   });
 
   test.each([
