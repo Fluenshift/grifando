@@ -242,7 +242,6 @@ describe("History", () => {
         score: 89,
         summary: "Reopen this Evaluation",
       }),
-      correctedText: "This writing is corrected.",
       originalText: "This writing need correction.",
     };
     const user = userEvent.setup();
@@ -259,7 +258,10 @@ describe("History", () => {
     expect(
       screen.getByText("This writing need correction.")
     ).toBeInTheDocument();
-    expect(screen.getByText("This writing is corrected.")).toBeInTheDocument();
+    // The notebook of a work text shows no corrected version (docs/adr/0060): its Score stands in.
+    expect(
+      screen.getByText("Nota 89 de 100, faixa Natural")
+    ).toBeInTheDocument();
   });
 
   test("repeated Writing Samples remain distinct newest-first observations", async () => {
