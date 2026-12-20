@@ -2,13 +2,13 @@
 // parts: the Learner's text on the left page, each Finding under the highlighter with its
 // Correction in pen above it and each Suggestion underlined in blue; the corrections on the right
 // page in reading order (the counts, the bands and the Score, the Judge's summary, one note per
-// Finding and Suggestion, then, for a practice text only, the corrected version: docs/adr/0060),
-// so a phone stacks the Errors first. Hovering or focusing a mark lights its note, and the other
+// Finding and Suggestion; no corrected version, which only the Academy's screens show:
+// docs/adr/0061), so a phone stacks the Errors first. Hovering or focusing a mark lights its note, and the other
 // way round. Before the first Evaluation each page says what it will hold. The Writing Desk shows
 // it under its strip, and the Evaluation page on its own (#414).
 import type { Evaluation, TextKind } from "@grifando/contract";
 import type { ReactNode, Ref } from "react";
-import { useId, useState } from "react";
+import { useId } from "react";
 
 import { useLitMark } from "../../components/notebook/lit-mark";
 import { MarkedText } from "../../components/notebook/marked-text";
@@ -105,57 +105,9 @@ interface EvaluationNotebookProps {
   readonly leftPageRef?: Ref<HTMLElement>;
   /** What the right page offers last, such as the Writing Desk's "Abrir avaliação". */
   readonly rightPageAction?: ReactNode;
-  /**
-   * A practice text, whose dateline says Treino: its Text Kind is always other (TK-09), and only
-   * its notebook shows the corrected version (docs/adr/0060).
-   */
+  /** A practice text, whose dateline says Treino: its Text Kind is always other (TK-09). */
   readonly practice?: boolean;
 }
-
-/**
- * The corrected version the Judge wrote, with a button that copies it. Only a practice text shows
- * it, since practice is where Grifando teaches; a work text's notebook leaves it out, and each
- * Finding keeps its Correction in pen (docs/adr/0060, #486).
- */
-const CorrectedVersion = ({ text }: { readonly text: string }) => {
-  const [copied, setCopied] = useState(false);
-  const headingId = useId();
-
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopied(true);
-    } catch {
-      // A browser that refuses the clipboard leaves the corrected version to select by hand.
-      setCopied(false);
-    }
-  };
-
-  return (
-    <section aria-labelledby={headingId} className="mt-5">
-      <div className="flex items-baseline gap-3">
-        <h3 className="eyebrow text-pen-green" id={headingId}>
-          Versão corrigida
-        </h3>
-        <button
-          className="text-pen-blue focus-visible:outline-pen-blue cursor-pointer text-[13px] font-semibold underline underline-offset-4 focus-visible:outline-2"
-          onClick={() => {
-            void copy();
-          }}
-          type="button"
-        >
-          {copied ? "Copiado" : "Copiar"}
-        </button>
-      </div>
-      <p
-        className="prose-serif text-ink-2 mt-2 text-[15.5px] break-words whitespace-pre-wrap"
-        lang="en"
-      >
-        {text}
-      </p>
-    </section>
-  );
-};
 
 const EvaluatedSpread = ({
   className,
@@ -261,9 +213,6 @@ const EvaluatedSpread = ({
           ) : (
             <p className="text-ink-2 mt-4 text-sm">Nenhum erro neste texto.</p>
           )}
-          {practice ? (
-            <CorrectedVersion text={evaluation.correctedText} />
-          ) : null}
           {rightPageAction}
         </Page>
       }

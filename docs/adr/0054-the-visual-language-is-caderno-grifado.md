@@ -4,6 +4,8 @@
   the proposals of #333 ([comment](https://github.com/Fluenshift/grifando/issues/333#issuecomment-7359773543)),
   without waiting for a second vote from Levy (#398).
 - Supersedes ADR 0009.
+- Decision 2.4 superseded in part by ADR 0060 and ADR 0061 on 2026-12-20: a narrow screen stacks
+  Novo texto, the text and the Errors, with no corrected version after them.
 
 ## Context
 
