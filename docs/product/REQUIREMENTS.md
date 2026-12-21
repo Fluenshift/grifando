@@ -159,8 +159,8 @@ sit in Functional. The reading (RD) rows of
 | --- | --- | --- |
 | RD-01 | Treino offers Leitura; it shows one Article at a time as its title, author, a link to the original and an excerpt of at most 1,200 characters. | both |
 | RD-02 | Grifando stores and shows no more of an Article than RD-01 lists, and never the whole text. | both |
-| RD-03 | Articles come only from Article Sources on a fixed allowlist, each with its licence and the URL that states it. A source without a recorded licence is never read. | both |
-| RD-04 | The server reads the allowlisted hosts only and sends them nothing about a Learner. | both |
+| RD-03 | Articles come only from the Article Sources on a fixed allowlist, `en.wikipedia.org` and `export.arxiv.org`, each with its licence and the URL that states it. A source without a recorded licence is never read. | both |
+| RD-04 | The server reads the allowlisted hosts only, over HTTPS, with a timeout, a descriptive `User-Agent` with contact information and the host's rate limit, and sends them nothing about a Learner. | both |
 | RD-05 | With Progresso history, the candidates rank by how dense each is in the categories of the Learner's most frequent Findings, over work-origin Evaluations (ADR 0030); the top candidate the Learner has not done comes first. | both |
 | RD-06 | Without history, or without a candidate matching it, the Learner chooses a topic, and Leitura shows an Article with that tag. | both |
 | RD-07 | The Trainer writes an Article's Exercises once, with its density per Error Category, and stores both under the Article's id and a hash of the excerpt; the Exercises are the types of AR-08 and no Exercise type is new. | both |
@@ -172,3 +172,4 @@ sit in Functional. The reading (RD) rows of
 | RD-13 | No Vocabulary Item, word list or review card is created from an Article (ADR 0046). | both |
 | RD-14 | The Article's title, author, link and licence stay visible while the Learner reads, does the Exercises and writes. | both |
 | RD-15 | A source that fails or returns nothing leaves Leitura showing cached Articles, and says so when there are none; it never blocks the rest of Treino. | both |
+| RD-16 | Every excerpt shows its licence's name linked to its text, and the Exercises of a CC BY-SA source carry the same notice and a link to the Article. | both |
