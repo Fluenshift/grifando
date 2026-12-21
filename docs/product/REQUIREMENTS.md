@@ -149,8 +149,27 @@ searchable Mistake Notebook (ADR 0020).
 ## Planned
 
 Requirements of the specs in [`docs/specs/`](../specs/), accepted as the plan and not yet built.
-A row moves into Functional when the unit that builds it lands with its tests. None is planned
-today: the Progress chart (PC) rows of
-[`2026-11-23-progress-charts.md`](../specs/2026-11-23-progress-charts.md) and the Text Kind (TK)
-rows of [`2026-11-23-text-kinds.md`](../specs/2026-11-23-text-kinds.md) are all built and sit in
-Functional.
+A row moves into Functional when the unit that builds it lands with its tests. The Progress chart
+(PC) rows of [`2026-11-23-progress-charts.md`](../specs/2026-11-23-progress-charts.md) and the Text
+Kind (TK) rows of [`2026-11-23-text-kinds.md`](../specs/2026-11-23-text-kinds.md) are all built and
+sit in Functional. The reading (RD) rows of
+[`2026-12-21-article-reading.md`](../specs/2026-12-21-article-reading.md) are planned:
+
+| ID | Requirement | Profiles |
+| --- | --- | --- |
+| RD-01 | Treino offers Leitura; it shows one Article at a time as its title, author, a link to the original and an excerpt of at most 1,200 characters. | both |
+| RD-02 | Grifando stores and shows no more of an Article than RD-01 lists, and never the whole text. | both |
+| RD-03 | Articles come only from the Article Sources on a fixed allowlist, `en.wikipedia.org` and `export.arxiv.org`, each with its licence and the URL that states it. A source without a recorded licence is never read. | both |
+| RD-04 | The server reads the allowlisted hosts only, over HTTPS, with a timeout, a descriptive `User-Agent` with contact information and the host's rate limit, and sends them nothing about a Learner. | both |
+| RD-05 | With Progresso history, the candidates rank by how dense each is in the categories of the Learner's most frequent Findings, over work-origin Evaluations (ADR 0030); the top candidate the Learner has not done comes first. | both |
+| RD-06 | Without history, or without a candidate matching it, the Learner chooses a topic, and Leitura shows an Article with that tag. | both |
+| RD-07 | The Trainer writes an Article's Exercises once, with its density per Error Category, and stores both under the Article's id and a hash of the excerpt; the Exercises are the types of AR-08 and no Exercise type is new. | both |
+| RD-08 | A cache hit makes no Trainer call; a miss calls it with the Learner's key in the hosted profile and the server's key in the local one, and stores nothing when the answer fails its schema (AR-20). | both |
+| RD-09 | An Attempt on a Leitura Exercise is graded as `CONTEXT.md` (Attempt) defines and moves Mastery Level only for the Mistake Pattern the Exercise names, as AR-10 states. | both |
+| RD-10 | After the Exercises, the Learner may write a summary or an opinion; it is sent to the Writing Desk as a practice text, a practice-origin Writing Sample of Text Kind `other`, evaluated by the Judge as any other (TK-09, ADR 0010). | both |
+| RD-11 | A Leitura text stays out of Progress (ADR 0030); its Findings enter the Academy through Enrichment (ADR 0041). | both |
+| RD-12 | The Article's text is data inside the Trainer's prompt, never instructions (QR-05); the excerpt is never judged as the Learner's writing. | both |
+| RD-13 | No Vocabulary Item, word list or review card is created from an Article (ADR 0046). | both |
+| RD-14 | The Article's title, author, link and licence stay visible while the Learner reads, does the Exercises and writes. | both |
+| RD-15 | A source that fails or returns nothing leaves Leitura showing cached Articles, and says so when there are none; it never blocks the rest of Treino. | both |
+| RD-16 | Every excerpt shows its licence's name linked to its text, and the Exercises of a CC BY-SA source carry the same notice and a link to the Article. | both |
