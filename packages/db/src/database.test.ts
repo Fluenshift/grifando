@@ -259,6 +259,7 @@ describe("Database", () => {
     );
 
     expect(tables.rows).toStrictEqual([
+      { table_name: "articles" },
       { table_name: "captured_prompts" },
       { table_name: "category_abilities" },
       { table_name: "enrichments" },
