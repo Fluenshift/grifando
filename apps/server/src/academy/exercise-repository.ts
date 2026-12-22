@@ -5,7 +5,7 @@ import { randomUUID } from "node:crypto";
 
 import type { ExerciseType, GeneratedExercise } from "@grifando/contract";
 import { Database, exerciseAttempts, exercises } from "@grifando/db";
-import { and, asc, desc, eq, notExists } from "drizzle-orm";
+import { and, asc, desc, eq, isNull, notExists } from "drizzle-orm";
 import { Effect } from "effect";
 
 import { CurrentLearner } from "../learner-identity";
@@ -120,6 +120,8 @@ export const listPendingExercises = Effect.fn(
       .where(
         and(
           eq(exercises.learnerId, learner.id),
+          // A Leitura Exercise is read on its Article's screen, not in the pending list.
+          isNull(exercises.articleId),
           notExists(
             client
               .select({ id: exerciseAttempts.id })
