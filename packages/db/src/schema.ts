@@ -4,6 +4,8 @@
 // the invariants SQLite left to the application are constraints here. `pnpm db:generate` turns
 // a change of this file into the next migration.
 import {
+  ARTICLE_EXCERPT_MAX_LENGTH,
+  ARTICLE_SOURCES,
   CAPTURE_AGENTS,
   ERROR_CATEGORIES,
   EXERCISE_TYPES,
@@ -353,9 +355,53 @@ export const enrichments = pgTable(
   ]
 );
 
+// An Article of Leitura (docs/adr/0062): public text by someone else, shared by every Learner,
+// so it has no Learner column. Only the excerpt is kept, never the whole text (RD-02), and the
+// Trainer's Exercises and density are written once per excerpt (RD-07).
+export const articles = pgTable(
+  "articles",
+  {
+    author: text("author").notNull(),
+    createdAt: moment("created_at").notNull().defaultNow(),
+    // The Trainer's density per Error Category, null until its Exercises are written.
+    density: jsonb("density"),
+    excerpt: text("excerpt").notNull(),
+    excerptHash: text("excerpt_hash").notNull(),
+    exercises: jsonb("exercises"),
+    // The Trainer model that wrote the Exercises (docs/adr/0012).
+    exercisesModel: text("exercises_model"),
+    id: text("id").primaryKey(),
+    licenceName: text("licence_name").notNull(),
+    licenceUrl: text("licence_url").notNull(),
+    source: text("source").notNull(),
+    tags: jsonb("tags").notNull(),
+    title: text("title").notNull(),
+    updatedAt: moment("updated_at").notNull().defaultNow(),
+    url: text("url").notNull(),
+  },
+  (table) => [
+    check(
+      "articles_source_check",
+      sql`${table.source} in (${oneOf(ARTICLE_SOURCES)})`
+    ),
+    check(
+      "articles_excerpt_length_check",
+      sql`char_length(${table.excerpt}) between 1 and ${sql.raw(String(ARTICLE_EXCERPT_MAX_LENGTH))}`
+    ),
+    check(
+      "articles_exercises_together_check",
+      sql`(${table.exercises} is null) = (${table.density} is null) and (${table.exercises} is null) = (${table.exercisesModel} is null)`
+    ),
+  ]
+);
+
 export const exercises = pgTable(
   "exercises",
   {
+    // The Article whose cached Exercise this is a copy of, and its place among them (Leitura);
+    // null for an Exercise of a Mistake Pattern.
+    articleId: text("article_id"),
+    articlePosition: integer("article_position"),
     createdAt: moment("created_at").notNull().defaultNow(),
     // Target difficulty 1 to 5 requested from the generator; null before difficulty
     // targeting existed.
@@ -379,7 +425,22 @@ export const exercises = pgTable(
       foreignColumns: [mistakePatterns.id],
       name: "exercises_source_pattern_fk",
     }).onDelete("set null"),
+    foreignKey({
+      columns: [table.articleId],
+      foreignColumns: [articles.id],
+      name: "exercises_article_fk",
+    }).onDelete("cascade"),
     unique("exercises_learner_id_unique").on(table.learnerId, table.id),
+    // One copy of each cached Exercise per Learner.
+    unique("exercises_learner_article_position_unique").on(
+      table.learnerId,
+      table.articleId,
+      table.articlePosition
+    ),
+    check(
+      "exercises_article_position_check",
+      sql`(${table.articleId} is null) = (${table.articlePosition} is null)`
+    ),
     check(
       "exercises_type_check",
       sql`${table.type} in (${oneOf(EXERCISE_TYPES)})`
