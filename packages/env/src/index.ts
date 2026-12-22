@@ -9,3 +9,5 @@ export { SiteConfig } from "./site";
 export type { SiteSettings } from "./site";
 export { TrainerConfig } from "./trainer";
 export type { TrainerKey, TrainerModels, TrainerProvider } from "./trainer";
+export { ArticleSourceConfig } from "./article-source";
+export type { ArticleSourceSettings } from "./article-source";
