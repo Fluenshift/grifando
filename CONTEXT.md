@@ -207,6 +207,21 @@ technical topic, a piece of code to explain in English, or an interview question
 has none. The answer is a practice-origin Writing Sample.
 _Not: a bare "prompt", which on the Evaluation axis means text written for another tool._
 
+**Article**: an English text about technology, written by someone else and published in an
+Article Source. Grifando keeps its title, author, link, tags and an excerpt of at most 1,200
+characters, never the whole text. Not a Practice Prompt: that is what the Academy asks, and an
+Article is what it shows to read.
+_Not: post, story, source, Practice Prompt._
+
+**Leitura**: the Treino activity in which a Learner reads an Article's excerpt, does its
+Exercises and writes a summary or an opinion, a practice-origin Writing Sample of Text Kind
+`other` that the Judge evaluates like any other. No Vocabulary Item comes from it (ADR 0046).
+_Not: reading mode, lesson, course._
+
+**Article Source**: a feed or an API, with its licence recorded, from which Articles are taken:
+Wikipedia and arXiv abstracts (ADR 0062). Not the Judge's or Trainer's providers (ADR 0012).
+_Not: provider, channel._
+
 **Interview**: practice in which the Trainer asks questions and follow-ups. Each answer is a
 practice-origin Writing Sample that the Judge evaluates like any other; there is no separate
 interview score (ADR 0010).
@@ -252,6 +267,8 @@ examples and the practice itself.
 | Exercise | **Exercício**: Múltipla escolha, Complete a lacuna, Reescrita, Tradução | quiz |
 | Attempt | **Resposta**: "Sua resposta", "Resposta certa" | tentativa |
 | Practice Prompt | **Proposta**; the daily one is **Desafio de hoje** | prompt, which is a Text Kind |
+| Article | **Artigo** | post, matéria |
+| Leitura | **Leitura** | modo leitura, lição, curso |
 | Today | **Hoje** | |
 | Explain code | **Explicar código** | |
 | technical topics | **Temas técnicos** | |
