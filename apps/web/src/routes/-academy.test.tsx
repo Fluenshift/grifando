@@ -297,6 +297,7 @@ describe("the Treino home", () => {
         .getAllByRole("listitem")
         .map((item) => partsOf(item))
     ).toStrictEqual([
+      ["Leitura", "Leia um trecho em inglês, pratique e escreva sobre ele"],
       ["Explicar código", "Cole um trecho e explique em inglês"],
       ["Temas técnicos", "14 áreas, de Backend a System Design"],
       ["Entrevista", "Perguntas e réplicas, por escrito"],
@@ -305,7 +306,7 @@ describe("the Treino home", () => {
       within(others)
         .getAllByRole("link")
         .map((link) => link.getAttribute("href"))
-    ).toStrictEqual(["/explain-code", "/technical", "/interview"]);
+    ).toStrictEqual(["/leitura", "/explain-code", "/technical", "/interview"]);
   });
 
   it("lays the challenge on the left page, before the right page", async () => {

@@ -71,9 +71,14 @@ export const submitState = async (
 };
 
 export const PracticeWriting = ({
+  articleId,
+  label = "Sua resposta",
   nextStep,
   sampleLimits,
 }: {
+  // The Article a Leitura text is about (docs/adr/0062).
+  readonly articleId?: string;
+  readonly label?: string;
   // Shown after a successful Evaluation; receives the Evaluation's id.
   readonly nextStep?: {
     readonly label: string;
@@ -88,7 +93,14 @@ export const PracticeWriting = ({
 
   const handleSubmit = async () => {
     setView({ kind: "submitting" });
-    setView(await submitState(academyClient.writePractice(text)));
+    setView(
+      await submitState(
+        academyClient.writePractice(
+          text,
+          articleId === undefined ? {} : { articleId }
+        )
+      )
+    );
   };
 
   const handleWriteAnother = () => {
@@ -124,7 +136,7 @@ export const PracticeWriting = ({
     <div className="space-y-5">
       <WritingSheet
         disabled={isSubmitting}
-        label="Sua resposta"
+        label={label}
         maxLength={sampleLimits.sampleMaxCharacters}
         onChange={setText}
         placeholder="Escreva sua resposta em inglês…"

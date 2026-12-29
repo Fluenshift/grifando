@@ -8,6 +8,9 @@ import type {
   InterviewAnswerResult,
   KeyTestStatus,
   MistakeNotebook,
+  NextArticle,
+  NextArticleRequest,
+  OpenedArticle,
   PendingExercise,
   PracticeWritingResult,
   SampleLimits,
@@ -15,6 +18,12 @@ import type {
 } from "@grifando/contract";
 
 import { MissingAIKeyError } from "../settings/ai-key-store";
+
+/** What a practice text is about: Explain code's snippet, or the Article Leitura showed. */
+export interface PracticeSubject {
+  readonly articleId?: string;
+  readonly codeSnippet?: string;
+}
 
 export interface AcademyClient {
   /** One answer to an interview turn, evaluated as practice writing (ADR 0010, ADR 0024). */
@@ -45,6 +54,10 @@ export interface AcademyClient {
   /** The Deploy Profile's caps on one Writing Sample, which size the writing sheets (ADR 0006). */
   readonly getSampleLimits: () => Promise<SampleLimits>;
   readonly listPendingExercises: () => Promise<readonly PendingExercise[]>;
+  /** Leitura's next Article, by the Learner's Findings or by a topic (ADR 0062). */
+  readonly nextArticle: (request: NextArticleRequest) => Promise<NextArticle>;
+  /** An Article with its Exercises; only the first Learner to open it needs a key (ADR 0062). */
+  readonly openArticle: (articleId: string) => Promise<OpenedArticle>;
   readonly startInterview: () => Promise<StartedInterview>;
   readonly submitAttempt: (
     exerciseId: string,
@@ -58,7 +71,7 @@ export interface AcademyClient {
    */
   readonly writePractice: (
     writingSample: string,
-    codeSnippet?: string
+    about?: PracticeSubject
   ) => Promise<PracticeWritingResult>;
 }
 
@@ -119,6 +132,8 @@ export const unavailableAcademyClient: AcademyClient = {
   getMistakeNotebook: unavailable,
   getSampleLimits: unavailable,
   listPendingExercises: unavailable,
+  nextArticle: unavailable,
+  openArticle: unavailable,
   startInterview: unavailable,
   submitAttempt: unavailable,
   testAIKey: unavailable,

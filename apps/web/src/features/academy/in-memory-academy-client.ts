@@ -8,6 +8,9 @@ import type {
   InterviewAnswerResult,
   KeyTestStatus,
   MistakeNotebook,
+  NextArticle,
+  NextArticleRequest,
+  OpenedArticle,
   PendingExercise,
   PracticeWritingResult,
   SampleLimits,
@@ -20,7 +23,7 @@ import {
   AcademyRequestError,
   unavailableAcademyClient,
 } from "./academy-client";
-import type { AcademyClient } from "./academy-client";
+import type { AcademyClient, PracticeSubject } from "./academy-client";
 
 interface InMemoryExercises {
   /** The Trainer's explanation, or the failure of the explanation request. */
@@ -45,8 +48,20 @@ interface InMemoryInterview {
   readonly started?: StartedInterview | AcademyRequestError;
 }
 
+interface InMemoryArticles {
+  /** What each request for an Article answers, in order, or its failure. */
+  readonly next?: readonly (NextArticle | AcademyRequestError)[];
+  /** What each opening of an Article answers, in order, or its failure. */
+  readonly opened?: readonly (
+    | OpenedArticle
+    | AcademyRequestError
+    | MissingAIKeyError
+  )[];
+}
+
 interface InMemoryAcademyClientOptions {
   readonly academyDashboard?: AcademyDashboard;
+  readonly articles?: InMemoryArticles;
   readonly dailyChallenge?: DailyChallenge;
   /**
    * What each deletion of the Learner does, in order: `null` deletes, a promise is a deletion
@@ -69,6 +84,8 @@ interface InMemoryAcademyClientOptions {
 }
 
 export type InMemoryAcademyClient = AcademyClient & {
+  readonly nextArticleRequests: readonly NextArticleRequest[];
+  readonly openRequests: readonly string[];
   readonly answerRequests: readonly {
     readonly answer: string;
     readonly sessionId: string;
@@ -85,8 +102,8 @@ export type InMemoryAcademyClient = AcademyClient & {
   /** The key the browser held when each key test ran, as the hosted client would send it. */
   readonly keyTestRequests: readonly (AICredentials | null)[];
   readonly writeRequests: readonly string[];
-  /** The snippet each practice writing request sent, beside its Writing Sample. */
-  readonly codeSnippets: readonly (string | undefined)[];
+  /** What each practice writing request was about, beside its Writing Sample. */
+  readonly subjects: readonly (PracticeSubject | undefined)[];
 };
 
 const settle = <A>(
@@ -116,6 +133,7 @@ const deletionOf = (
 
 export const createInMemoryAcademyClient = ({
   academyDashboard,
+  articles = {},
   dailyChallenge,
   deletions = [],
   exercises = {},
@@ -132,7 +150,9 @@ export const createInMemoryAcademyClient = ({
   const generationRequests: ExerciseGenerationRequest[] = [];
   const attemptRequests: { answer: string; exerciseId: string }[] = [];
   const writeRequests: string[] = [];
-  const codeSnippets: (string | undefined)[] = [];
+  const nextArticleRequests: NextArticleRequest[] = [];
+  const openRequests: string[] = [];
+  const subjects: (PracticeSubject | undefined)[] = [];
   const answerRequests: {
     answer: string;
     sessionId: string;
@@ -149,7 +169,6 @@ export const createInMemoryAcademyClient = ({
     },
     answerRequests,
     attemptRequests,
-    codeSnippets,
     deleteLearner: async () => {
       deletionRequests.push(getStoredAIKey());
       await deletionOf(deletions[deletionRequests.length - 1]);
@@ -181,6 +200,16 @@ export const createInMemoryAcademyClient = ({
     getSampleLimits: () => Promise.resolve(sampleLimits),
     keyTestRequests,
     listPendingExercises: () => settle(exercises.pending),
+    nextArticle: (request) => {
+      nextArticleRequests.push(request);
+      return settle(articles.next?.[nextArticleRequests.length - 1]);
+    },
+    nextArticleRequests,
+    openArticle: (articleId) => {
+      openRequests.push(articleId);
+      return settle(articles.opened?.[openRequests.length - 1]);
+    },
+    openRequests,
     startInterview: () => settle(interview.started),
     submitAttempt: (exerciseId, answer) => {
       attemptRequests.push({ answer, exerciseId });
@@ -191,9 +220,10 @@ export const createInMemoryAcademyClient = ({
       const keyTest = keyTests[keyTestRequests.length - 1];
       return keyTest instanceof Promise ? keyTest : settle(keyTest);
     },
-    writePractice: (writingSample, codeSnippet) => {
+    subjects,
+    writePractice: (writingSample, about) => {
       writeRequests.push(writingSample);
-      codeSnippets.push(codeSnippet);
+      subjects.push(about);
       return settle(practiceWriting);
     },
     writeRequests,
