@@ -35,8 +35,22 @@ describe("recurringErrors", () => {
     ).toStrictEqual([
       { category: "Article", direction: "steady", present: 4 },
       { category: "Preposition", direction: "less", present: 2 },
-      { category: "Spelling", direction: "gone", present: 1 },
-      { category: "Clarity", direction: "more", present: 1 },
+      { category: "Spelling", direction: null, present: 1 },
+      { category: "Clarity", direction: null, present: 1 },
+    ]);
+  });
+
+  test("tells an error that is gone from one that is growing", () => {
+    expect(
+      recurringErrors([
+        day(1, ["Spelling"]),
+        day(2, ["Spelling"]),
+        day(3, ["Article"]),
+        day(4, ["Article"]),
+      ])
+    ).toStrictEqual([
+      { category: "Spelling", direction: "gone", present: 2 },
+      { category: "Article", direction: "more", present: 2 },
     ]);
   });
 

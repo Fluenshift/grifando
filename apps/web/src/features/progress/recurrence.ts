@@ -11,6 +11,8 @@ import { isNonEmpty } from "./series-parts";
 
 // Each half needs this many days or weeks with Evaluations before the two are compared.
 const HALF_MINIMUM = 2;
+// An error seen on one day or week only has no direction yet.
+const PRESENT_MINIMUM = 2;
 // A rate that moved less than a quarter reads as steady: few texts swing it by chance.
 const STEADY = 0.25;
 
@@ -67,11 +69,16 @@ export const recurringErrors = (
     const [before = 0, after = 0] = halves.map(
       (half, index) => findingsOf(half, category) / (words[index] ?? 1)
     );
+    const present = written.filter(
+      (bucket) => findingsOf([bucket], category) > 0
+    ).length;
     return {
       category,
-      direction: comparable ? directionOf(before, after) : null,
-      present: written.filter((bucket) => findingsOf([bucket], category) > 0)
-        .length,
+      direction:
+        comparable && present >= PRESENT_MINIMUM
+          ? directionOf(before, after)
+          : null,
+      present,
     };
   })
     .filter(({ present }) => present > 0)

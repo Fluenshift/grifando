@@ -81,8 +81,9 @@ export const CategoryByDay = ({
           : "Cada quadrado é um dia: quanto mais forte o marca-texto, mais erros. Os dias sem avaliação ficam hachurados."}
       </p>
 
-      {/* contain: its min-width stays inside the scroller instead of widening the page. */}
-      <div className="graph-paper overflow-x-auto p-2.5 [contain:inline-size]">
+      {/* contain: its min-width stays inside the scroller instead of widening the page; relative:
+          so do the squares' screen-reader words, which are absolute. */}
+      <div className="graph-paper relative overflow-x-auto p-2.5 [contain:inline-size]">
         <table
           className="category-days"
           // Squares at least 26 pixels wide; a narrow screen scrolls the table instead.

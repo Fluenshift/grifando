@@ -264,7 +264,7 @@ describe("The recurring errors (#495)", () => {
       "OrtografiaTreinar3 de 6 dias · caindo",
       "ArtigoTreinar2 de 6 dias · caindo",
       // No Mistake Category rolls up to Clarity, so there is nothing to train.
-      "Clareza1 de 6 dias · sumiu na segunda metade do período",
+      "Clareza1 de 6 dias",
     ]);
     await userEvent.click(
       within(region).getByRole("link", { name: "Treinar: Ortografia" })
