@@ -121,6 +121,7 @@ describe("Configurações in the local profile", () => {
       "As avaliações ficam neste computador, em /data/local.db, até você apagá-las. Os dados locais não têm cópia de segurança.",
       "As chaves dos provedores ficam no servidor. Depois do envio, vale a política de dados do provedor.",
       "Os prompts coletados dos seus agentes de código ficam neste computador até você avaliar ou deixar cada um de lado.",
+      "Sua voz não sai do navegador nem é guardada: de Falar, só vai ao provedor o texto que você manda avaliar.",
       "Este app funciona só em localhost e não tem autenticação.",
     ]);
   });
@@ -134,6 +135,7 @@ describe("Configurações in the local profile", () => {
       "As avaliações ficam neste computador, em /data/local.db, até você apagá-las. Os dados locais não têm cópia de segurança.",
       "As chaves dos provedores ficam no servidor. Depois do envio, vale a política de dados do provedor.",
       "Os prompts coletados dos seus agentes de código ficam neste computador até você avaliar ou deixar cada um de lado.",
+      "Sua voz não sai do navegador nem é guardada: de Falar, só vai ao provedor o texto que você manda avaliar.",
       "Este app funciona só em localhost e não tem autenticação.",
     ]);
     expect(privacy).toHaveAttribute("id", "privacidade");
