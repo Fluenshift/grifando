@@ -55,7 +55,7 @@ not kept again.
 ### Never stored
 
 API keys or other credentials, hidden model reasoning, raw HTTP request or response bodies,
-unstructured provider output after validation.
+unstructured provider output after validation, recordings of the Learner's voice (ADR 0063).
 
 In the local profile, credentials are read server-side through Effect Config, as redacted
 values: the Judge's from `OPENROUTER_API_KEY`, the Trainer's from `ANTHROPIC_API_KEY` or
