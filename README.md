@@ -61,6 +61,16 @@ node apps/server/dist/grifando.mjs hook uninstall claude-code
 
 The hook sends to the installed service's port on `127.0.0.1`, which is 3001 unless `service install` was given `--port`, or to the http(s) address given with `--url` at install. When Grifando is not running, prompts wait in `~/.local/state/grifando/queue`, readable by you only, and go with the next prompt, however long Grifando stayed away (ADR 0059); uninstalling an agent's hook removes that agent's prompts from the queue. The hook prints nothing, exits within about two seconds, and never blocks a prompt. Prompts in Portuguese, commands and prompts of a few words are not kept.
 
+### Checking a prompt before sending it
+
+`grifando check FILE` shows a prompt's Findings without changing the prompt (ADR 0064). It is off until you name it as your agent's external editor, for one session or in your shell's profile:
+
+```bash
+VISUAL="node $PWD/apps/server/dist/grifando.mjs check" codex   # from the checkout
+```
+
+Then the agent's external editor shortcut (`Ctrl+G` in Claude Code) shows the Findings, and Enter takes you back to the prompt, to fix it yourself or send it as it is. The check is an Evaluation as any other: it uses your AI key and joins History and Progress. A prompt that holds a credential is not sent. Without Grifando running, nothing changes. In Claude Code, keep "Show last response in external editor" off, or the check reads that response too.
+
 ## License
 
 Source-available under the [PolyForm Noncommercial License 1.0.0](./LICENSE) (ADR 0047): anyone may read, run, change and share Grifando for a noncommercial purpose. Commercial use needs a license from Fluenshift.
