@@ -82,6 +82,8 @@ The Profiles column names the Deploy Profiles a requirement binds (ADR 0003): `l
 | RD-14 | The Article's title, author, link and licence stay visible while the Learner reads, does the Exercises and writes. | both |
 | RD-15 | A source that fails or returns nothing leaves Leitura showing cached Articles, and says so when there are none; it never blocks the rest of Treino. | both |
 | RD-16 | Every excerpt shows its licence's name linked to its text, and the Exercises of a CC BY-SA source carry the same notice and a link to the Article. | both |
+| SP-01 | Treino offers Falar: up to one minute of English speech, transcribed on the Learner's machine only; no audio leaves it, and a browser that cannot do that says so (ADR 0063). | both |
+| SP-02 | The Learner can fix the transcript before Avaliar; only the text they send reaches the Judge, as a practice text, and its result is marked as spoken (ADR 0063). | both |
 
 In the hosted profile, HR-01 replaces FR-03, HR-08 replaces FR-24, and FR-02 does not apply:
 the site is public (ADR 0003).
@@ -153,7 +155,7 @@ Unless an accepted ADR brings it in: automatic capture or proxying of text from 
 beyond the Captured Prompts of ADR 0056 and ADR 0057;
 model-created or editable Error Categories; accounts, sign-up, login and cloud sync; export;
 search of History; goals; directional improvement claims; any advice about prompt quality; code
-review in Explain Code; voice, speech recognition and pronunciation scoring; social features
+review in Explain Code; pronunciation scoring; social features
 and leaderboards; game elements such as XP, badges and currencies (ADR 0046); native mobile
 apps; browser extensions; reminders; a list of saved vocabulary and its review (ADR 0046).
 Ideas the owners keep for later, some of them on this list, are in [`IDEAS.md`](./IDEAS.md).

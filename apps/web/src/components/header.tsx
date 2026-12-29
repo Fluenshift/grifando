@@ -33,6 +33,7 @@ const TREINO_PATHS = [
   "/technical",
   "/interview",
   "/leitura",
+  "/speaking",
 ] as const;
 
 const isTreinoPath = (pathname: string): boolean =>
