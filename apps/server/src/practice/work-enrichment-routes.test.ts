@@ -135,6 +135,7 @@ beforeEach(async () => {
     enrichFindings: vi.fn<TrainerMethods["enrichFindings"]>(enriched),
     explainAttempt: vi.fn<TrainerMethods["explainAttempt"]>(),
     generateExercises: vi.fn<TrainerMethods["generateExercises"]>(),
+    writeArticleExercises: vi.fn<TrainerMethods["writeArticleExercises"]>(),
   };
   logged = [];
   database = await makeTemporaryDatabase();

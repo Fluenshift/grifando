@@ -416,5 +416,7 @@ export const createAiSdkTrainer = (model: LanguageModel): TrainerMethods => {
         return { exercises, model: answeredBy };
       }
     ),
+    writeArticleExercises: () =>
+      Effect.succeed({ density: {}, exercises: [], model: "" }),
   };
 };

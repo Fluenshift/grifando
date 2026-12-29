@@ -2,10 +2,15 @@
 // src/server/ai/provider.ts (74dbb9f). Grifando's writing analysis is not a Trainer call: the
 // Judge evaluates every text, and the Trainer's Enrichment adds the Academy fields to the
 // Findings (docs/adr/0004).
-import type { GeneratedExercise, MistakeCategory } from "@grifando/contract";
+import type {
+  ErrorCategory,
+  GeneratedExercise,
+  MistakeCategory,
+} from "@grifando/contract";
 import type { Effect } from "effect";
 
 import type { ExplainAttemptInput } from "../prompts/answer-explanation";
+import type { ArticleText } from "../prompts/article-exercises";
 import type { EnrichmentInput } from "../prompts/enrichment";
 import type { ExerciseTarget } from "../prompts/exercise-generation";
 import type { InterviewHistoryItem } from "../prompts/interview";
@@ -16,6 +21,11 @@ import type { TrainerError } from "./trainer-errors";
 export interface GeneratedExercises {
   readonly exercises: readonly GeneratedExercise[];
   readonly model: string;
+}
+
+// An Article's Exercises, and how much its text shows of each Error Category (RD-07).
+export interface ArticleExercises extends GeneratedExercises {
+  readonly density: Partial<Record<ErrorCategory, number>>;
 }
 
 export interface InterviewQuestion {
@@ -71,4 +81,7 @@ export interface TrainerMethods {
   readonly generateExercises: (
     targets: readonly ExerciseTarget[]
   ) => Effect.Effect<GeneratedExercises, TrainerError>;
+  readonly writeArticleExercises: (
+    article: ArticleText
+  ) => Effect.Effect<ArticleExercises, TrainerError>;
 }

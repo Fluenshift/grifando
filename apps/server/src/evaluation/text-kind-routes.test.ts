@@ -84,6 +84,7 @@ const trainer: TrainerMethods = {
     }),
   explainAttempt: () => Effect.die(new Error("not in these tests")),
   generateExercises: () => Effect.die(new Error("not in these tests")),
+  writeArticleExercises: () => Effect.die(new Error("not in these tests")),
 };
 
 const trainerClient = Layer.succeed(
