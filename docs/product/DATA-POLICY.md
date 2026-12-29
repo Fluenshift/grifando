@@ -77,6 +77,8 @@ Gemini's models; ADR 0012, ADR 0035) receives:
 - to enrich an Evaluation: the whole Writing Sample, of either origin, its Findings, and any
   Explain Code snippet;
 - to write Exercises: the Mistake Categories and examples of the patterns they practice;
+- to write the Exercises of a Leitura Article, once per Article: its title and excerpt, public
+  text by someone else, and nothing about the Learner (ADR 0062);
 - to explain an Attempt: the Exercise and the Learner's answer;
 - for the interview: its questions and the Learner's answers so far.
 

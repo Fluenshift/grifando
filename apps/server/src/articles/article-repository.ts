@@ -147,7 +147,8 @@ export const saveArticleExercises = Effect.fn(
     readonly density: ArticleDensity;
     readonly exercises: readonly GeneratedExercise[];
     readonly model: string;
-  }
+  },
+  excerptHash: string
 ) {
   const database = yield* Database;
   const saved = yield* database.run((client) =>
@@ -158,7 +159,14 @@ export const saveArticleExercises = Effect.fn(
         exercises: written.exercises,
         exercisesModel: written.model,
       })
-      .where(and(eq(articles.id, id), isNull(articles.exercises)))
+      .where(
+        and(
+          eq(articles.id, id),
+          // The excerpt the Exercises were written from, unless a refresh changed it meanwhile.
+          eq(articles.excerptHash, excerptHash),
+          isNull(articles.exercises)
+        )
+      )
       .returning({ id: articles.id })
   );
   return saved.length > 0;
@@ -193,9 +201,13 @@ export const copyExercisesToLearner = Effect.fn(
       )
       .onConflictDoNothing()
   );
-  return yield* database.run((client) =>
+  const rows = yield* database.run((client) =>
     client
-      .select({ id: exercises.id, position: exercises.articlePosition })
+      .select({
+        id: exercises.id,
+        promptData: exercises.promptData,
+        type: exercises.type,
+      })
       .from(exercises)
       .where(
         and(
@@ -205,6 +217,11 @@ export const copyExercisesToLearner = Effect.fn(
       )
       .orderBy(asc(exercises.articlePosition))
   );
+  return rows.map(({ id, promptData, type }) => ({
+    id,
+    promptData: promptData as GeneratedExercise,
+    type,
+  }));
 });
 
 // The Articles the Learner opened: opening one copies its Exercises to the Learner, so the copies

@@ -5,10 +5,15 @@
 // abort is unavailable. Every result names the model that answered (Grifando #77).
 import {
   AIResponseValidationError,
+  ERROR_CATEGORIES,
   errorCategoryOf,
   exerciseGenerationResultSchema,
   MISTAKE_CATEGORIES,
   validateExerciseGenerationResult,
+} from "@grifando/contract";
+import type {
+  ExerciseGenerationResult,
+  GeneratedExercise,
 } from "@grifando/contract";
 import {
   APICallError,
@@ -24,6 +29,12 @@ import {
   buildAnswerExplanationSystemPrompt,
   buildAnswerExplanationUserMessage,
 } from "../prompts/answer-explanation";
+import {
+  ARTICLE_EXERCISE_TYPES,
+  buildArticleExercisesSystemPrompt,
+  buildArticleExercisesUserMessage,
+  MAX_DENSITY,
+} from "../prompts/article-exercises";
 import {
   buildEnrichmentSystemPrompt,
   buildEnrichmentUserMessage,
@@ -131,6 +142,40 @@ type EnrichmentEntry = (typeof enrichmentResultSchema.Type)["findings"][number];
 
 const refused = (message: string) =>
   new AIResponseValidationError({ issues: [], message });
+
+// The Exercises of an answer, once the rules every provider shares accept them.
+const validExercises = (answer: ExerciseGenerationResult, count: number) =>
+  Effect.try({
+    catch: (error) =>
+      error instanceof AIResponseValidationError
+        ? error
+        : refused(String(error)),
+    try: () => validateExerciseGenerationResult(answer, count),
+  });
+
+// Exercises and density of an Article (RD-07).
+const articleExercisesResultSchema = Schema.Struct({
+  density: Schema.Array(
+    Schema.Struct({
+      category: Schema.Literals(ERROR_CATEGORIES),
+      level: Schema.Int.check(
+        Schema.isGreaterThanOrEqualTo(0),
+        Schema.isLessThanOrEqualTo(MAX_DENSITY)
+      ),
+    })
+  ),
+  ...exerciseGenerationResultSchema.fields,
+});
+
+const BLANK = /_{3,}/u;
+
+// Every Learner gets an Article's Exercises, so one that cannot be answered is refused, not kept.
+const isSharedSet = (exercises: readonly GeneratedExercise[]): boolean =>
+  exercises.every(
+    (exercise, index) =>
+      exercise.type === ARTICLE_EXERCISE_TYPES[index] &&
+      (exercise.type !== "FILL_BLANK" || BLANK.test(exercise.template))
+  );
 
 // The enrichment of the Finding numbered `number`: an entry names it, and its Mistake Category
 // rolls up to the Finding's Error Category (docs/adr/0005). With as many entries as Findings, an
@@ -403,20 +448,38 @@ export const createAiSdkTrainer = (model: LanguageModel): TrainerMethods => {
           schema: exerciseGenerationResultSchema,
           system: buildExerciseGenerationSystemPrompt(),
         });
-        const exercises = yield* Effect.try({
-          catch: (error) =>
-            error instanceof AIResponseValidationError
-              ? error
-              : new AIResponseValidationError({
-                  issues: [],
-                  message: String(error),
-                }),
-          try: () => validateExerciseGenerationResult(answer, targets.length),
-        });
+        const exercises = yield* validExercises(answer, targets.length);
         return { exercises, model: answeredBy };
       }
     ),
-    writeArticleExercises: () =>
-      Effect.succeed({ density: {}, exercises: [], model: "" }),
+    writeArticleExercises: Effect.fn("Trainer.writeArticleExercises")(
+      function* (article) {
+        const { answer, model: answeredBy } = yield* ask({
+          maxOutputTokens: EXERCISE_GENERATION_MAX_TOKENS,
+          name: "submit_article_exercises",
+          prompt: buildArticleExercisesUserMessage(article),
+          schema: articleExercisesResultSchema,
+          system: buildArticleExercisesSystemPrompt(),
+        });
+        const exercises = yield* validExercises(
+          answer,
+          ARTICLE_EXERCISE_TYPES.length
+        );
+        if (!isSharedSet(exercises)) {
+          return yield* refused(
+            "An Article needs one answerable Exercise of each type, in order"
+          );
+        }
+        return {
+          density: Object.fromEntries(
+            answer.density.flatMap(({ category, level }) =>
+              level === 0 ? [] : [[category, level]]
+            )
+          ),
+          exercises,
+          model: answeredBy,
+        };
+      }
+    ),
   };
 };

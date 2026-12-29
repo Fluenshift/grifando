@@ -13,6 +13,7 @@ import { makeTemporaryDatabase } from "../test/database";
 import {
   copyExercisesToLearner,
   findArticle,
+  hashExcerpt,
   listArticles,
   saveArticleExercises,
   upsertArticle,
@@ -53,6 +54,8 @@ const exercise: GeneratedExercise = {
   template: "Rust ______ a language.",
   type: "FILL_BLANK",
 };
+
+const HASH = hashExcerpt(article.excerpt);
 
 const modelOf = async (id: string) => {
   const stored = await run(findArticle(id));
@@ -121,18 +124,28 @@ describe("articleRepository", () => {
   it("keeps the first Exercises written and drops a second answer", async () => {
     await run(upsertArticle(article));
 
-    expect(await run(saveArticleExercises(article.id, written))).toBe(true);
+    expect(await run(saveArticleExercises(article.id, written, HASH))).toBe(
+      true
+    );
     expect(
       await run(
-        saveArticleExercises(article.id, { ...written, model: "other" })
+        saveArticleExercises(article.id, { ...written, model: "other" }, HASH)
       )
     ).toBe(false);
     expect(await modelOf(article.id)).toBe("fake-model");
   });
 
+  it("drops Exercises written from an excerpt that changed meanwhile", async () => {
+    await run(upsertArticle({ ...article, excerpt: "Rust is fast." }));
+
+    expect(await run(saveArticleExercises(article.id, written, HASH))).toBe(
+      false
+    );
+  });
+
   it("clears the Exercises when the excerpt changes, and keeps them when it does not", async () => {
     await run(upsertArticle(article));
-    await run(saveArticleExercises(article.id, written));
+    await run(saveArticleExercises(article.id, written, HASH));
 
     await run(upsertArticle({ ...article, title: "Rust language" }));
     expect(await modelOf(article.id)).toBe("fake-model");
@@ -143,13 +156,15 @@ describe("articleRepository", () => {
 
   it("copies the Exercises to the Learner once, in order, out of the pending list", async () => {
     await run(upsertArticle(article));
-    await run(saveArticleExercises(article.id, written));
+    await run(saveArticleExercises(article.id, written, HASH));
     await run(ensureLearner());
 
     const first = await run(copyExercisesToLearner(article.id));
     const second = await run(copyExercisesToLearner(article.id));
 
-    expect(first.map(({ position }) => position)).toEqual([0, 1]);
+    expect(first.map(({ promptData }) => promptData)).toEqual(
+      written.exercises
+    );
     expect(second.map(({ id }) => id)).toEqual(first.map(({ id }) => id));
     expect(await run(listPendingExercises())).toEqual([]);
   });
