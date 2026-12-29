@@ -79,8 +79,10 @@ afterEach(async () => {
 
 const seedPattern = (
   overrides: {
+    readonly category?: MistakeCategory;
     readonly consecutiveCorrectCount?: number;
     readonly masteryLevel?: MasteryLevel;
+    readonly patternKey?: string;
   } = {}
 ) =>
   query((client) =>
@@ -342,5 +344,29 @@ describe("exerciseAttemptService ownership", () => {
     const after = await findPattern(pattern.id);
     expect(after.consecutiveCorrectCount).toBe(1);
     expect(after.masteryLevel).toBe(MasteryLevel.ACTIVE);
+  });
+});
+
+describe("generatePracticeSet for one Error Category (#495)", () => {
+  it("practices only the patterns that roll up to it", async () => {
+    await seedPattern({
+      category: MistakeCategory.ARTICLES,
+      patternKey: "missing-the",
+    });
+    const preposition = await seedPattern();
+    const trainer = fakeTrainer({ generateExercises: generating() });
+
+    const result = await run(
+      generatePracticeSet(trainer, 4, { errorCategory: "Preposition" })
+    );
+    const none = await run(
+      generatePracticeSet(trainer, 4, { errorCategory: "Spelling" })
+    );
+
+    expect(result.map(({ sourcePatternId }) => sourcePatternId)).toStrictEqual([
+      preposition.id,
+    ]);
+    expect(none).toStrictEqual([]);
+    expect(trainer.generateExercises).toHaveBeenCalledTimes(1);
   });
 });

@@ -5,7 +5,13 @@
 // The /exercises page lays the worksheet on the notebook's left page and its notes on the right
 // page; Today's review lays the worksheet under its challenge, and the notes beside it (#428). The
 // interface speaks Portuguese (docs/adr/0048); the Exercise itself stays in English.
-import type { GradedAttempt, PendingExercise } from "@grifando/contract";
+import { errorCategoryOf } from "@grifando/contract";
+import type {
+  ErrorCategory,
+  ExerciseGenerationRequest,
+  GradedAttempt,
+  PendingExercise,
+} from "@grifando/contract";
 import { cn } from "@grifando/ui/utils";
 import { useRouteContext } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
@@ -53,7 +59,7 @@ const GENERIC_ERROR = "Algo deu errado. Tente de novo.";
 
 // The generation route answers 422 before the Learner's first Mistake Pattern exists.
 const NO_PATTERNS =
-  "Ainda não há padrões de erro. Escreva um texto primeiro para ganhar exercícios feitos dos seus erros.";
+  "Ainda não há padrões de erro para treinar aqui. Escreva um texto primeiro para ganhar exercícios feitos dos seus erros.";
 
 const failureOf = (error: unknown): Failure => {
   if (isKeyRequired(error)) {
@@ -103,12 +109,22 @@ const toGradedState = async (
   }
 };
 
-const generate = (client: AcademyClient, afterEvaluationId?: string) =>
-  toRoundState(
-    client.generateExercises(
-      afterEvaluationId === undefined ? {} : { afterEvaluationId }
-    )
-  );
+const generate = (client: AcademyClient, request: ExerciseGenerationRequest) =>
+  toRoundState(client.generateExercises(request));
+
+const pendingOf = async (
+  client: AcademyClient,
+  errorCategory: ErrorCategory | undefined
+) => {
+  const pending = await client.listPendingExercises();
+  return errorCategory === undefined
+    ? pending
+    : pending.filter(
+        ({ pattern }) =>
+          pattern !== null &&
+          errorCategoryOf(pattern.category) === errorCategory
+      );
+};
 
 /** The round on the page: the one in progress, or the one just finished. */
 export const roundOf = (state: PracticeState): Round | null => {
@@ -139,23 +155,26 @@ const exercisesOfArticle = async (client: AcademyClient, articleId: string) => {
 interface RoundSource {
   readonly afterEvaluationId?: string;
   readonly articleId?: string;
+  /** Progresso's link: the pending Exercises, and new ones, of one Error Category (#495). */
+  readonly errorCategory?: ErrorCategory;
 }
 
 const firstRound = (
   client: AcademyClient,
-  { afterEvaluationId, articleId }: RoundSource
+  { afterEvaluationId, articleId, errorCategory }: RoundSource
 ) => {
   if (articleId !== undefined) {
     return toRoundState(exercisesOfArticle(client, articleId));
   }
   return afterEvaluationId === undefined
-    ? toRoundState(client.listPendingExercises())
-    : generate(client, afterEvaluationId);
+    ? toRoundState(pendingOf(client, errorCategory))
+    : generate(client, { afterEvaluationId });
 };
 
 export const useExercisePractice = ({
   afterEvaluationId,
   articleId,
+  errorCategory,
 }: RoundSource = {}) => {
   const firstKind =
     afterEvaluationId === undefined && articleId === undefined
@@ -171,8 +190,9 @@ export const useExercisePractice = ({
       firstRound(academyClient, {
         ...(afterEvaluationId === undefined ? {} : { afterEvaluationId }),
         ...(articleId === undefined ? {} : { articleId }),
+        ...(errorCategory === undefined ? {} : { errorCategory }),
       }),
-    [academyClient, afterEvaluationId, articleId]
+    [academyClient, afterEvaluationId, articleId, errorCategory]
   );
 
   useEffect(() => {
@@ -199,7 +219,12 @@ export const useExercisePractice = ({
   const handleGenerate = async () => {
     setAnswer("");
     setState({ kind: "generating" });
-    setState(await generate(academyClient, afterEvaluationId));
+    setState(
+      await generate(academyClient, {
+        ...(afterEvaluationId === undefined ? {} : { afterEvaluationId }),
+        ...(errorCategory === undefined ? {} : { errorCategory }),
+      })
+    );
   };
 
   const handleCheck = async () => {

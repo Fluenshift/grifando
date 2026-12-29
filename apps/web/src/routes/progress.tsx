@@ -23,6 +23,7 @@ import { isTextKind } from "../features/evaluations/text-kinds";
 import { CategoryByDay } from "../features/progress/category-by-day";
 import { FindingRateTrend } from "../features/progress/finding-rate-trend";
 import { KindComparison } from "../features/progress/kind-comparison";
+import { RecurringErrors } from "../features/progress/recurring-errors";
 import {
   countLabel,
   formatNumber,
@@ -634,6 +635,9 @@ const ProgressPage = () => {
               series={progressSummary.series}
               textKind={textKind}
             />
+          </div>
+          <div className="border-rule mt-7 border-t pt-6">
+            <RecurringErrors period={period} series={progressSummary.series} />
           </div>
           <Observations
             period={period}

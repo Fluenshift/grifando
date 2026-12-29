@@ -169,7 +169,8 @@ const renderExercises = async (
   exercises: NonNullable<
     Parameters<typeof createInMemoryAcademyClient>[0]
   >["exercises"],
-  deployProfile: DeployProfile = "local"
+  deployProfile: DeployProfile = "local",
+  url = "/exercises"
 ) => {
   const client = createInMemoryAcademyClient({ exercises });
   render(
@@ -178,7 +179,7 @@ const renderExercises = async (
         academyClient: client,
         deployProfile,
         evaluationClient: createInMemoryEvaluationClient(),
-        history: createMemoryHistory({ initialEntries: ["/exercises"] }),
+        history: createMemoryHistory({ initialEntries: [url] }),
       })}
     />
   );
@@ -877,7 +878,7 @@ describe("/exercises with nothing pending", () => {
     );
 
     expect(await within(page).findByRole("alert")).toHaveTextContent(
-      "Ainda não há padrões de erro. Escreva um texto primeiro para ganhar exercícios feitos dos seus erros."
+      "Ainda não há padrões de erro para treinar aqui. Escreva um texto primeiro para ganhar exercícios feitos dos seus erros."
     );
     expect(
       within(page).getByRole("button", { name: "Tentar de novo" })
@@ -937,5 +938,34 @@ describe("/exercises with nothing pending", () => {
     expect(
       within(page).getByRole("link", { name: "Configurar uma chave" })
     ).toHaveAttribute("href", "/settings");
+  });
+});
+
+// Progresso's chart opens the Exercises of one Error Category (#495).
+describe("/exercises of one Error Category", () => {
+  it("resumes only the pending Exercises of that category", async () => {
+    const { page } = await renderExercises(
+      { pending: [fillBlank] },
+      "local",
+      "/exercises?category=Preposition"
+    );
+
+    expect(await within(page).findByText(BLANK_INSTRUCTION)).toBeVisible();
+    expect(page).toHaveTextContent("Só erros de preposição.");
+  });
+
+  it("offers a round of that category when none is pending", async () => {
+    const { client, page } = await renderExercises(
+      { generated: [fillBlank], pending: [fillBlank] },
+      "local",
+      "/exercises?category=Spelling"
+    );
+    await userEvent.click(
+      await within(page).findByRole("button", { name: "Gerar exercícios" })
+    );
+
+    expect(client.generationRequests).toStrictEqual([
+      { errorCategory: "Spelling" },
+    ]);
   });
 });
