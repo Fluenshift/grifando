@@ -7,7 +7,12 @@
 // Progress leaves it out, and practice offers no Text Kind (TK-09). The copy is Portuguese
 // (docs/adr/0048). Ported from PE apps/web/src/features/evaluations/writing-desk.tsx (5e831bb).
 import { TEXT_KINDS } from "@grifando/contract";
-import type { Evaluation, SetupStatus, TextKind } from "@grifando/contract";
+import type {
+  DeployProfile,
+  Evaluation,
+  SetupStatus,
+  TextKind,
+} from "@grifando/contract";
 import { Button } from "@grifando/ui/components/button";
 import { Link, useRouteContext } from "@tanstack/react-router";
 import type { FormEvent, KeyboardEvent } from "react";
@@ -18,6 +23,7 @@ import { PenChoice } from "../../components/notebook/pen-choice";
 import { PROFICIENCY_BAND_WORDS } from "../../words";
 import { AcademyRequestError, isKeyRequired } from "../academy/academy-client";
 import { countLabel } from "../progress/series-parts";
+import { getStoredAIKey } from "../settings/ai-key-store";
 import type { EvaluationClient } from "./evaluation-client";
 import {
   describeEvaluationFailure,
@@ -26,6 +32,7 @@ import {
   UNREACHABLE,
 } from "./evaluation-failure";
 import { EvaluationNotebook, KindWord } from "./evaluation-notebook";
+import { SAMPLE_EVALUATION } from "./sample-evaluation";
 import { getLastTextKind, saveLastTextKind } from "./text-kinds";
 
 interface WritingDeskProps {
@@ -92,6 +99,15 @@ const actionLabelFor = (status: SubmissionStatus) => {
     return "Avaliando…";
   }
   return status === "failure" ? "Tentar de novo" : "Avaliar";
+};
+
+/** What an Evaluation looks like, for a Learner who has set no key yet (#497). */
+const exampleFor = (deployProfile: DeployProfile, setupStatus: SetupStatus) => {
+  const hasKey =
+    deployProfile === "local"
+      ? setupStatus.configured
+      : getStoredAIKey() !== null;
+  return hasKey ? null : SAMPLE_EVALUATION;
 };
 
 const NOTICE =
@@ -174,6 +190,9 @@ export const WritingDesk = ({
   // a missing-key notice asks for when it is absent (docs/adr/0035, #248).
   const providerNeedsConfiguration =
     deployProfile === "local" && !setupStatus.configured;
+
+  const example =
+    evaluation === null ? exampleFor(deployProfile, setupStatus) : null;
 
   // Every render may change the text, by typing or from the code; the box follows it.
   useLayoutEffect(() => {
@@ -384,7 +403,8 @@ export const WritingDesk = ({
 
       <EvaluationNotebook
         className="mt-4"
-        evaluation={evaluation}
+        evaluation={evaluation ?? example}
+        example={example !== null}
         idPrefix="desk"
         practice={evaluated?.practice === true}
         leftPageAction={
