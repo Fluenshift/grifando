@@ -3,6 +3,7 @@ import path from "node:path";
 import { NodeRuntime } from "@effect/platform-node";
 import { Database } from "@grifando/db";
 import {
+  ArticleSourceConfig,
   ClientIpConfig,
   ServerConfig,
   SessionConfig,
@@ -27,6 +28,8 @@ import { mistakeNotebook } from "./academy/mistake-notebook";
 import { TrainerClient } from "./academy/trainer/trainer-client";
 import { createApp, serveApp } from "./app";
 import type { AppBoundaries, ProfileOptions } from "./app";
+import { nextArticle } from "./articles/next-article";
+import { TopicRefresh } from "./articles/topic-refresh";
 import {
   captureCapturedPrompt,
   listCapturedPrompts,
@@ -61,6 +64,15 @@ import { setupStatusOf } from "./setup-status";
 type ProfileServer = ProfileOptions &
   Pick<AppBoundaries<Database>, "ensureLearner" | "limitRequest">;
 
+// What the routes' boundaries need besides the Learner of the request.
+type RouteServices =
+  | Database
+  | EvaluationModel
+  | ServerConfig
+  | TopicRefresh
+  | TrainerClient
+  | TrainerConfig;
+
 // The HTTP server of one deploy profile.
 const httpServer = <R>(profile: Effect.Effect<ProfileServer, never, R>) =>
   Layer.effectDiscard(
@@ -71,14 +83,7 @@ const httpServer = <R>(profile: Effect.Effect<ProfileServer, never, R>) =>
       yield* Database;
       const model = yield* EvaluationModel;
       const trainerSettings = yield* TrainerConfig;
-      const services = yield* Effect.context<
-        | Database
-        | EvaluationModel
-        | LearnerIdentity
-        | ServerConfig
-        | TrainerClient
-        | TrainerConfig
-      >();
+      const services = yield* Effect.context<LearnerIdentity | RouteServices>();
       // Where the setup status says the data lives; a Postgres URL is never shown.
       const storedAt =
         config.database.kind === "pglite"
@@ -88,7 +93,7 @@ const httpServer = <R>(profile: Effect.Effect<ProfileServer, never, R>) =>
         config.dataDisplayPath,
         () => storedAt
       );
-      const app = createApp({
+      const app = createApp<RouteServices>({
         ...(yield* profile),
         answerInterviewTurn: answerInterviewTurnFor,
         captureCapturedPrompt,
@@ -110,6 +115,7 @@ const httpServer = <R>(profile: Effect.Effect<ProfileServer, never, R>) =>
         listCapturedPrompts: () => listCapturedPrompts(),
         listEvaluations: () => listEvaluations(),
         listPendingExercises: listPendingWithPatterns,
+        nextArticle,
         removeCapturedPrompt,
         // The event carries codes, timings and the model, never the Writing Sample.
         logEvaluation: (event) => {
@@ -199,6 +205,7 @@ const HttpServer = Layer.unwrap(
     Layer.mergeAll(
       Database.layer,
       OpenRouterEvaluationModelLive,
+      TopicRefresh.layer.pipe(Layer.provide(ArticleSourceConfig.layer)),
       TrainerClient.layer.pipe(Layer.provideMerge(TrainerConfig.layer))
     )
   ),

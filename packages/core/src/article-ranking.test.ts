@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { rankArticles } from "./article-ranking";
+import { matchesFindings, rankArticles } from "./article-ranking";
 
 const prepositionDense = { density: { Article: 1, Preposition: 9 }, id: "p" };
 const articleDense = { density: { Article: 9, Preposition: 1 }, id: "a" };
@@ -57,5 +57,14 @@ describe("rankArticles", () => {
         new Set()
       )
     ).toEqual(["x", "y"]);
+  });
+});
+
+describe("matchesFindings", () => {
+  it("holds for a density in a category of the Learner's Findings, and for no other", () => {
+    expect(matchesFindings(prepositionDense, { Preposition: 1 })).toBe(true);
+    expect(matchesFindings(prepositionDense, { Spelling: 4 })).toBe(false);
+    expect(matchesFindings(prepositionDense, {})).toBe(false);
+    expect(matchesFindings({ density: null }, { Preposition: 1 })).toBe(false);
   });
 });

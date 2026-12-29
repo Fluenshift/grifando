@@ -150,14 +150,18 @@ export const readArxivCategory = Effect.fn("Arxiv.readArxivCategory")(
   }
 );
 
-/** Stores each category's abstracts; a failing category is counted and leaves what is stored. */
+/** Stores the abstracts of each category, or of those that feed one topic; a failing category is counted and leaves what is stored. */
 export const refreshArxiv = Effect.fn("Arxiv.refreshArxiv")(function* (
   client: SourceClient,
-  pacer: Pacer = arxivPacer
+  pacer: Pacer = arxivPacer,
+  topic?: TechnicalCategory
 ) {
   let stored = 0;
   let failed = 0;
-  for (const query of ARXIV_QUERIES) {
+  const queries = ARXIV_QUERIES.filter(
+    ({ tags }) => topic === undefined || tags.includes(topic)
+  );
+  for (const query of queries) {
     const read = yield* Effect.result(readArxivCategory(client, query, pacer));
     if (read._tag === "Failure") {
       failed += 1;
