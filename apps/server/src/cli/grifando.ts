@@ -5,11 +5,13 @@
 //   node dist/grifando.mjs start | stop | status [--port PORT]
 //   node dist/grifando.mjs hook install <agent> [--url URL]
 //   node dist/grifando.mjs hook uninstall <agent>
+//   node dist/grifando.mjs check [--url URL] FILE   as an agent's external editor (docs/adr/0064)
 //
 // It runs the checkout's built server as a service of the Learner's user, a systemd user unit on
 // Linux or a launchd agent on macOS, and installs the agents' hooks (docs/adr/0057). It reads no
 // environment variable (only packages/env may): the service's variables are written into its file.
 import { execFile } from "node:child_process";
+import { once } from "node:events";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { homedir, userInfo } from "node:os";
 import path from "node:path";
@@ -18,6 +20,7 @@ import { promisify } from "node:util";
 import { isRecord } from "../hook/capture-hook";
 import { configureHook, DEFAULT_URL, optionOf } from "../hook/hook-installer";
 import type { InstallRun } from "../hook/hook-installer";
+import { checkPrompt } from "./check";
 import {
   launchdAgent,
   portOfService,
@@ -42,6 +45,8 @@ export interface CommandRun extends Omit<InstallRun, "scriptPath"> {
   /** This command's own file, `dist/grifando.mjs` in the checkout. */
   readonly scriptPath: string;
   readonly uid: number;
+  /** Resolves when the Learner presses Enter, or at once without a terminal. */
+  readonly waitForEnter: () => Promise<void>;
 }
 
 const DEFAULT_PORT = 3001;
@@ -55,6 +60,7 @@ const USAGE = [
   "  grifando start | stop | status [--port PORT]",
   "  grifando hook install <agent> [--url URL]",
   "  grifando hook uninstall <agent>",
+  "  grifando check [--url URL] FILE",
   "",
 ].join("\n");
 
@@ -330,6 +336,23 @@ const serviceAction = async (
   }
 };
 
+// Where the installed service answers, so that one on another port is found without --url (#493).
+const serviceUrl = async (run: CommandRun): Promise<string> => {
+  const manager = managerOf(run);
+  const port =
+    manager === undefined ? DEFAULT_PORT : await installedPort(manager);
+  return `http://127.0.0.1:${String(port)}`;
+};
+
+// The agent appends the prompt's file after the options.
+const checkAction = async (run: CommandRun, file: string): Promise<number> =>
+  checkPrompt({
+    file,
+    stdout: run.stdout,
+    url: optionOf(run.argv, "--url") ?? (await serviceUrl(run)),
+    waitForEnter: run.waitForEnter,
+  });
+
 // Without --url, the hook sends to the installed service's port, so that a service on another
 // port does not leave every prompt "unreachable" in the queue (#493).
 const hookAction = async (
@@ -338,10 +361,7 @@ const hookAction = async (
   agent: string | undefined
 ): Promise<number> => {
   const argv = run.argv.slice(1);
-  const manager = managerOf(run);
-  const port =
-    manager === undefined ? DEFAULT_PORT : await installedPort(manager);
-  const url = `http://127.0.0.1:${String(port)}`;
+  const url = await serviceUrl(run);
   const pinned =
     optionOf(argv, "--url") === undefined && url !== DEFAULT_URL
       ? [...argv, "--url", url]
@@ -365,6 +385,10 @@ export const main = (run: CommandRun): Promise<number> => {
   if (first === "hook" && (second === "install" || second === "uninstall")) {
     return hookAction(run, second, third);
   }
+  const file = run.argv.at(-1);
+  if (first === "check" && file !== undefined && run.argv.length % 2 === 0) {
+    return checkAction(run, file);
+  }
   run.stdout.write(USAGE);
   return Promise.resolve(1);
 };
@@ -379,6 +403,12 @@ const answersAt = async (url: string): Promise<boolean> => {
     return response.ok && isRecord(body) && body.status === "ok";
   } catch {
     return false;
+  }
+};
+
+const waitForEnter = async (): Promise<void> => {
+  if (process.stdin.isTTY) {
+    await once(process.stdin, "data");
   }
 };
 
@@ -420,6 +450,7 @@ if (import.meta.main) {
       scriptPath: import.meta.filename,
       stdout: process.stdout,
       uid: userInfo().uid,
+      waitForEnter,
     })
   );
 }

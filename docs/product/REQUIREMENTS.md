@@ -85,6 +85,7 @@ The Profiles column names the Deploy Profiles a requirement binds (ADR 0003): `l
 | SP-01 | Treino offers Falar: up to one minute of English speech, transcribed on the Learner's machine only; no audio leaves it, and a browser that cannot do that says so (ADR 0063). | both |
 | SP-02 | The Learner can fix the transcript before Avaliar; only the text they send reaches the Judge, as a practice text, and its result is marked as spoken (ADR 0063). | both |
 | SP-03 | Treino offers the Learner's recent corrected sentences to hear, hear slowly and repeat while recording, with voices of the machine only and by keyboard alone; no recording is kept or sent (ADR 0063). | both |
+| CK-01 | `grifando check FILE` shows the Findings of a prompt before it is sent, without changing it or showing a rewritten one; opt-in, and harmless while Grifando is not running (ADR 0064). | local |
 
 In the hosted profile, HR-01 replaces FR-03, HR-08 replaces FR-24, and FR-02 does not apply:
 the site is public (ADR 0003).

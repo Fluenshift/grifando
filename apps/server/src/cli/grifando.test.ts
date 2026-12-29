@@ -89,6 +89,7 @@ const command = async (
     scriptPath: SCRIPT,
     stdout: stdout.stream,
     uid: 501,
+    waitForEnter: () => Promise.resolve(),
   });
   return { asked, code, stdout: stdout.text() };
 };
