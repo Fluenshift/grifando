@@ -20,7 +20,7 @@ export const WIKIPEDIA_SEEDS: readonly {
   readonly tags: readonly TechnicalCategory[];
   readonly title: string;
 }[] = [
-  { tags: ["BACKEND"], title: "Representational_state_transfer" },
+  { tags: ["BACKEND"], title: "REST" },
   { tags: ["BACKEND", "ARCHITECTURE"], title: "Microservices" },
   { tags: ["BACKEND"], title: "Web_server" },
   { tags: ["BACKEND", "SYSTEM_DESIGN"], title: "Message_queue" },
