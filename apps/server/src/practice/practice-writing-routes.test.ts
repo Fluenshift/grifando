@@ -7,7 +7,7 @@
 import { rm } from "node:fs/promises";
 import { inspect } from "node:util";
 
-import type { LearnerId } from "@grifando/contract";
+import type { Article, LearnerId } from "@grifando/contract";
 import { DatabaseError } from "@grifando/db";
 import { ServerConfig, TrainerConfig } from "@grifando/env";
 import type { InputLimits } from "@grifando/env";
@@ -25,11 +25,13 @@ import { TrainerClient } from "../academy/trainer/trainer-client";
 import type { TrainerMethods } from "../academy/trainer/trainer-model";
 import { createApp } from "../app";
 import type { AppBoundaries } from "../app";
+import { upsertArticle } from "../articles/article-repository";
 import {
   EvaluationModel,
   EvaluationModelError,
 } from "../evaluation/evaluation-model";
-import { LearnerIdentity } from "../learner-identity";
+import { CurrentLearner, LearnerIdentity } from "../learner-identity";
+import { getProgressSummary } from "../progress/progress-insights";
 import { makeTemporaryDatabase } from "../test/database";
 import { evaluatePractice, practiceWritingFor } from "./practice-writing";
 
@@ -553,5 +555,63 @@ describe("Explain code in practice writing", () => {
       reason: "Code snippet exceeds 2000 characters",
     });
     expect(judging).not.toHaveBeenCalled();
+  });
+});
+
+describe("POST /api/practice-writing about an Article of Leitura", () => {
+  const ARTICLE: Article = {
+    author: "Wikipedia contributors",
+    excerpt: "An excerpt that only the Learner reads.",
+    id: "wikipedia:Git",
+    licence: {
+      name: "CC BY-SA 4.0",
+      url: "https://creativecommons.org/licenses/by-sa/4.0/",
+    },
+    source: "wikipedia",
+    tags: ["GIT"],
+    title: "Git",
+    url: "https://en.wikipedia.org/wiki/Git",
+  };
+
+  it("evaluates the Learner's text alone, as practice that stays out of Progress", async () => {
+    await runtime.runPromise(upsertArticle(ARTICLE));
+    const judged = vi.fn(oneFinding);
+    judge = judged;
+
+    const response = await post({
+      articleId: ARTICLE.id,
+      writingSample: "I goed home.",
+    });
+
+    expect(response.status).toBe(201);
+    expect(await response.json()).toMatchObject({
+      evaluation: { originalText: "I goed home.", textKind: "other" },
+      status: "evaluated",
+    });
+    expect(JSON.stringify(judged.mock.calls)).not.toContain(ARTICLE.excerpt);
+    expect(JSON.stringify(judged.mock.calls)).toContain("I goed home.");
+    const { evaluationCount } = await runtime.runPromise(
+      getProgressSummary({ period: "all" }).pipe(
+        Effect.provideService(
+          CurrentLearner,
+          CurrentLearner.of({ id: "visitor-1" as LearnerId })
+        )
+      )
+    );
+    expect(evaluationCount).toBe(0);
+    expect(trainer.enrichFindings).toHaveBeenCalledTimes(1);
+  });
+
+  it("refuses an Article nobody stored, before the Judge runs", async () => {
+    const judged = vi.fn(oneFinding);
+    judge = judged;
+
+    const response = await post({
+      articleId: "wikipedia:None",
+      writingSample: "I goed home.",
+    });
+
+    expect(response.status).toBe(404);
+    expect(judged).not.toHaveBeenCalled();
   });
 });
