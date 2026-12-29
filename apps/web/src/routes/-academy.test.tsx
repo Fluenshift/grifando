@@ -301,12 +301,19 @@ describe("the Treino home", () => {
       ["Explicar código", "Cole um trecho e explique em inglês"],
       ["Temas técnicos", "14 áreas, de Backend a System Design"],
       ["Entrevista", "Perguntas e réplicas, por escrito"],
+      ["Falar", "Um minuto sobre seu dia, transcrito no navegador"],
     ]);
     expect(
       within(others)
         .getAllByRole("link")
         .map((link) => link.getAttribute("href"))
-    ).toStrictEqual(["/leitura", "/explain-code", "/technical", "/interview"]);
+    ).toStrictEqual([
+      "/leitura",
+      "/explain-code",
+      "/technical",
+      "/interview",
+      "/speaking",
+    ]);
   });
 
   it("lays the challenge on the left page, before the right page", async () => {

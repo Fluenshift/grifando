@@ -38,10 +38,11 @@ export const CONTENT_SECURITY_POLICY = [
   "upgrade-insecure-requests",
 ].join("; ");
 
-// Grifando's next.config.ts headers, which it set on every path, and the policy above.
+// Grifando's next.config.ts headers, which it set on every path, and the policy above. The page
+// itself may ask for the microphone, to speak and to repeat aloud (docs/adr/0063).
 const SECURITY_HEADERS: Readonly<Record<string, string>> = {
   "Content-Security-Policy": CONTENT_SECURITY_POLICY,
-  "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+  "Permissions-Policy": "camera=(), microphone=(self), geolocation=()",
   "Referrer-Policy": "strict-origin-when-cross-origin",
   "Strict-Transport-Security": "max-age=63072000; includeSubDomains",
   "X-Content-Type-Options": "nosniff",

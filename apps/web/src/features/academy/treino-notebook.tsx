@@ -214,7 +214,12 @@ const ToReview = ({
 const OTHER_MODES: readonly {
   readonly detail: ReactNode;
   readonly name: string;
-  readonly to: "/explain-code" | "/interview" | "/leitura" | "/technical";
+  readonly to:
+    | "/explain-code"
+    | "/interview"
+    | "/leitura"
+    | "/speaking"
+    | "/technical";
 }[] = [
   {
     detail: "Leia um trecho em inglês, pratique e escreva sobre ele",
@@ -240,6 +245,11 @@ const OTHER_MODES: readonly {
     detail: "Perguntas e réplicas, por escrito",
     name: "Entrevista",
     to: "/interview",
+  },
+  {
+    detail: "Um minuto sobre seu dia, transcrito no navegador",
+    name: "Falar",
+    to: "/speaking",
   },
 ];
 
