@@ -1,6 +1,6 @@
 // The Article Sources Leitura reads, and the one way the server reaches them (docs/adr/0062):
 // a fixed allowlist of hosts, each with its licence and the page that states it; HTTPS only; a
-// descriptive User-Agent; a timeout; one wait on a 429. Nothing about a Learner goes out: a
+// descriptive User-Agent; a timeout that covers the body; one wait on a 429. Nothing about a Learner goes out: a
 // request names an article or a query only.
 import type { ArticleLicence, ArticleSource } from "@grifando/contract";
 import { Duration, Effect, Schema } from "effect";
@@ -63,8 +63,8 @@ const DEFAULT_TIMEOUT: Duration.Input = "10 seconds";
 const MIN_RETRY_SECONDS = 5;
 const MAX_RETRY_SECONDS = 60;
 
-const retryAfterSeconds = (response: Response): number => {
-  const asked = Number(response.headers.get("retry-after"));
+const retryAfterSeconds = (headers: Headers): number => {
+  const asked = Number(headers.get("retry-after"));
   return Math.min(
     MAX_RETRY_SECONDS,
     Math.max(MIN_RETRY_SECONDS, Number.isFinite(asked) ? asked : 0)
@@ -97,15 +97,18 @@ const attempt = (client: SourceClient, source: ArticleSource, url: string) =>
   Effect.tryPromise({
     catch: () => new ArticleSourceError({ reason: "unavailable", source }),
     // Interrupting the Effect aborts the request.
-    try: (signal) =>
-      client.fetch(url, {
+    try: async (signal) => {
+      const response = await client.fetch(url, {
         headers: {
           "api-user-agent": client.userAgent,
           "user-agent": client.userAgent,
         },
         redirect: "error",
         signal,
-      }),
+      });
+      const { headers, ok, status } = response;
+      return { body: ok ? await response.text() : "", headers, ok, status };
+    },
   }).pipe(
     Effect.timeoutOrElse({
       duration: client.timeout ?? DEFAULT_TIMEOUT,
@@ -121,16 +124,16 @@ export const readSource = Effect.fn("ArticleSources.readSource")(function* (
   url: string
 ) {
   yield* readableLicence(client, source, url);
-  let response = yield* attempt(client, source, url);
-  if (response.status === 429) {
-    yield* Effect.sleep(Duration.seconds(retryAfterSeconds(response)));
-    response = yield* attempt(client, source, url);
+  let answer = yield* attempt(client, source, url);
+  if (answer.status === 429) {
+    yield* Effect.sleep(Duration.seconds(retryAfterSeconds(answer.headers)));
+    answer = yield* attempt(client, source, url);
   }
-  if (!response.ok) {
-    return yield* new ArticleSourceError({ reason: "unavailable", source });
+  if (!answer.ok) {
+    return yield* new ArticleSourceError({
+      reason: answer.status === 429 ? "rate-limited" : "unavailable",
+      source,
+    });
   }
-  return yield* Effect.tryPromise({
-    catch: () => new ArticleSourceError({ reason: "unavailable", source }),
-    try: () => response.text(),
-  });
+  return answer.body;
 });

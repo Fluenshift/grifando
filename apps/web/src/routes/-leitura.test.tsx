@@ -297,10 +297,10 @@ describe("/leitura", () => {
     );
     await press("Buscar artigo");
 
-    expect(await screen.findByRole("group", { name: "Ler" })).toHaveFocus();
+    expect(await screen.findByRole("region", { name: "Ler" })).toHaveFocus();
     expect(screen.getByRole("combobox", { name: "Tema" })).toHaveValue("GIT");
     await press("Fazer os exercícios");
-    expect(screen.getByRole("group", { name: "Praticar" })).toHaveFocus();
+    expect(screen.getByRole("region", { name: "Praticar" })).toHaveFocus();
   });
 
   it("opens on a new Article when the Learner comes back", async () => {

@@ -5,6 +5,7 @@ import type {
   NextArticle,
   NextArticleRequest,
 } from "@grifando/contract";
+import { excerptDensity } from "@grifando/core/article-density";
 import { matchesFindings, rankArticles } from "@grifando/core/article-ranking";
 import type { CategoryCounts } from "@grifando/core/article-ranking";
 import { Effect } from "effect";
@@ -17,16 +18,17 @@ import {
 import type { StoredArticle } from "./article-repository";
 import { TopicRefresh } from "./topic-refresh";
 
+// The Trainer's density once it wrote one, else what the excerpt itself shows.
+const densityOf = ({ article, exercises }: StoredArticle): CategoryCounts =>
+  exercises?.density ?? excerptDensity(article.excerpt);
+
 const firstOf = (
   stored: readonly StoredArticle[],
   findingCounts: CategoryCounts,
   doneIds: ReadonlySet<string>
 ): NextArticle | null => {
   const [id] = rankArticles(
-    stored.map(({ article, exercises }) => ({
-      density: exercises?.density ?? null,
-      id: article.id,
-    })),
+    stored.map((one) => ({ density: densityOf(one), id: one.article.id })),
     findingCounts,
     doneIds
   );
@@ -52,10 +54,7 @@ export const nextArticle = Effect.fn("NextArticle.nextArticle")(function* ({
     const matching = ofSource(yield* listArticles()).filter(
       (stored) =>
         isUnread(stored) &&
-        matchesFindings(
-          { density: stored.exercises?.density ?? null },
-          findingCounts
-        )
+        matchesFindings({ density: densityOf(stored) }, findingCounts)
     );
     return (
       firstOf(matching, findingCounts, doneIds) ??
@@ -69,8 +68,14 @@ export const nextArticle = Effect.fn("NextArticle.nextArticle")(function* ({
     yield* sources.refresh(source, topic);
     stored = ofSource(yield* listArticles(topic));
   }
-  // With every Article of the topic read, the Learner gets one of them again.
+  // With every Article of the topic read, the Learner gets one of them again, one this visit has
+  // not shown yet when there is any.
   return (
+    firstOf(
+      stored.filter((one) => isUnread(one) || !skip.includes(one.article.id)),
+      findingCounts,
+      doneIds
+    ) ??
     firstOf(stored, findingCounts, doneIds) ??
     ({ status: "empty" } satisfies NextArticle)
   );

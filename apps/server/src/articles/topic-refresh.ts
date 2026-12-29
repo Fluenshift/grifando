@@ -28,12 +28,15 @@ export class TopicRefresh extends Context.Service<
 >()("server/articles/TopicRefresh") {
   static readonly from = (client: SourceClient) =>
     Layer.sync(TopicRefresh, () => {
-      // One read at a time: a second Learner who asks for the topic waits for the first one's.
-      const lock = Semaphore.makeUnsafe(1);
+      // One read of a topic at a time: a second Learner who asks for it waits for the first one's,
+      // and a slow source holds back no other topic. arXiv's pacer keeps its requests apart.
+      const locks = new Map<string, Semaphore.Semaphore>();
       const nextReadAt = new Map<string, number>();
       return TopicRefresh.of({
         refresh: Effect.fn("TopicRefresh.refresh")(function* (source, topic) {
           const key = `${source}:${topic}`;
+          const lock = locks.get(key) ?? Semaphore.makeUnsafe(1);
+          locks.set(key, lock);
           yield* lock.withPermits(1)(
             Effect.gen(function* () {
               const now = yield* Clock.currentTimeMillis;
