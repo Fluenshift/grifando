@@ -349,6 +349,8 @@ export const CodeSnippet = Schema.Trim.check(Schema.isMinLength(1));
  * Sample, and Explain code's snippet when the Learner explains code.
  */
 export const PracticeWritingRequest = Schema.Struct({
+  /** The Article a Leitura text is about; the Judge never receives it (RD-10, RD-12). */
+  articleId: Schema.optionalKey(Schema.NonEmptyString),
   codeSnippet: Schema.optionalKey(CodeSnippet),
   writingSample: Schema.String,
 });
