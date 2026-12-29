@@ -19,6 +19,8 @@ import {
   InterviewAnswerResult,
   KeyTestResult,
   MistakeNotebook,
+  NextArticle,
+  OpenedArticle,
   PendingExerciseList,
   PracticeWritingResult,
   SampleLimits,
@@ -134,6 +136,8 @@ const decodeAcademyDashboard = Schema.decodeUnknownOption(AcademyDashboard);
 const decodeMistakeNotebook = Schema.decodeUnknownOption(MistakeNotebook);
 const decodeSampleLimits = Schema.decodeUnknownOption(SampleLimits);
 const decodePendingExercises = Schema.decodeUnknownOption(PendingExerciseList);
+const decodeNextArticle = Schema.decodeUnknownOption(NextArticle);
+const decodeOpenedArticle = Schema.decodeUnknownOption(OpenedArticle);
 const decodeGradedAttempt = Schema.decodeUnknownOption(GradedAttempt);
 const decodeAttemptExplanation = Schema.decodeUnknownOption(AttemptExplanation);
 const decodePracticeWriting = Schema.decodeUnknownOption(PracticeWritingResult);
@@ -427,6 +431,23 @@ export const createHttpAcademyClient = ({
       );
     },
 
+    async nextArticle(request) {
+      return academyJson(
+        await api.articles.next.$post({ json: request }),
+        decodeNextArticle
+      );
+    },
+
+    // Opening an Article reaches the Trainer only for its first reader, so a browser with no key
+    // still asks, and the server says when one is needed.
+    async openArticle(articleId) {
+      const client = getStoredAIKey() === null ? api : trainer;
+      return academyJson(
+        await client.articles.open.$post({ json: { articleId } }),
+        decodeOpenedArticle
+      );
+    },
+
     async submitAttempt(exerciseId, answer) {
       return academyJson(
         await api.exercises[":exerciseId"].attempts.$post({
@@ -446,14 +467,11 @@ export const createHttpAcademyClient = ({
     },
 
     // Explain code's snippet travels beside its explanation, only when there is one
-    // (docs/adr/0038).
-    async writePractice(writingSample, codeSnippet) {
+    // (docs/adr/0038), and a Leitura text names its Article (docs/adr/0062).
+    async writePractice(writingSample, about = {}) {
       return academyJson(
         await trainer["practice-writing"].$post({
-          json: {
-            writingSample,
-            ...(codeSnippet === undefined ? {} : { codeSnippet }),
-          },
+          json: { ...about, writingSample },
         }),
         decodePracticeWriting
       );

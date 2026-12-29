@@ -8,8 +8,8 @@
 import type { GradedAttempt, PendingExercise } from "@grifando/contract";
 import { cn } from "@grifando/ui/utils";
 import { useRouteContext } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
-import type { FormEvent } from "react";
+import { useCallback, useEffect, useState } from "react";
+import type { FormEvent, ReactNode } from "react";
 
 import { KeyNotice } from "../../components/key-notice";
 import { BUTTON, SECONDARY_BUTTON } from "../../components/notebook/buttons";
@@ -126,44 +126,74 @@ export const positionOf = (state: PracticeState): number | null => {
   return state.kind === "graded" ? state.round.outcomes.length - 1 : null;
 };
 
-// The first round of the page: the pending Exercises, or in Today's review a fresh round for the
-// text just written.
-const firstRound = (client: AcademyClient, afterEvaluationId?: string) =>
-  afterEvaluationId === undefined
+const exercisesOfArticle = async (client: AcademyClient, articleId: string) => {
+  const { exercises } = await client.openArticle(articleId);
+  return exercises;
+};
+
+/**
+ * Where a page's round comes from, when not from the pending Exercises: Today's review generates
+ * one that mixes the patterns of that Evaluation's Occurrences with due patterns, and Leitura
+ * takes the shared Exercises of an Article (docs/adr/0062).
+ */
+interface RoundSource {
+  readonly afterEvaluationId?: string;
+  readonly articleId?: string;
+}
+
+const firstRound = (
+  client: AcademyClient,
+  { afterEvaluationId, articleId }: RoundSource
+) => {
+  if (articleId !== undefined) {
+    return toRoundState(exercisesOfArticle(client, articleId));
+  }
+  return afterEvaluationId === undefined
     ? toRoundState(client.listPendingExercises())
     : generate(client, afterEvaluationId);
+};
 
-// afterEvaluationId: Today's review step. It generates a fresh round that mixes the patterns of
-// that Evaluation's Occurrences with due patterns, instead of resuming the pending Exercises.
-export const useExercisePractice = (afterEvaluationId?: string) => {
+export const useExercisePractice = ({
+  afterEvaluationId,
+  articleId,
+}: RoundSource = {}) => {
+  const firstKind =
+    afterEvaluationId === undefined && articleId === undefined
+      ? "loading"
+      : "generating";
   const { academyClient } = useRouteContext({ from: "__root__" });
-  const [state, setState] = useState<PracticeState>({
-    kind: afterEvaluationId === undefined ? "loading" : "generating",
-  });
+  const [state, setState] = useState<PracticeState>({ kind: firstKind });
   const [answer, setAnswer] = useState("");
   const [checking, setChecking] = useState(false);
 
+  const load = useCallback(
+    () =>
+      firstRound(academyClient, {
+        ...(afterEvaluationId === undefined ? {} : { afterEvaluationId }),
+        ...(articleId === undefined ? {} : { articleId }),
+      }),
+    [academyClient, afterEvaluationId, articleId]
+  );
+
   useEffect(() => {
     let cancelled = false;
-    const load = async () => {
-      const next = await firstRound(academyClient, afterEvaluationId);
+    const show = async () => {
+      const next = await load();
       if (!cancelled) {
         setState(next);
       }
     };
-    void load();
+    void show();
     return () => {
       cancelled = true;
     };
-  }, [academyClient, afterEvaluationId]);
+  }, [load]);
 
   // Tentar de novo loads the page's first round again; a new round starts with no answer.
   const handleRetry = async () => {
     setAnswer("");
-    setState({
-      kind: afterEvaluationId === undefined ? "loading" : "generating",
-    });
-    setState(await firstRound(academyClient, afterEvaluationId));
+    setState({ kind: firstKind });
+    setState(await load());
   };
 
   const handleGenerate = async () => {
@@ -426,10 +456,13 @@ const IdleSheet = ({
  * heading, h1 on its own page and h2 under Today's challenge.
  */
 export const ExerciseWorksheet = ({
+  finished,
   practice,
   title: Title,
   titleId,
 }: {
+  /** What follows a finished round, in place of the offer of a new one. */
+  readonly finished?: ReactNode;
   readonly practice: ExercisePracticeModel;
   readonly title: TitleLevel;
   readonly titleId?: string;
@@ -462,6 +495,9 @@ export const ExerciseWorksheet = ({
   }
 
   if (state.kind === "idle") {
+    if (finished !== undefined) {
+      return finished;
+    }
     return (
       <IdleSheet
         finished={state.finished}

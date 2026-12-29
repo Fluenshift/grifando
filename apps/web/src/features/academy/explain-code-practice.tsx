@@ -28,7 +28,11 @@ export const ExplainCodePractice = ({
 
   const handleSubmit = async () => {
     setView({ kind: "submitting" });
-    setView(await submitState(academyClient.writePractice(text, code)));
+    setView(
+      await submitState(
+        academyClient.writePractice(text, { codeSnippet: code })
+      )
+    );
   };
 
   const handleWriteAnother = () => {

@@ -150,7 +150,7 @@ describe("/explain-code", () => {
       name: "Seu texto",
     });
     expect(client.writeRequests).toStrictEqual([EXPLANATION]);
-    expect(client.codeSnippets).toStrictEqual([SNIPPET]);
+    expect(client.subjects).toStrictEqual([{ codeSnippet: SNIPPET }]);
     expect(within(results).getByTestId("marked-text")).toHaveTextContent(
       /^This function/u
     );

@@ -74,7 +74,7 @@ const TodayReview = ({
   readonly challenge: DailyChallenge;
   readonly evaluationId: string;
 }) => {
-  const practice = useExercisePractice(evaluationId);
+  const practice = useExercisePractice({ afterEvaluationId: evaluationId });
 
   return (
     <Spread

@@ -569,6 +569,7 @@ const trainerCalls = (client: AcademyClient) => [
   client.answerInterviewTurn("session-1", "turn-1", "I fixed the build."),
   client.explainAttempt("exercise-1", "attempt-1"),
   client.generateExercises({}),
+  client.openArticle("wikipedia:Git"),
   client.startInterview(),
   client.testAIKey(),
   client.writePractice("I depend on this library."),
@@ -582,6 +583,7 @@ const otherCalls = (client: AcademyClient) => [
   client.getMistakeNotebook(),
   client.getSampleLimits(),
   client.listPendingExercises(),
+  client.nextArticle({ topic: "GIT" }),
   client.submitAttempt("exercise-1", "I depend on this library."),
 ];
 
@@ -602,6 +604,7 @@ describe("HTTP Academy client keys", () => {
 
     expect(keysByPath(requests)).toStrictEqual({
       "/api/ai-key/test": ["anthropic", "sk-ant-test"],
+      "/api/articles/open": ["anthropic", "sk-ant-test"],
       "/api/exercises": ["anthropic", "sk-ant-test"],
       "/api/exercises/exercise-1/attempts/attempt-1/explanation": [
         "anthropic",
@@ -624,7 +627,7 @@ describe("HTTP Academy client keys", () => {
       otherCalls(createHttpAcademyClient({ deployProfile: "hosted", fetch }))
     );
 
-    expect(requests).toHaveLength(7);
+    expect(requests).toHaveLength(8);
     expect(
       requests.filter(
         ({ headers }) => headers.has("x-ai-key") || headers.has("x-ai-provider")
@@ -650,7 +653,7 @@ describe("HTTP Academy client keys", () => {
       trainerCalls(createHttpAcademyClient({ deployProfile: "local", fetch }))
     );
 
-    expect(requests).toHaveLength(6);
+    expect(requests).toHaveLength(7);
     expect(
       requests.filter(
         ({ headers }) => headers.has("x-ai-key") || headers.has("x-ai-provider")
@@ -807,7 +810,9 @@ describe("HTTP Academy client Explain code", () => {
     const client = createHttpAcademyClient({ fetch });
 
     await Promise.allSettled([
-      client.writePractice("I explain this code.", "export const a = 1;"),
+      client.writePractice("I explain this code.", {
+        codeSnippet: "export const a = 1;",
+      }),
       client.writePractice("I write freely."),
     ]);
 
@@ -817,6 +822,36 @@ describe("HTTP Academy client Explain code", () => {
         writingSample: "I explain this code.",
       },
       { writingSample: "I write freely." },
+    ]);
+  });
+});
+
+// Leitura's calls (docs/adr/0062): an Article's id and the ids to skip travel in the body, and a
+// browser with no key still opens an Article, since only its first reader needs one.
+describe("HTTP Academy client Leitura", () => {
+  test("sends every id in the body, and opens an Article without a key", async () => {
+    const calls: { body: unknown; url: string }[] = [];
+    const fetch: typeof globalThis.fetch = (input, init) => {
+      calls.push({ body: JSON.parse(String(init?.body)), url: String(input) });
+      return Promise.resolve(Response.json({ status: "empty" }));
+    };
+    const client = createHttpAcademyClient({ deployProfile: "hosted", fetch });
+
+    const [next] = await Promise.allSettled([
+      client.nextArticle({ skip: ["wikipedia:Git"], topic: "GIT" }),
+      client.openArticle("wikipedia:Git"),
+    ]);
+
+    expect(next).toStrictEqual({
+      status: "fulfilled",
+      value: { status: "empty" },
+    });
+    expect(calls).toStrictEqual([
+      {
+        body: { skip: ["wikipedia:Git"], topic: "GIT" },
+        url: "/api/articles/next",
+      },
+      { body: { articleId: "wikipedia:Git" }, url: "/api/articles/open" },
     ]);
   });
 });
