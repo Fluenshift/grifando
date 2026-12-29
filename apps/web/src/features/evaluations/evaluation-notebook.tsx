@@ -97,6 +97,8 @@ const EmptySpread = ({ className }: { readonly className?: string }) => {
 interface EvaluationNotebookProps {
   readonly className?: string;
   readonly evaluation: Evaluation | null;
+  /** The ready example shown before a provider is set (#497): it is nobody's text, at no time. */
+  readonly example?: boolean;
   /** Prefixes the ids of the notes the marks point at; unique on the screen. */
   readonly idPrefix: string;
   /** What the left page offers under the text, such as the Writing Desk's "Revisar este texto". */
@@ -112,6 +114,7 @@ interface EvaluationNotebookProps {
 const EvaluatedSpread = ({
   className,
   evaluation,
+  example = false,
   idPrefix,
   leftPageAction,
   leftPageRef,
@@ -141,13 +144,24 @@ const EvaluatedSpread = ({
               <KindWord kind={evaluation.textKind} />
             )}
             {" · "}
-            <time dateTime={evaluation.evaluatedAt}>
-              {formatWhen(evaluation.evaluatedAt)}
-            </time>
+            {example ? (
+              "Exemplo"
+            ) : (
+              <time dateTime={evaluation.evaluatedAt}>
+                {formatWhen(evaluation.evaluatedAt)}
+              </time>
+            )}
           </p>
           <h2 className={PAGE_HEADING} id={leftHeadingId}>
-            Seu texto
+            {example ? "Texto de exemplo" : "Seu texto"}
           </h2>
+          {example ? (
+            <p className="text-ink-2 mt-2 max-w-[60ch] text-sm">
+              É assim que o Grifando corrige um texto. Configure uma chave de IA
+              para avaliar os seus: este exemplo some e não entra no Histórico
+              nem no Progresso.
+            </p>
+          ) : null}
           <p className="text-ink-3 mt-2 text-[13px]">
             {countsLine(evaluation)}
           </p>
