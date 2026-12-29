@@ -50,7 +50,11 @@ interface InMemoryInterview {
 
 interface InMemoryArticles {
   /** What each request for an Article answers, in order, or its failure. */
-  readonly next?: readonly (NextArticle | AcademyRequestError)[];
+  readonly next?: readonly (
+    | NextArticle
+    | Promise<NextArticle>
+    | AcademyRequestError
+  )[];
   /** What each opening of an Article answers, in order, or its failure. */
   readonly opened?: readonly (
     | OpenedArticle
@@ -202,7 +206,8 @@ export const createInMemoryAcademyClient = ({
     listPendingExercises: () => settle(exercises.pending),
     nextArticle: (request) => {
       nextArticleRequests.push(request);
-      return settle(articles.next?.[nextArticleRequests.length - 1]);
+      const next = articles.next?.[nextArticleRequests.length - 1];
+      return next instanceof Promise ? next : settle(next);
     },
     nextArticleRequests,
     openArticle: (articleId) => {

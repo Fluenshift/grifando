@@ -2,8 +2,9 @@
 import { rm } from "node:fs/promises";
 
 import { TECHNICAL_CATEGORIES } from "@grifando/contract";
-import { Effect } from "effect";
+import { Effect, Fiber } from "effect";
 import type { Layer } from "effect";
+import { TestClock } from "effect/testing";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { makeTemporaryDatabase } from "../test/database";
@@ -134,6 +135,26 @@ describe("refreshWikipedia", () => {
 
   afterEach(async () => {
     await rm(database.directory, { force: true, recursive: true });
+  });
+
+  it("leaves the rest for later once the host limits it", async () => {
+    const fetch = vi.fn(() =>
+      Promise.resolve(new Response("", { status: 429 }))
+    );
+
+    const result = await Effect.runPromise(
+      Effect.gen(function* () {
+        const fiber = yield* Effect.forkChild(
+          refreshWikipedia(clientWith(fetch), "GIT")
+        );
+        yield* Effect.yieldNow;
+        yield* TestClock.adjust("60 seconds");
+        return yield* Fiber.join(fiber);
+      }).pipe(Effect.provide([database.layer, TestClock.layer()]))
+    );
+
+    expect(result).toEqual({ failed: 1, stored: 0 });
+    expect(fetch).toHaveBeenCalledTimes(2);
   });
 
   it("stores each Article, and a failing seed leaves the stored ones in place", async () => {

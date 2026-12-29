@@ -2,12 +2,16 @@
 import { rm } from "node:fs/promises";
 
 import type { Article, GeneratedExercise } from "@grifando/contract";
-import { Database, articles } from "@grifando/db";
+import { Database, articles, exerciseAttempts } from "@grifando/db";
 import { Effect } from "effect";
 import type { Layer } from "effect";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import { listPendingExercises } from "../academy/exercise-repository";
+import {
+  findExercise,
+  listPendingExercises,
+} from "../academy/exercise-repository";
+import { CurrentLearner } from "../learner-identity";
 import { ensureLearner } from "../session/ensure-learner";
 import { makeTemporaryDatabase } from "../test/database";
 import {
@@ -152,6 +156,64 @@ describe("articleRepository", () => {
 
     await run(upsertArticle({ ...article, excerpt: "Rust is fast." }));
     expect(await modelOf(article.id)).toBeUndefined();
+  });
+
+  it("keeps the topics a cross-listed Article already had", async () => {
+    await run(upsertArticle(article));
+    await run(upsertArticle({ ...article, tags: ["AI", "SECURITY"] }));
+
+    const stored = await run(findArticle(article.id));
+    expect(stored?.article.tags.toSorted()).toEqual([
+      "AI",
+      "BACKEND",
+      "SECURITY",
+    ]);
+  });
+
+  it("copies the Exercises for a Learner no feature stored yet", async () => {
+    await run(upsertArticle(article));
+    await run(saveArticleExercises(article.id, written, HASH));
+
+    expect(await run(copyExercisesToLearner(article.id))).toHaveLength(2);
+  });
+
+  it("gives the new Exercises once the excerpt changed, and keeps the answered old ones", async () => {
+    await run(upsertArticle(article));
+    await run(saveArticleExercises(article.id, written, HASH));
+    const [answered, untouched] = await run(copyExercisesToLearner(article.id));
+    await run(
+      Effect.gen(function* () {
+        const db = yield* Database;
+        const learner = yield* CurrentLearner;
+        return yield* db.run((client) =>
+          client.insert(exerciseAttempts).values({
+            exerciseId: answered?.id ?? "",
+            feedback: "",
+            id: "attempt-1",
+            isCorrect: true,
+            learnerAnswer: "is",
+            learnerId: learner.id,
+          })
+        );
+      })
+    );
+
+    const excerpt = "Rust is fast.";
+    const next = { ...exercise, template: "Rust ______ fast." };
+    await run(upsertArticle({ ...article, excerpt }));
+    await run(
+      saveArticleExercises(
+        article.id,
+        { ...written, exercises: [next] },
+        hashExcerpt(excerpt)
+      )
+    );
+    const copies = await run(copyExercisesToLearner(article.id));
+
+    expect(copies.map(({ promptData }) => promptData)).toEqual([next]);
+    expect(await run(findExercise(answered?.id ?? ""))).not.toBeNull();
+    expect(await run(findExercise(untouched?.id ?? ""))).toBeNull();
+    expect(await run(listPendingExercises())).toEqual([]);
   });
 
   it("copies the Exercises to the Learner once, in order, out of the pending list", async () => {

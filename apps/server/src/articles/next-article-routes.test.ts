@@ -248,6 +248,17 @@ describe("POST /api/articles/next by the Learner's Findings", () => {
     expect(await ask({})).toEqual({ status: "topic-needed" });
   });
 
+  it("finds an Article nobody opened yet by what its excerpt shows", async () => {
+    await evaluated("e1", "Verb form/tense");
+    await store(
+      article("unopened", {
+        excerpt: "The build was broken and has been fixed.",
+      })
+    );
+
+    expect(idOf(await ask({}))).toBe("unopened");
+  });
+
   it("leaves practice-origin Findings out of the history", async () => {
     await evaluated("p1", "Preposition", "practice");
 
@@ -303,6 +314,26 @@ describe("POST /api/articles/next by topic", () => {
     const asked = read.mock.calls.length;
     expect(await ask({ topic: "GIT" })).toEqual({ status: "empty" });
     expect(read).toHaveBeenCalledTimes(asked);
+  });
+
+  it("reads one topic while another topic's source is still answering", async () => {
+    const waiting = Promise.withResolvers<Response>();
+    fetch = (url) =>
+      url.endsWith("/Git") ? waiting.promise : Promise.resolve(summaryOf(url));
+    const git = ask({ topic: "GIT" });
+
+    expect(idOf(await ask({ topic: "AI" }))).toMatch(/^wikipedia:/u);
+    waiting.resolve(summaryOf("https://en.wikipedia.org/Git"));
+    expect(idOf(await git)).toMatch(/^wikipedia:/u);
+  });
+
+  it("gives another read Article before one skipped in this visit", async () => {
+    await store(article("db"), { Article: 9 });
+    await store(article("index"), { Article: 1 });
+    await open("db");
+    await open("index");
+
+    expect(idOf(await ask({ skip: ["db"], topic: "DATABASES" }))).toBe("index");
   });
 
   it("answers an Article already read when the source gives no other", async () => {

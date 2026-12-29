@@ -15,6 +15,7 @@ export class ArticleSourceError extends Schema.TaggedError<
     "unavailable",
     "timeout",
     "malformed",
+    "rate-limited",
   ]),
   source: Schema.String,
 }) {}

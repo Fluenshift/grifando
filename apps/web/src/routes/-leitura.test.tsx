@@ -9,7 +9,7 @@ import type {
   PendingExercise,
 } from "@grifando/contract";
 import { RouterProvider, createMemoryHistory } from "@tanstack/react-router";
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
@@ -265,6 +265,55 @@ describe("/leitura", () => {
     );
     expect(router.state.location.pathname).toBe("/evaluations/evaluation-1");
     expect(await screen.findByTestId("marked-text")).toHaveTextContent(TEXT);
+  });
+
+  it("starts no Exercise while another Article is being fetched", async () => {
+    const waiting = Promise.withResolvers<NextArticle>();
+    await renderLeitura({
+      articles: { next: [found(GIT), waiting.promise] },
+    });
+    await press("Buscar artigo");
+
+    expect(
+      screen.getByRole("button", { name: "Fazer os exercícios" })
+    ).toBeDisabled();
+    waiting.resolve(found(PAPER));
+    await screen.findByRole("region", { name: PAPER.title });
+    expect(
+      screen.getByRole("button", { name: "Fazer os exercícios" })
+    ).toBeEnabled();
+  });
+
+  it("keeps the chosen topic, and moves focus to the step that opened", async () => {
+    await renderLeitura({
+      articles: {
+        next: [{ status: "topic-needed" }, found(GIT)],
+        opened: [{ article: GIT, exercises: [EXERCISE] }],
+      },
+    });
+    await userEvent.selectOptions(
+      await screen.findByRole("combobox", { name: "Tema" }),
+      "Git"
+    );
+    await press("Buscar artigo");
+
+    expect(await screen.findByRole("group", { name: "Ler" })).toHaveFocus();
+    expect(screen.getByRole("combobox", { name: "Tema" })).toHaveValue("GIT");
+    await press("Fazer os exercícios");
+    expect(screen.getByRole("group", { name: "Praticar" })).toHaveFocus();
+  });
+
+  it("opens on a new Article when the Learner comes back", async () => {
+    const { router } = await renderLeitura({
+      articles: { next: [found(GIT), found(PAPER)] },
+    });
+    await screen.findByRole("region", { name: "Git" });
+    await act(() => router.navigate({ to: "/speaking" }));
+    await act(() => router.navigate({ to: "/leitura" }));
+
+    expect(
+      await screen.findByRole("region", { name: PAPER.title })
+    ).toBeVisible();
   });
 
   it("asks for a key when the Article's Exercises are not written yet", async () => {
