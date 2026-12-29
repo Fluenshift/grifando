@@ -1,7 +1,18 @@
 // Which Error Categories keep coming back over a period, and which are fading (#495). It reads the
 // Progress Series, so it counts what Progress counts: work texts only (docs/adr/0030).
 import { ERROR_CATEGORIES } from "@grifando/contract";
-import type { ErrorCategory, ProgressSeries } from "@grifando/contract";
+import type {
+  ErrorCategory,
+  ProgressBucket,
+  ProgressSeries,
+} from "@grifando/contract";
+
+import { isNonEmpty } from "./series-parts";
+
+// Each half needs this many days or weeks with Evaluations before the two are compared.
+const HALF_MINIMUM = 2;
+// A rate that moved less than a quarter reads as steady: few texts swing it by chance.
+const STEADY = 0.25;
 
 export type Direction = "gone" | "less" | "more" | "steady";
 
@@ -13,9 +24,56 @@ export interface RecurringError {
   readonly present: number;
 }
 
+/** Findings of one Error Category in some buckets. */
+export const findingsOf = (
+  buckets: readonly ProgressBucket[],
+  category: ErrorCategory
+) =>
+  buckets.reduce(
+    (total, bucket) =>
+      total +
+      (bucket.categoryDistributions.find((entry) => entry.category === category)
+        ?.findingCount ?? 0),
+    0
+  );
+
+export const wordsOf = (buckets: readonly ProgressBucket[]) =>
+  buckets.reduce(
+    (total, bucket) => total + bucket.evaluatedEnglishWordCount,
+    0
+  );
+
+const directionOf = (before: number, after: number): Direction => {
+  if (after === 0) {
+    return "gone";
+  }
+  if (before === 0 || after > before * (1 + STEADY)) {
+    return "more";
+  }
+  return after < before * (1 - STEADY) ? "less" : "steady";
+};
+
 export const recurringErrors = (
   series: ProgressSeries
-): readonly RecurringError[] =>
-  series.length === 0
-    ? [{ category: ERROR_CATEGORIES[0], direction: null, present: 0 }]
-    : [];
+): readonly RecurringError[] => {
+  const written = series.filter(isNonEmpty);
+  const middle = Math.floor(written.length / 2);
+  const halves = [written.slice(0, middle), written.slice(middle)] as const;
+  const words = halves.map(wordsOf);
+  const comparable =
+    middle >= HALF_MINIMUM && words.every((count) => count > 0);
+
+  return ERROR_CATEGORIES.map((category) => {
+    const [before = 0, after = 0] = halves.map(
+      (half, index) => findingsOf(half, category) / (words[index] ?? 1)
+    );
+    return {
+      category,
+      direction: comparable ? directionOf(before, after) : null,
+      present: written.filter((bucket) => findingsOf([bucket], category) > 0)
+        .length,
+    };
+  })
+    .filter(({ present }) => present > 0)
+    .toSorted((left, right) => right.present - left.present);
+};
