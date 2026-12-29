@@ -28,6 +28,12 @@ const fit = (
       );
 };
 
+/** Whether an Article is dense in any category the Learner's Findings hold (RD-06). */
+export const matchesFindings = (
+  { density }: Pick<RankableArticle, "density">,
+  findingCounts: CategoryCounts
+): boolean => density !== null && fit(density, findingCounts) > 0;
+
 /**
  * Article ids in reading order: Articles the Learner has not done come before those done, then
  * Articles with a density before those without, then the best fit first. Ties keep input order.

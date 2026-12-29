@@ -9,8 +9,14 @@ import type {
   GeneratedExercise,
   TechnicalCategory,
 } from "@grifando/contract";
-import { articles, Database, exercises } from "@grifando/db";
-import { and, asc, eq, isNull, sql } from "drizzle-orm";
+import {
+  articles,
+  Database,
+  evaluationsView,
+  exercises,
+  findingsView,
+} from "@grifando/db";
+import { and, asc, count, eq, isNotNull, isNull, sql } from "drizzle-orm";
 import { Effect } from "effect";
 
 import { CurrentLearner } from "../learner-identity";
@@ -199,4 +205,53 @@ export const copyExercisesToLearner = Effect.fn(
       )
       .orderBy(asc(exercises.articlePosition))
   );
+});
+
+// The Articles the Learner opened: opening one copies its Exercises to the Learner, so the copies
+// are the record.
+export const listOpenedArticleIds = Effect.fn(
+  "ArticleRepository.listOpenedArticleIds"
+)(function* () {
+  const database = yield* Database;
+  const learner = yield* CurrentLearner;
+  const rows = yield* database.run((client) =>
+    client
+      .selectDistinct({ id: exercises.articleId })
+      .from(exercises)
+      .where(
+        and(eq(exercises.learnerId, learner.id), isNotNull(exercises.articleId))
+      )
+  );
+  return rows.flatMap(({ id }) => (id === null ? [] : [id]));
+});
+
+// How many Findings of each Error Category the Learner's work-origin Evaluations hold: the
+// history that ranks the Articles (RD-05, docs/adr/0030).
+export const countWorkFindings = Effect.fn(
+  "ArticleRepository.countWorkFindings"
+)(function* () {
+  const database = yield* Database;
+  const learner = yield* CurrentLearner;
+  const rows = yield* database.run((client) =>
+    client
+      .select({ category: findingsView.category, findings: count() })
+      .from(findingsView)
+      .innerJoin(
+        evaluationsView,
+        and(
+          eq(evaluationsView.learnerId, findingsView.learnerId),
+          eq(evaluationsView.id, findingsView.evaluationId)
+        )
+      )
+      .where(
+        and(
+          eq(findingsView.learnerId, learner.id),
+          eq(evaluationsView.origin, "work")
+        )
+      )
+      .groupBy(findingsView.category)
+  );
+  return Object.fromEntries(
+    rows.map(({ category, findings }) => [category, findings])
+  ) as ArticleDensity;
 });

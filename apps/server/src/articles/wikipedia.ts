@@ -90,15 +90,18 @@ export const readWikipediaArticle = Effect.fn("Wikipedia.readWikipediaArticle")(
 );
 
 /**
- * Reads every seed, one at a time (well under Wikimedia's 200 requests a minute), and stores
+ * Reads every seed, or those of one topic, one at a time (well under Wikimedia's 200 requests a minute), and stores
  * each Article. A seed that fails is counted and skipped, so a failing source leaves the stored
  * Articles in place (RD-15).
  */
 export const refreshWikipedia = Effect.fn("Wikipedia.refreshWikipedia")(
-  function* (client: SourceClient) {
+  function* (client: SourceClient, topic?: TechnicalCategory) {
     let stored = 0;
     let failed = 0;
-    for (const seed of WIKIPEDIA_SEEDS) {
+    const seeds = WIKIPEDIA_SEEDS.filter(
+      ({ tags }) => topic === undefined || tags.includes(topic)
+    );
+    for (const seed of seeds) {
       const outcome = yield* Effect.isSuccess(
         readWikipediaArticle(client, seed).pipe(Effect.flatMap(upsertArticle))
       );
