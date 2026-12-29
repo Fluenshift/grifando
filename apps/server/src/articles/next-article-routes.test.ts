@@ -32,6 +32,7 @@ import type { ArticleDensity } from "./article-repository";
 import type { SourceClient } from "./article-sources";
 import { nextArticle } from "./next-article";
 import { TopicRefresh } from "./topic-refresh";
+import { WIKIPEDIA_SEEDS } from "./wikipedia";
 
 const learnerFromHeader = Layer.succeed(
   LearnerIdentity,
@@ -286,9 +287,12 @@ describe("POST /api/articles/next by topic", () => {
     fetch = read;
 
     expect(idOf(await ask({ topic: "GIT" }))).toBe("wikipedia:Git");
-    expect(read.mock.calls.map(([url]) => url)).toEqual([
-      "https://en.wikipedia.org/api/rest_v1/page/summary/Git",
-    ]);
+    expect(read.mock.calls.map(([url]) => url)).toEqual(
+      WIKIPEDIA_SEEDS.filter(({ tags }) => tags.includes("GIT")).map(
+        ({ title }) =>
+          `https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title)}`
+      )
+    );
   });
 
   it("says there is none when the source fails and nothing is stored, and does not ask again at once", async () => {
@@ -296,8 +300,9 @@ describe("POST /api/articles/next by topic", () => {
     fetch = read;
 
     expect(await ask({ topic: "GIT" })).toEqual({ status: "empty" });
+    const asked = read.mock.calls.length;
     expect(await ask({ topic: "GIT" })).toEqual({ status: "empty" });
-    expect(read).toHaveBeenCalledTimes(1);
+    expect(read).toHaveBeenCalledTimes(asked);
   });
 
   it("answers an Article already read when the source gives no other", async () => {

@@ -1,6 +1,7 @@
 // A fake `fetch` stands for en.wikipedia.org: no test reaches the real host.
 import { rm } from "node:fs/promises";
 
+import { TECHNICAL_CATEGORIES } from "@grifando/contract";
 import { Effect } from "effect";
 import type { Layer } from "effect";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -36,6 +37,26 @@ if (first === undefined) {
 
 const reading = (fetch: SourceClient["fetch"]) =>
   Effect.runPromise(readWikipediaArticle(clientWith(fetch), first));
+
+describe("the seeds", () => {
+  it.each(TECHNICAL_CATEGORIES)(
+    "give %s from four to eight titles, enough to read and few enough for one burst",
+    (category) => {
+      const titles = WIKIPEDIA_SEEDS.filter(({ tags }) =>
+        tags.includes(category)
+      );
+
+      expect(titles.length).toBeGreaterThanOrEqual(4);
+      expect(titles.length).toBeLessThanOrEqual(8);
+    }
+  );
+
+  it("name each title once", () => {
+    const titles = WIKIPEDIA_SEEDS.map(({ title }) => title);
+
+    expect(new Set(titles).size).toBe(titles.length);
+  });
+});
 
 describe("readWikipediaArticle", () => {
   it("reads a seed into an Article with the source's licence and a link to the page", async () => {
