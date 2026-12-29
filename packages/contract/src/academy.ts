@@ -5,8 +5,7 @@
 // separately (docs/adr/0005).
 import { Schema } from "effect";
 
-import { Evaluation, TextKind } from "./evaluation";
-import type { ErrorCategory } from "./evaluation";
+import { ErrorCategory, Evaluation, TextKind } from "./evaluation";
 import { generatedExerciseSchema } from "./exercise-generation";
 
 type LiteralObject<Values extends readonly string[]> = {
@@ -426,6 +425,8 @@ export const ExerciseGenerationRequest = Schema.Struct({
   afterEvaluationId: Schema.optional(
     Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(64))
   ),
+  /** Only patterns whose Mistake Category rolls up to this Error Category (#495). */
+  errorCategory: Schema.optionalKey(ErrorCategory),
 });
 export type ExerciseGenerationRequest = typeof ExerciseGenerationRequest.Type;
 

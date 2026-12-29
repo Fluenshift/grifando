@@ -246,3 +246,31 @@ describe("The category-by-day table (#403)", () => {
     ).not.toBeInTheDocument();
   });
 });
+
+describe("The recurring errors (#495)", () => {
+  test("shows on how many days each category came back, and opens its Exercises", async () => {
+    const router = renderProgress("/progress?period=30-days", [
+      ...fiveDays,
+      onDay("2026-08-27", ["Clarity"]),
+    ]);
+    const region = await screen.findByRole("region", {
+      name: "Erros que mais voltam",
+    });
+    const rows = within(region)
+      .getAllByRole("listitem")
+      .map((row) => row.textContent);
+
+    expect(rows).toStrictEqual([
+      "OrtografiaTreinar3 de 6 dias · caindo",
+      "ArtigoTreinar2 de 6 dias · caindo",
+      // No Mistake Category rolls up to Clarity, so there is nothing to train.
+      "Clareza1 de 6 dias · sumiu na segunda metade do período",
+    ]);
+    await userEvent.click(
+      within(region).getByRole("link", { name: "Treinar: Ortografia" })
+    );
+    await waitFor(() => {
+      expect(router.state.location.href).toBe("/exercises?category=Spelling");
+    });
+  });
+});

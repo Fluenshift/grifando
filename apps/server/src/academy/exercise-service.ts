@@ -2,7 +2,9 @@
 // src/server/domain/exercises/exerciseService.ts (74dbb9f): generation needs a Trainer, grading
 // an Attempt is deterministic and does not, and the explanation of an Attempt never changes its
 // grade.
+import { errorCategoryOf } from "@grifando/contract";
 import type {
+  ExerciseGenerationRequest,
   ExercisePattern,
   GeneratedExercise,
   OccurrenceSentence,
@@ -216,9 +218,16 @@ export const generatePracticeSet = Effect.fn(
 )(function* (
   trainer: TrainerMethods,
   count = DEFAULT_PRACTICE_SET_SIZE,
-  options: { readonly afterEvaluationId?: string } = {}
+  options: ExerciseGenerationRequest = {}
 ) {
-  const allPatterns = yield* listPatterns();
+  const { errorCategory } = options;
+  const patterns = yield* listPatterns();
+  const allPatterns =
+    errorCategory === undefined
+      ? patterns
+      : patterns.filter(
+          ({ category }) => errorCategoryOf(category) === errorCategory
+        );
   const now = new Date();
   // The daily session: after a piece of writing, the patterns of that Evaluation's Occurrences
   // are interleaved with the most-due older patterns (Grifando's afterSessionId).

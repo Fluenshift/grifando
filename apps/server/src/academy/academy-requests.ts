@@ -23,18 +23,12 @@ export const trainerForRequest = Effect.fn("AcademyRequests.trainerForRequest")(
 );
 
 // A practice set from the Learner's patterns: the daily session's when the request names the
-// Evaluation it follows.
+// Evaluation it follows, or one Error Category's when it names one.
 export const generateExercisesFor = Effect.fn(
   "AcademyRequests.generateExercisesFor"
 )(function* (headers: Headers, request: ExerciseGenerationRequest) {
   const trainer = yield* trainerForRequest(headers);
-  return yield* generatePracticeSet(
-    trainer,
-    undefined,
-    request.afterEvaluationId === undefined
-      ? {}
-      : { afterEvaluationId: request.afterEvaluationId }
-  );
+  return yield* generatePracticeSet(trainer, undefined, request);
 });
 
 // "Explain my answer" on the Learner's key, or null when the Learner has no such Attempt. The key
