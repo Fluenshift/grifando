@@ -218,6 +218,7 @@ const OTHER_MODES: readonly {
     | "/explain-code"
     | "/interview"
     | "/leitura"
+    | "/shadowing"
     | "/speaking"
     | "/technical";
 }[] = [
@@ -250,6 +251,11 @@ const OTHER_MODES: readonly {
     detail: "Um minuto sobre seu dia, transcrito no navegador",
     name: "Falar",
     to: "/speaking",
+  },
+  {
+    detail: "Ouça suas frases corrigidas e grave sua voz",
+    name: "Repetir em voz alta",
+    to: "/shadowing",
   },
 ];
 

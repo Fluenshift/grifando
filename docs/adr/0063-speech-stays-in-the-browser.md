@@ -32,7 +32,8 @@
    ends; the one of the Learner repeating a sentence lives in memory until the next one or until the
    page closes.
 6. **The hosted profile lets its own pages ask for the microphone**: `microphone=(self)` in the
-   Permissions Policy, in place of none.
+   Permissions Policy, in place of none. Its Content Security Policy gains `media-src 'self' blob:`,
+   to play the Learner's voice back from memory.
 
 ## Consequences
 
