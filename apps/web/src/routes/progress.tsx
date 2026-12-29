@@ -28,8 +28,10 @@ import {
   countLabel,
   formatNumber,
   formatRate,
+  isNonEmpty,
   shortDay,
 } from "../features/progress/series-parts";
+import { WeeklyNoteSection } from "../features/progress/weekly-note-section";
 import {
   ERROR_CATEGORY_WORDS,
   FINDING_SEVERITY_WORDS,
@@ -583,7 +585,7 @@ const EvidencePanel = ({
 );
 
 const ProgressPage = () => {
-  const { evidence, progressSummary } = routeApi.useLoaderData();
+  const { evidence, progressSummary, recentDays } = routeApi.useLoaderData();
   const search = routeApi.useSearch();
   const { period = DEFAULT_PERIOD, textKind } = search;
   // What the charts mark as open: the bucket or the Error Category the search selects (#392).
@@ -611,6 +613,10 @@ const ProgressPage = () => {
           textKind={textKind}
         />
       )}
+
+      {recentDays.some(isNonEmpty) ? (
+        <WeeklyNoteSection days={recentDays} />
+      ) : null}
 
       {hasEvidence ? (
         <>
@@ -673,11 +679,12 @@ export const Route = createFileRoute("/progress")({
     const period = deps.period ?? DEFAULT_PERIOD;
     const { textKind } = deps;
     const selection = selectionFor(deps, location.state.progressCorrection);
-    const [progressSummary, evidence] = await Promise.all([
+    const { timeZone } = Intl.DateTimeFormat().resolvedOptions();
+    const [progressSummary, evidence, recent] = await Promise.all([
       context.evaluationClient.getProgressSummary({
         period,
         textKind,
-        timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+        timeZone,
       }),
       selection === undefined
         ? null
@@ -686,9 +693,20 @@ export const Route = createFileRoute("/progress")({
             selection,
             textKind,
           }),
+      // The week's note compares 14 days of every Text Kind, whatever the page shows (#501).
+      period === "30-days" && textKind === undefined
+        ? null
+        : context.evaluationClient.getProgressSummary({
+            period: "30-days",
+            timeZone,
+          }),
     ]);
 
-    return { evidence, progressSummary };
+    return {
+      evidence,
+      progressSummary,
+      recentDays: (recent ?? progressSummary).series,
+    };
   },
   loaderDeps: ({ search }: { search: ProgressSearch }) => search,
   preloadStaleTime: 0,

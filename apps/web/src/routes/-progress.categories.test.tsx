@@ -274,3 +274,35 @@ describe("The recurring errors (#495)", () => {
     });
   });
 });
+
+describe("The week's note (#501)", () => {
+  test("says what rose, with the way to practise it, in any period", async () => {
+    renderProgress("/progress?period=all&textKind=prompt", [
+      onDay("2026-08-22", ["Article"]),
+      onDay("2026-08-25", ["Article"]),
+      onDay("2026-08-30", ["Spelling"]),
+      onDay("2026-09-02", []),
+    ]);
+    const note = await screen.findByRole("region", { name: "Sua semana" });
+
+    expect(note).toHaveTextContent(
+      "O que mais caiu: Artigo, de 1 para 0 erros por 100 palavras."
+    );
+    expect(note).toHaveTextContent(
+      "O que mais subiu: Ortografia, de 0 para 0,5 erros por 100 palavras."
+    );
+    expect(
+      within(note).getByRole("link", { name: "Treinar isto" })
+    ).toHaveAttribute("href", "/exercises?category=Spelling");
+  });
+
+  test("says when a week has too few texts", async () => {
+    renderProgress("/progress", [onDay("2026-09-02", ["Article"])]);
+
+    expect(
+      await screen.findByRole("region", { name: "Sua semana" })
+    ).toHaveTextContent(
+      "Ainda não dá para comparar: 1 avaliação nos últimos 7 dias e 0 nos 7 anteriores."
+    );
+  });
+});
