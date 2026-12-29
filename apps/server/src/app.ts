@@ -300,12 +300,14 @@ export interface AppBoundaries<R = never> {
   readonly writePractice?: (
     headers: Headers,
     writingSample: string,
-    codeSnippet?: string
+    codeSnippet?: string,
+    articleId?: string
   ) => Effect.Effect<
     PracticeWriting,
     | AIResponseValidationError
     | DatabaseError
     | EnrichmentFailedError
+    | NotFoundError
     | TrainerAccessError
     | WritingEvaluationFailure,
     R | CurrentLearner
@@ -1603,7 +1605,8 @@ export const createApp = <R = never>(options: AppOptions<R>) => {
                     writePractice(
                       context.req.raw.headers,
                       result.value.writingSample,
-                      result.value.codeSnippet
+                      result.value.codeSnippet,
+                      result.value.articleId
                     )
                   )
                 ),
@@ -1625,6 +1628,7 @@ export const createApp = <R = never>(options: AppOptions<R>) => {
                     InvalidWritingSampleError: judgeFailure,
                     JudgeKeyRequiredError: () => JUDGE_KEY_REQUIRED,
                     NoEnglishError: judgeFailure,
+                    NotFoundError: () => NOT_FOUND,
                     RateLimitedError: rateLimited,
                     UnsafeCorrectionError: judgeFailure,
                   },

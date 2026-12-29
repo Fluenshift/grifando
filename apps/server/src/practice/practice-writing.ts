@@ -10,6 +10,7 @@ import { Effect, Option, Schema } from "effect";
 
 import { trainerForRequest } from "../academy/academy-requests";
 import { getNaturalVersion } from "../academy/enrichment-repository";
+import { NotFoundError } from "../academy/errors";
 import { answerTurn } from "../academy/interview-service";
 import type {
   AnswerTurnInput,
@@ -18,6 +19,7 @@ import type {
 import { listOccurrencesForEvaluation } from "../academy/occurrence-repository";
 import { foldEvaluation } from "../academy/pattern-folding";
 import type { TrainerMethods } from "../academy/trainer/trainer-model";
+import { findArticle } from "../articles/article-repository";
 import {
   evaluateWriting,
   InvalidWritingSampleError,
@@ -109,11 +111,20 @@ export interface PracticeWriting {
 
 // Practice writing on the key the request carries (docs/adr/0026): the key is resolved before
 // the Judge runs, as Grifando resolved it before its analysis. Explain code adds its snippet
-// (docs/adr/0038).
+// (docs/adr/0038). A Leitura text names its Article, which must be a stored one; nothing of the
+// Article reaches the Judge or the Trainer (RD-12).
 export const practiceWritingFor = Effect.fn(
   "PracticeWriting.practiceWritingFor"
-)(function* (headers: Headers, writingSample: string, codeSnippet?: string) {
+)(function* (
+  headers: Headers,
+  writingSample: string,
+  codeSnippet?: string,
+  articleId?: string
+) {
   const trainer = yield* trainerForRequest(headers);
+  if (articleId !== undefined && (yield* findArticle(articleId)) === null) {
+    return yield* new NotFoundError({ resource: "Article" });
+  }
   const evaluation = yield* evaluatePractice(
     trainer,
     writingSample,
