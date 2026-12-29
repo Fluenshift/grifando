@@ -33,6 +33,7 @@ const TREINO_PATHS = [
   "/technical",
   "/interview",
   "/leitura",
+  "/shadowing",
   "/speaking",
 ] as const;
 

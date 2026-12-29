@@ -302,6 +302,7 @@ describe("the Treino home", () => {
       ["Temas técnicos", "14 áreas, de Backend a System Design"],
       ["Entrevista", "Perguntas e réplicas, por escrito"],
       ["Falar", "Um minuto sobre seu dia, transcrito no navegador"],
+      ["Repetir em voz alta", "Ouça suas frases corrigidas e grave sua voz"],
     ]);
     expect(
       within(others)
@@ -313,6 +314,7 @@ describe("the Treino home", () => {
       "/technical",
       "/interview",
       "/speaking",
+      "/shadowing",
     ]);
   });
 
