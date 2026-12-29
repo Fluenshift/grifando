@@ -13,29 +13,80 @@ import {
 } from "./article-sources";
 import type { SourceClient } from "./article-sources";
 
-// Which titles seed the candidates is the builder's choice (spec, "Left to the builder"): one or
-// two plain encyclopedic pages for each of the Technical Categories a Learner can pick.
+// Which titles seed the candidates is the builder's choice (spec, "Left to the builder"): plain
+// encyclopedic pages, four to six for each Technical Category. A topic is read in one burst, and
+// Wikipedia answered 429 after about eleven requests in a row, so a topic stays below that.
 export const WIKIPEDIA_SEEDS: readonly {
   readonly tags: readonly TechnicalCategory[];
   readonly title: string;
 }[] = [
   { tags: ["BACKEND"], title: "Representational_state_transfer" },
   { tags: ["BACKEND", "ARCHITECTURE"], title: "Microservices" },
+  { tags: ["BACKEND"], title: "Web_server" },
+  { tags: ["BACKEND", "SYSTEM_DESIGN"], title: "Message_queue" },
+  { tags: ["BACKEND", "SYSTEM_DESIGN"], title: "Cache_(computing)" },
+  { tags: ["BACKEND"], title: "Remote_procedure_call" },
   { tags: ["FRONTEND"], title: "Single-page_application" },
   { tags: ["FRONTEND"], title: "Responsive_web_design" },
+  { tags: ["FRONTEND"], title: "Web_accessibility" },
+  { tags: ["FRONTEND"], title: "Document_Object_Model" },
+  { tags: ["FRONTEND"], title: "Progressive_enhancement" },
+  { tags: ["FRONTEND"], title: "Server-side_scripting" },
   { tags: ["DEVOPS"], title: "Continuous_integration" },
   { tags: ["DEVOPS", "CLOUD"], title: "Infrastructure_as_code" },
+  { tags: ["DEVOPS"], title: "DevOps" },
+  { tags: ["DEVOPS"], title: "Continuous_delivery" },
+  { tags: ["DEVOPS"], title: "Site_reliability_engineering" },
+  { tags: ["DEVOPS"], title: "Feature_toggle" },
   { tags: ["DATABASES"], title: "Database_index" },
   { tags: ["DATABASES"], title: "ACID" },
+  { tags: ["DATABASES"], title: "Database_normalization" },
+  { tags: ["DATABASES"], title: "NoSQL" },
+  { tags: ["DATABASES"], title: "Database_transaction" },
+  { tags: ["DATABASES", "SYSTEM_DESIGN"], title: "Replication_(computing)" },
   { tags: ["CLOUD"], title: "Cloud_computing" },
+  { tags: ["CLOUD"], title: "Serverless_computing" },
+  { tags: ["CLOUD"], title: "Virtual_machine" },
+  { tags: ["CLOUD"], title: "Containerization_(computing)" },
   { tags: ["ARCHITECTURE"], title: "Software_architecture" },
+  { tags: ["ARCHITECTURE"], title: "Event-driven_architecture" },
+  { tags: ["ARCHITECTURE"], title: "Domain-driven_design" },
+  { tags: ["ARCHITECTURE"], title: "Technical_debt" },
+  { tags: ["ARCHITECTURE"], title: "Coupling_(computer_programming)" },
   { tags: ["ALGORITHMS"], title: "Binary_search" },
+  { tags: ["ALGORITHMS"], title: "Hash_table" },
+  { tags: ["ALGORITHMS"], title: "Quicksort" },
+  { tags: ["ALGORITHMS"], title: "Big_O_notation" },
+  { tags: ["ALGORITHMS"], title: "Dijkstra's_algorithm" },
   { tags: ["TESTING"], title: "Test-driven_development" },
+  { tags: ["TESTING"], title: "Integration_testing" },
+  { tags: ["TESTING"], title: "Software_regression" },
+  { tags: ["TESTING"], title: "Code_coverage" },
+  { tags: ["TESTING"], title: "Fuzzing" },
   { tags: ["GIT"], title: "Git" },
+  { tags: ["GIT"], title: "Version_control" },
+  { tags: ["GIT"], title: "Distributed_version_control" },
+  { tags: ["GIT"], title: "Merge_(version_control)" },
+  { tags: ["GIT"], title: "Branching_(version_control)" },
   { tags: ["GITHUB", "CODE_REVIEW"], title: "Code_review" },
+  { tags: ["GITHUB"], title: "GitHub" },
+  { tags: ["GITHUB"], title: "Open-source_software" },
+  { tags: ["GITHUB"], title: "Fork_(software_development)" },
+  { tags: ["GITHUB"], title: "Bug_tracking_system" },
+  { tags: ["CODE_REVIEW"], title: "Pair_programming" },
+  { tags: ["CODE_REVIEW"], title: "Code_refactoring" },
+  { tags: ["CODE_REVIEW"], title: "Static_program_analysis" },
   { tags: ["SECURITY"], title: "Transport_Layer_Security" },
+  { tags: ["SECURITY"], title: "SQL_injection" },
+  { tags: ["SECURITY"], title: "Cross-site_scripting" },
+  { tags: ["SECURITY"], title: "Multi-factor_authentication" },
+  { tags: ["SECURITY"], title: "Public-key_cryptography" },
   { tags: ["AI"], title: "Machine_learning" },
+  { tags: ["AI"], title: "Large_language_model" },
+  { tags: ["AI"], title: "Overfitting" },
+  { tags: ["AI"], title: "Reinforcement_learning" },
   { tags: ["SYSTEM_DESIGN"], title: "Load_balancing_(computing)" },
+  { tags: ["SYSTEM_DESIGN"], title: "Content_delivery_network" },
 ];
 
 const WIKIPEDIA_ORIGIN = "https://en.wikipedia.org";
@@ -90,7 +141,7 @@ export const readWikipediaArticle = Effect.fn("Wikipedia.readWikipediaArticle")(
 );
 
 /**
- * Reads every seed, or those of one topic, one at a time (well under Wikimedia's 200 requests a minute), and stores
+ * Reads every seed, or those of one topic, one at a time, and stores
  * each Article. A seed that fails is counted and skipped, so a failing source leaves the stored
  * Articles in place (RD-15).
  */
