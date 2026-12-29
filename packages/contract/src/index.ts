@@ -114,4 +114,6 @@ export {
   Article,
   ArticleLicence,
   ArticleSource,
+  NextArticle,
+  NextArticleRequest,
 } from "./article";

@@ -32,3 +32,32 @@ export const Article = Schema.Struct({
   url: Schema.NonEmptyString,
 });
 export type Article = typeof Article.Type;
+
+// How many Articles a request may pass over: more than one source keeps for a topic.
+const MAX_SKIPPED = 100;
+
+/**
+ * What the Learner asks Leitura to read next (RD-05, RD-06). A topic is one of a fixed list, and
+ * it travels in the body, never in a URL (docs/adr/0008).
+ */
+export const NextArticleRequest = Schema.Struct({
+  /** Reads arXiv abstracts, the "avançado" choice, instead of Wikipedia. */
+  advanced: Schema.optionalKey(Schema.Boolean),
+  /** The Articles the Learner passed over in this visit. */
+  skip: Schema.optionalKey(
+    Schema.Array(Schema.NonEmptyString).check(Schema.isMaxLength(MAX_SKIPPED))
+  ),
+  topic: Schema.optionalKey(TechnicalCategorySchema),
+});
+export type NextArticleRequest = typeof NextArticleRequest.Type;
+
+/**
+ * The next Article, or why there is none: the Learner has no Findings an unread Article fits, so
+ * a topic is needed; or nothing is stored for the topic and its source gave nothing (RD-15).
+ */
+export const NextArticle = Schema.Union([
+  Schema.Struct({ article: Article, status: Schema.Literal("article") }),
+  Schema.Struct({ status: Schema.Literal("topic-needed") }),
+  Schema.Struct({ status: Schema.Literal("empty") }),
+]);
+export type NextArticle = typeof NextArticle.Type;

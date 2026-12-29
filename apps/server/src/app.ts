@@ -10,6 +10,7 @@ import {
   ErrorCategory,
   ExerciseGenerationRequest,
   InterviewAnswerRequest,
+  NextArticleRequest,
   PracticeWritingRequest,
   ProgressEvidenceRequest,
   ProgressEvidenceSelection,
@@ -26,6 +27,7 @@ import type {
   KeyTestResult,
   MistakeNotebook,
   HealthResponse,
+  NextArticle,
   SetupStatus,
   ExercisePattern,
   GeneratedExercise,
@@ -256,6 +258,10 @@ export interface AppBoundaries<R = never> {
     DatabaseError,
     R | CurrentLearner
   >;
+  /** The next Article Leitura shows the Learner, or why there is none (docs/adr/0062). */
+  readonly nextArticle?: (
+    request: NextArticleRequest
+  ) => Effect.Effect<NextArticle, DatabaseError, R | CurrentLearner>;
   /** A new interview session and its opening question, asked on the key the request carries. */
   readonly startInterview?: (
     headers: Headers
@@ -545,6 +551,9 @@ const NO_PATTERNS = {
 // Grifando's attempt route refuses a body without a valid answer before it reads the Exercise;
 // a body that is not JSON is refused too.
 const ATTEMPT_REQUEST = Schema.toStandardSchemaV1(AttemptRequest, {
+  parseOptions: { errors: "all" },
+});
+const NEXT_ARTICLE_REQUEST = Schema.toStandardSchemaV1(NextArticleRequest, {
   parseOptions: { errors: "all" },
 });
 // Another Learner's record reads as one that does not exist.
@@ -1257,6 +1266,41 @@ export const createApp = <R = never>(options: AppOptions<R>) => {
                 : Response.json({ explanation }),
             unexpected: EXPLANATION_FAILED,
           }
+        );
+      }
+    )
+    // Leitura's next Article, by the Learner's Findings or by a topic the body names. It calls no
+    // Trainer; a source that fails leaves the stored Articles (RD-15).
+    .post(
+      "/api/articles/next",
+      (
+        context: BodyContext<typeof NextArticleRequest, "/api/articles/next">
+      ): Response | Promise<Response> => {
+        const { nextArticle } = options;
+        if (nextArticle === undefined) {
+          return context.json(notReady("Articles are not available"), 503);
+        }
+        return readBody(context, NEXT_ARTICLE_REQUEST, null).then((result) =>
+          result.issues === undefined
+            ? edge(
+                forLearner(
+                  context.req.raw,
+                  admitted(context.req.raw, "write", nextArticle(result.value))
+                ),
+                {
+                  errors: {
+                    DatabaseError: () => SOMETHING_WENT_WRONG,
+                    RateLimitedError: rateLimited,
+                  },
+                  log: "Failed to choose the next Article",
+                  success: (answer) => Response.json(answer),
+                  unexpected: SOMETHING_WENT_WRONG,
+                }
+              )
+            : Response.json(
+                { error: "Invalid request body", issues: result.issues },
+                { status: 400 }
+              )
         );
       }
     )
