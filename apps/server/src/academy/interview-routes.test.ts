@@ -62,6 +62,7 @@ const trainer: TrainerMethods = {
   ),
   explainAttempt: vi.fn<TrainerMethods["explainAttempt"]>(),
   generateExercises: vi.fn<TrainerMethods["generateExercises"]>(),
+  writeArticleExercises: vi.fn<TrainerMethods["writeArticleExercises"]>(),
 };
 
 const trainerClient = Layer.succeed(

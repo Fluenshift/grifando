@@ -102,6 +102,8 @@ const routes: AppBoundaries = {
   explainAttempt: unreached,
   generateExercises: unreached,
   getProgressEvidence: unreached,
+  nextArticle: unreached,
+  openArticle: unreached,
   startInterview: unreached,
   submitAttempt: unreached,
   testTrainerKey: unreached,
@@ -263,6 +265,20 @@ describe("rate limit before the user", () => {
       "limit",
       "ensure",
       "work",
+    ]);
+  });
+
+  it("counts Leitura's next Article as a write and the opening of one as a generation, key or not", async () => {
+    const app = hostedApp({ limitRequest: refuse });
+    const next = await app.request(request("POST", "/api/articles/next", {}));
+    const opened = await app.request(
+      request("POST", "/api/articles/open", { articleId: "wikipedia:Git" })
+    );
+    expect(next.status).toBe(429);
+    expect(opened.status).toBe(429);
+    expect(limitedFor.mock.calls.map(([, bucket]) => bucket)).toEqual([
+      "write",
+      "generation",
     ]);
   });
 

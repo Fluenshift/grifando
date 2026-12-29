@@ -132,3 +132,35 @@ export const enrichmentAnswer = (
   naturalVersion: "I rely on it.",
   naturalnessNotes,
 });
+
+// The answer a model gives for an Article's Exercises: one of each type, and a density.
+export const fakeArticleAnswer = () => ({
+  density: [
+    { category: "Preposition", level: 7 },
+    { category: "Article", level: 0 },
+  ],
+  exercises: [
+    fakeMultipleChoiceExercise(),
+    {
+      acceptableAnswers: ["on"],
+      explanation: "'Depend' pede 'on'.",
+      instruction: "Fill the blank.",
+      template: "The result depends ______ the cache.",
+      type: "FILL_BLANK",
+    },
+    {
+      acceptableAnswers: ["An index speeds up queries."],
+      explanation: "Sujeito singular pede '-s'.",
+      instruction: "Rewrite the sentence correctly.",
+      original: "An index speed up queries.",
+      type: "REWRITE",
+    },
+    {
+      acceptableAnswers: ["The index depends on the table."],
+      explanation: "'Depend' pede 'on'.",
+      instruction: "Translate to English.",
+      sourceText: "O índice depende da tabela.",
+      type: "TRANSLATION",
+    },
+  ],
+});

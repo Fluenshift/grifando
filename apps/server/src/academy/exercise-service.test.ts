@@ -148,6 +148,7 @@ const fakeTrainer = (answers: Partial<TrainerMethods> = {}) => ({
   enrichFindings: vi.fn<TrainerMethods["enrichFindings"]>(),
   explainAttempt: vi.fn<TrainerMethods["explainAttempt"]>(),
   generateExercises: vi.fn<TrainerMethods["generateExercises"]>(),
+  writeArticleExercises: vi.fn<TrainerMethods["writeArticleExercises"]>(),
   ...answers,
 });
 

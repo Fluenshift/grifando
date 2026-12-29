@@ -100,6 +100,7 @@ beforeEach(async () => {
       })
     ),
     generateExercises: generating(multipleChoice()),
+    writeArticleExercises: vi.fn<TrainerMethods["writeArticleExercises"]>(),
   };
 });
 

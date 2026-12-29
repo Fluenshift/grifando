@@ -90,4 +90,10 @@ export const withResilience = (
       () => fallback.generateExercises(targets),
       timeout
     ),
+  writeArticleExercises: (article) =>
+    withFallback(
+      primary.writeArticleExercises(article),
+      () => fallback.writeArticleExercises(article),
+      timeout
+    ),
 });

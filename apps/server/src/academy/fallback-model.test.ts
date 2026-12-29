@@ -61,6 +61,7 @@ const overloadedPrimary: TrainerMethods = {
   enrichFindings: () => Effect.fail(new TrainerUnavailableError()),
   explainAttempt: () => Effect.fail(new TrainerUnavailableError()),
   generateExercises: () => Effect.fail(new TrainerUnavailableError()),
+  writeArticleExercises: () => Effect.fail(new TrainerUnavailableError()),
 };
 
 // A fallback model whose every answer names it.
@@ -95,6 +96,7 @@ const workingFallback: TrainerMethods = {
       })),
       model: FALLBACK_MODEL,
     }),
+  writeArticleExercises: () => Effect.die(new Error("not in these tests")),
 };
 
 const trainer = withResilience(overloadedPrimary, workingFallback, {

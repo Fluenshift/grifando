@@ -135,6 +135,7 @@ const trainerAnswering = (
   ),
   explainAttempt: vi.fn<TrainerMethods["explainAttempt"]>(),
   generateExercises: vi.fn<TrainerMethods["generateExercises"]>(),
+  writeArticleExercises: vi.fn<TrainerMethods["writeArticleExercises"]>(),
 });
 
 const dependOf: FixtureFinding = {

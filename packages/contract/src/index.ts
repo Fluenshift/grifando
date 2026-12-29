@@ -116,4 +116,6 @@ export {
   ArticleSource,
   NextArticle,
   NextArticleRequest,
+  OpenArticleRequest,
+  OpenedArticle,
 } from "./article";

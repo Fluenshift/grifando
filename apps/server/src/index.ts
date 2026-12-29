@@ -29,6 +29,7 @@ import { TrainerClient } from "./academy/trainer/trainer-client";
 import { createApp, serveApp } from "./app";
 import type { AppBoundaries, ProfileOptions } from "./app";
 import { nextArticle } from "./articles/next-article";
+import { openArticleFor } from "./articles/open-article";
 import { TopicRefresh } from "./articles/topic-refresh";
 import {
   captureCapturedPrompt,
@@ -116,6 +117,7 @@ const httpServer = <R>(profile: Effect.Effect<ProfileServer, never, R>) =>
         listEvaluations: () => listEvaluations(),
         listPendingExercises: listPendingWithPatterns,
         nextArticle,
+        openArticle: openArticleFor,
         removeCapturedPrompt,
         // The event carries codes, timings and the model, never the Writing Sample.
         logEvaluation: (event) => {

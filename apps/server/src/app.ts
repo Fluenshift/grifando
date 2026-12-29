@@ -11,6 +11,7 @@ import {
   ExerciseGenerationRequest,
   InterviewAnswerRequest,
   NextArticleRequest,
+  OpenArticleRequest,
   PracticeWritingRequest,
   ProgressEvidenceRequest,
   ProgressEvidenceSelection,
@@ -20,6 +21,7 @@ import {
 } from "@grifando/contract";
 import type {
   AcademyDashboard,
+  Article,
   CapturedPromptReceipt,
   CapturedPrompts,
   DailyChallenge,
@@ -262,6 +264,21 @@ export interface AppBoundaries<R = never> {
   readonly nextArticle?: (
     request: NextArticleRequest
   ) => Effect.Effect<NextArticle, DatabaseError, R | CurrentLearner>;
+  /** An Article with the Learner's copy of its Exercises, written on the key the request carries. */
+  readonly openArticle?: (
+    headers: Headers,
+    articleId: string
+  ) => Effect.Effect<
+    {
+      readonly article: Article;
+      readonly exercises: readonly PendingExercise[];
+    },
+    | AIResponseValidationError
+    | DatabaseError
+    | NotFoundError
+    | TrainerAccessError,
+    R | CurrentLearner
+  >;
   /** A new interview session and its opening question, asked on the key the request carries. */
   readonly startInterview?: (
     headers: Headers
@@ -554,6 +571,9 @@ const ATTEMPT_REQUEST = Schema.toStandardSchemaV1(AttemptRequest, {
   parseOptions: { errors: "all" },
 });
 const NEXT_ARTICLE_REQUEST = Schema.toStandardSchemaV1(NextArticleRequest, {
+  parseOptions: { errors: "all" },
+});
+const OPEN_ARTICLE_REQUEST = Schema.toStandardSchemaV1(OpenArticleRequest, {
   parseOptions: { errors: "all" },
 });
 // Another Learner's record reads as one that does not exist.
@@ -1294,6 +1314,52 @@ export const createApp = <R = never>(options: AppOptions<R>) => {
                   },
                   log: "Failed to choose the next Article",
                   success: (answer) => Response.json(answer),
+                  unexpected: SOMETHING_WENT_WRONG,
+                }
+              )
+            : Response.json(
+                { error: "Invalid request body", issues: result.issues },
+                { status: 400 }
+              )
+        );
+      }
+    )
+    // An Article's Exercises, shared by every Learner (RD-07, RD-08): the first to open it has them
+    // written on their key, and nobody after needs one.
+    .post(
+      "/api/articles/open",
+      (
+        context: BodyContext<typeof OpenArticleRequest, "/api/articles/open">
+      ): Response | Promise<Response> => {
+        const { openArticle } = options;
+        if (openArticle === undefined) {
+          return context.json(notReady("Articles are not available"), 503);
+        }
+        return readBody(context, OPEN_ARTICLE_REQUEST, null).then((result) =>
+          result.issues === undefined
+            ? edge(
+                forLearner(
+                  context.req.raw,
+                  admitted(
+                    context.req.raw,
+                    "generation",
+                    openArticle(context.req.raw.headers, result.value.articleId)
+                  )
+                ),
+                {
+                  errors: {
+                    ...TRAINER_FAILURES,
+                    AIResponseValidationError: () => SOMETHING_WENT_WRONG,
+                    DatabaseError: () => SOMETHING_WENT_WRONG,
+                    NotFoundError: () => NOT_FOUND,
+                    RateLimitedError: rateLimited,
+                  },
+                  log: "Failed to open an Article",
+                  success: ({ article, exercises }) =>
+                    Response.json({
+                      article,
+                      exercises: exercises.map(publicView),
+                    }),
                   unexpected: SOMETHING_WENT_WRONG,
                 }
               )

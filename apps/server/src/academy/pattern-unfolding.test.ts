@@ -167,6 +167,7 @@ const trainerAnswering = (
     }),
   explainAttempt: unasked,
   generateExercises: unasked,
+  writeArticleExercises: unasked,
 });
 
 const dependOn = (example: string): FindingEnrichment => ({

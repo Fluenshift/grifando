@@ -3,7 +3,7 @@
 // ("Temas técnicos"), so a Learner never types one.
 import { Schema } from "effect";
 
-import { TechnicalCategorySchema } from "./academy";
+import { PendingExercise, TechnicalCategorySchema } from "./academy";
 
 export const ARTICLE_SOURCES = ["wikipedia", "arxiv"] as const;
 export const ArticleSource = Schema.Literals(ARTICLE_SOURCES);
@@ -61,3 +61,19 @@ export const NextArticle = Schema.Union([
   Schema.Struct({ status: Schema.Literal("empty") }),
 ]);
 export type NextArticle = typeof NextArticle.Type;
+
+/** The Article whose Exercises the Learner opens; its id travels in the body. */
+export const OpenArticleRequest = Schema.Struct({
+  articleId: Schema.NonEmptyString,
+});
+export type OpenArticleRequest = typeof OpenArticleRequest.Type;
+
+/**
+ * An Article with the Learner's own copy of its Exercises. The Article carries the credit and the
+ * licence that its Exercises show too (RD-16).
+ */
+export const OpenedArticle = Schema.Struct({
+  article: Article,
+  exercises: Schema.Array(PendingExercise),
+});
+export type OpenedArticle = typeof OpenedArticle.Type;

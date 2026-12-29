@@ -24,6 +24,7 @@ import { ensureLearner } from "../session/ensure-learner";
 import { makeTemporaryDatabase } from "../test/database";
 import {
   copyExercisesToLearner,
+  hashExcerpt,
   saveArticleExercises,
   upsertArticle,
 } from "./article-repository";
@@ -140,11 +141,11 @@ const store = (stored: Article, density?: ArticleDensity) =>
     Effect.gen(function* () {
       yield* upsertArticle(stored);
       if (density !== undefined) {
-        yield* saveArticleExercises(stored.id, {
-          density,
-          exercises: [exercise],
-          model: "test-model",
-        });
+        yield* saveArticleExercises(
+          stored.id,
+          { density, exercises: [exercise], model: "test-model" },
+          hashExcerpt(stored.excerpt)
+        );
       }
     })
   );

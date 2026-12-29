@@ -26,6 +26,7 @@ const fakeProvider = (): FakeProvider => ({
   enrichFindings: vi.fn<TrainerMethods["enrichFindings"]>(),
   explainAttempt: vi.fn<TrainerMethods["explainAttempt"]>(),
   generateExercises: vi.fn<TrainerMethods["generateExercises"]>(),
+  writeArticleExercises: vi.fn<TrainerMethods["writeArticleExercises"]>(),
 });
 
 const overloaded = () => new TrainerUnavailableError();
