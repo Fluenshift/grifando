@@ -94,6 +94,11 @@ const EnglishVersion = () => {
             Your AI key. It stays in this browser, travels with each request to
             your provider, and is not saved or logged on our side.
           </p>
+          <p>
+            Your voice. The speaking exercises use the microphone inside your
+            browser only; of what you say, only the text you send to be
+            evaluated leaves it.
+          </p>
         </EyebrowSection>
         <EyebrowSection level={4} title="Analytics">
           <p>We collect no analytics or telemetry.</p>
@@ -154,6 +159,10 @@ export const HostedPrivacy = () => (
         Sua chave de IA. Ela fica só neste navegador, vai junto de cada pedido
         ao seu provedor e não é salva nem registrada do nosso lado.
       </p>
+      <p>
+        Sua voz. Falar e Repetir em voz alta usam o microfone só no seu
+        navegador; do que você fala, só o texto que você manda avaliar sai dele.
+      </p>
     </EyebrowSection>
     <EyebrowSection level={3} title="Métricas de uso">
       <p>Não coletamos métricas de uso nem telemetria.</p>
@@ -194,6 +203,10 @@ export const LocalPrivacy = ({ setup }: { readonly setup: SetupStatus }) => (
       <li>
         Os prompts coletados dos seus agentes de código ficam neste computador
         até você avaliar ou deixar cada um de lado.
+      </li>
+      <li>
+        Sua voz não sai do navegador nem é guardada: de Falar, só vai ao
+        provedor o texto que você manda avaliar.
       </li>
       <li>Este app funciona só em localhost e não tem autenticação.</li>
     </ul>
