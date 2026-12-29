@@ -238,9 +238,9 @@ describe("The Finding Rate trend (PC-05, PC-06, PC-07, #403)", () => {
     }));
     await trend();
 
-    expect(asked).toStrictEqual([
-      Intl.DateTimeFormat().resolvedOptions().timeZone,
-    ]);
+    const { timeZone } = Intl.DateTimeFormat().resolvedOptions();
+    // The period's series, and the 14 days of the week's note (#501).
+    expect(asked).toStrictEqual([timeZone, timeZone]);
   });
 
   test("draws no trend for a period without Evaluations", async () => {
