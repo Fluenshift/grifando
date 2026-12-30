@@ -10,7 +10,7 @@ import type {
   TechnicalCategory,
 } from "@grifando/contract";
 import { useRouteContext } from "@tanstack/react-router";
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 
 import {
@@ -138,15 +138,20 @@ const TopicForm = ({
   busy,
   error,
   hasArticle,
+  last,
   onSearch,
 }: {
   readonly busy: boolean;
   readonly error: string | null;
   readonly hasArticle: boolean;
+  /** The last search, which the form opens on. */
+  readonly last: Search | null;
   readonly onSearch: (search: Search) => void;
 }) => {
-  const [topic, setTopic] = useState<TechnicalCategory>("BACKEND");
-  const [advanced, setAdvanced] = useState(false);
+  const [topic, setTopic] = useState<TechnicalCategory>(
+    last?.topic ?? "BACKEND"
+  );
+  const [advanced, setAdvanced] = useState(last?.advanced ?? false);
   const headingId = useId();
 
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -267,18 +272,41 @@ const WriteStep = ({
   </>
 );
 
+// The button that opens a step goes with the step before it, so the new step takes the focus.
 const StepPage = ({
   children,
+  focused,
   step,
 }: {
   readonly children: ReactNode;
+  /** Whether it takes the focus as it appears: after a search, not as the page loads. */
+  readonly focused: boolean;
   readonly step: Step;
-}) => (
-  <Page aria-label="Etapa da leitura" className="min-w-0" side="right">
-    <Steps step={step} />
-    <div className="mt-8">{children}</div>
-  </Page>
-);
+}) => {
+  const contentRef = useRef<HTMLElement>(null);
+  const shownRef = useRef(focused ? null : step);
+
+  useEffect(() => {
+    if (shownRef.current !== step) {
+      shownRef.current = step;
+      contentRef.current?.focus();
+    }
+  }, [step]);
+
+  return (
+    <Page aria-label="Etapa da leitura" className="min-w-0" side="right">
+      <Steps step={step} />
+      <section
+        aria-label={STEPS.find(({ kind }) => kind === step)?.label}
+        className="mt-8 outline-none"
+        ref={contentRef}
+        tabIndex={-1}
+      >
+        {children}
+      </section>
+    </Page>
+  );
+};
 
 export const LeituraSession = ({
   first,
@@ -324,6 +352,7 @@ export const LeituraSession = ({
       busy={busy}
       error={error}
       hasArticle={article !== null}
+      last={search}
       onSearch={(asked) => {
         void handleSearch(asked);
       }}
@@ -347,7 +376,7 @@ export const LeituraSession = ({
     <Spread
       left={<ArticlePage article={article} />}
       right={
-        <StepPage step={step}>
+        <StepPage focused={search !== null} step={step}>
           {step === "read" ? (
             <>
               <h2 className="text-heading-sm text-ink">
@@ -359,6 +388,7 @@ export const LeituraSession = ({
               </p>
               <button
                 className={`${BUTTON} mt-5 cursor-pointer`}
+                disabled={busy}
                 onClick={() => {
                   setStep("practice");
                 }}

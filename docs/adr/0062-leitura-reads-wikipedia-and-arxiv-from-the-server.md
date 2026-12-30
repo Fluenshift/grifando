@@ -57,6 +57,8 @@
   enough is untested, and a lawyer's reading would settle it.
 - Wikimedia may block a missing or generic `User-Agent` without notice, so a build that ships
   without the contact address fails Leitura on Wikipedia.
+- An Article nobody opened has no density from the Trainer yet, so its excerpt gives one: the share
+  of sentences that show each category a word list can find (#540).
 - No MCP server is involved: MCP serves an agent at work, and the product calls the two HTTP APIs
   itself.
 

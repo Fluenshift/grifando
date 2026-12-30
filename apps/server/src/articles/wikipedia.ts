@@ -142,7 +142,7 @@ export const readWikipediaArticle = Effect.fn("Wikipedia.readWikipediaArticle")(
 
 /**
  * Reads every seed, or those of one topic, one at a time, and stores
- * each Article. A seed that fails is counted and skipped, so a failing source leaves the stored
+ * each Article. A seed that fails is counted and skipped, and a host that limits the server ends the read, so a failing source leaves the stored
  * Articles in place (RD-15).
  */
 export const refreshWikipedia = Effect.fn("Wikipedia.refreshWikipedia")(
@@ -153,11 +153,21 @@ export const refreshWikipedia = Effect.fn("Wikipedia.refreshWikipedia")(
       ({ tags }) => topic === undefined || tags.includes(topic)
     );
     for (const seed of seeds) {
-      const outcome = yield* Effect.isSuccess(
+      const outcome = yield* Effect.result(
         readWikipediaArticle(client, seed).pipe(Effect.flatMap(upsertArticle))
       );
-      stored += outcome ? 1 : 0;
-      failed += outcome ? 0 : 1;
+      if (outcome._tag === "Success") {
+        stored += 1;
+        continue;
+      }
+      failed += 1;
+      // The next seed would be refused too, after another wait.
+      if (
+        outcome.failure._tag === "ArticleSourceError" &&
+        outcome.failure.reason === "rate-limited"
+      ) {
+        break;
+      }
     }
     return { failed, stored };
   }

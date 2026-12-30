@@ -25,5 +25,7 @@ export const Route = createFileRoute("/leitura")({
     first: await context.academyClient.nextArticle({}),
   }),
   component: LeituraPage,
+  // The session keeps the Article it opened on, so an earlier visit's must not open the next one.
+  gcTime: 0,
   preloadStaleTime: 0,
 });

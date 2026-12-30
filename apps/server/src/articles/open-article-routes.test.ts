@@ -209,6 +209,28 @@ describe("POST /api/articles/open", () => {
     expect(other?.prompt).toEqual(first?.prompt);
   });
 
+  it("pays the Trainer once when two Learners open a new Article together", async () => {
+    const both = await Promise.all([
+      firstExercise(),
+      firstExercise({ ...KEY, "x-test-learner": "visitor-2" }),
+    ]);
+
+    expect(both.every((exercise) => exercise !== undefined)).toBe(true);
+    expect(writeArticleExercises).toHaveBeenCalledTimes(1);
+  });
+
+  it("says it failed, not that there is nothing, when the excerpt changes while the Trainer writes", async () => {
+    writeArticleExercises.mockImplementation((request) =>
+      Effect.promise(() =>
+        runtime.runPromise(
+          upsertArticle({ ...ARTICLE, excerpt: "Another excerpt." })
+        )
+      ).pipe(Effect.andThen(written(request)))
+    );
+
+    expect(await statusOf(open())).toBe(500);
+  });
+
   it("asks for a key when the Exercises are not written yet", async () => {
     const response = await open({});
 

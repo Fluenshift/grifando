@@ -1,6 +1,7 @@
 // The shared store of Articles (docs/adr/0062). An Article holds public text only, so no query
 // here is scoped to a Learner except the copy of its Exercises that a Learner attempts.
 import { createHash, randomUUID } from "node:crypto";
+import { isDeepStrictEqual } from "node:util";
 
 import { ARTICLE_EXCERPT_MAX_LENGTH } from "@grifando/contract";
 import type {
@@ -13,10 +14,21 @@ import {
   articles,
   Database,
   evaluationsView,
+  exerciseAttempts,
   exercises,
   findingsView,
+  learners,
 } from "@grifando/db";
-import { and, asc, count, eq, isNotNull, isNull, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  count,
+  eq,
+  isNotNull,
+  isNull,
+  notExists,
+  sql,
+} from "drizzle-orm";
 import { Effect } from "effect";
 
 import { CurrentLearner } from "../learner-identity";
@@ -95,6 +107,8 @@ export const upsertArticle = Effect.fn("ArticleRepository.upsertArticle")(
             density: sql`case when ${articles.excerptHash} = ${excerptHash} then ${articles.density} end`,
             exercises: sql`case when ${articles.excerptHash} = ${excerptHash} then ${articles.exercises} end`,
             exercisesModel: sql`case when ${articles.excerptHash} = ${excerptHash} then ${articles.exercisesModel} end`,
+            // A paper of two arXiv categories comes once from each, with the topics of that one.
+            tags: sql`(select jsonb_agg(distinct tag) from jsonb_array_elements(${articles.tags} || excluded.tags) as tag)`,
             updatedAt: new Date(),
           },
           target: articles.id,
@@ -172,36 +186,12 @@ export const saveArticleExercises = Effect.fn(
   return saved.length > 0;
 });
 
-// The Learner's own copies of an Article's Exercises, in the Article's order, so the Attempt
-// routes grade them as any Exercise. Idempotent: a second call adds nothing. They name no
-// Mistake Pattern and carry no difficulty, so an Attempt moves no Mastery Level (RD-09).
-export const copyExercisesToLearner = Effect.fn(
-  "ArticleRepository.copyExercisesToLearner"
-)(function* (articleId: string) {
+const copiesOf = Effect.fn("ArticleRepository.copiesOf")(function* (
+  articleId: string
+) {
   const database = yield* Database;
   const learner = yield* CurrentLearner;
-  const stored = yield* findArticle(articleId);
-  if (stored === null || stored.exercises === null) {
-    return [];
-  }
-  const { exercises: written, model } = stored.exercises;
-  yield* database.run((client) =>
-    client
-      .insert(exercises)
-      .values(
-        written.map((promptData, position) => ({
-          articleId,
-          articlePosition: position,
-          id: randomUUID(),
-          learnerId: learner.id,
-          model,
-          promptData,
-          type: promptData.type,
-        }))
-      )
-      .onConflictDoNothing()
-  );
-  const rows = yield* database.run((client) =>
+  return yield* database.run((client) =>
     client
       .select({
         id: exercises.id,
@@ -217,6 +207,91 @@ export const copyExercisesToLearner = Effect.fn(
       )
       .orderBy(asc(exercises.articlePosition))
   );
+});
+
+// Lets go of the copies made from an earlier excerpt: one with an Attempt stays as the Learner's
+// practice, off the Article; one without goes, or it would join the pending list.
+const releaseCopies = Effect.fn("ArticleRepository.releaseCopies")(function* (
+  articleId: string
+) {
+  const database = yield* Database;
+  const learner = yield* CurrentLearner;
+  const copies = and(
+    eq(exercises.learnerId, learner.id),
+    eq(exercises.articleId, articleId)
+  );
+  yield* database.run((client) =>
+    client.transaction((transaction) =>
+      transaction
+        .delete(exercises)
+        .where(
+          and(
+            copies,
+            notExists(
+              transaction
+                .select({ id: exerciseAttempts.id })
+                .from(exerciseAttempts)
+                .where(eq(exerciseAttempts.exerciseId, exercises.id))
+            )
+          )
+        )
+        .then(() =>
+          transaction
+            .update(exercises)
+            .set({ articleId: null, articlePosition: null })
+            .where(copies)
+        )
+    )
+  );
+});
+
+// The Learner's own copies of an Article's Exercises, in the Article's order, so the Attempt
+// routes grade them as any Exercise. Idempotent while the Article's Exercises stay the same. They
+// name no Mistake Pattern and carry no difficulty, so an Attempt moves no Mastery Level (RD-09).
+// Opening an Article may be the first thing a Learner does, so the Learner is recorded first.
+export const copyExercisesToLearner = Effect.fn(
+  "ArticleRepository.copyExercisesToLearner"
+)(function* (articleId: string) {
+  const database = yield* Database;
+  const learner = yield* CurrentLearner;
+  const stored = yield* findArticle(articleId);
+  if (stored === null || stored.exercises === null) {
+    return [];
+  }
+  const { exercises: written, model } = stored.exercises;
+  const held = yield* copiesOf(articleId);
+  if (
+    held.length > 0 &&
+    !isDeepStrictEqual(
+      held.map(({ promptData }) => promptData),
+      written
+    )
+  ) {
+    yield* releaseCopies(articleId);
+  }
+  yield* database.run((client) =>
+    client
+      .insert(learners)
+      .values({ id: learner.id })
+      .onConflictDoNothing()
+      .then(() =>
+        client
+          .insert(exercises)
+          .values(
+            written.map((promptData, position) => ({
+              articleId,
+              articlePosition: position,
+              id: randomUUID(),
+              learnerId: learner.id,
+              model,
+              promptData,
+              type: promptData.type,
+            }))
+          )
+          .onConflictDoNothing()
+      )
+  );
+  const rows = yield* copiesOf(articleId);
   return rows.map(({ id, promptData, type }) => ({
     id,
     promptData: promptData as GeneratedExercise,

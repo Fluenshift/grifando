@@ -107,6 +107,50 @@ describe("readSource", () => {
     expect(signal?.aborted).toBe(true);
   });
 
+  it("times out on a body that never ends", async () => {
+    const exit = await Effect.runPromise(
+      Effect.gen(function* () {
+        const fiber = yield* Effect.forkChild(
+          readSource(
+            clientWith(() =>
+              Promise.resolve(new Response(new ReadableStream()))
+            ),
+            "wikipedia",
+            WIKI
+          )
+        );
+        yield* Effect.yieldNow;
+        yield* TestClock.adjust("11 seconds");
+        return fiber.pollUnsafe();
+      }).pipe(Effect.provide(TestClock.layer()))
+    );
+
+    expect(exit === undefined ? "still reading" : reasonOf(exit)).toBe(
+      "timeout"
+    );
+  });
+
+  it("says a host that keeps answering 429 is limiting it", async () => {
+    const exit = await Effect.runPromise(
+      Effect.gen(function* () {
+        const fiber = yield* Effect.forkChild(
+          readSource(
+            clientWith(() =>
+              Promise.resolve(new Response("", { status: 429 }))
+            ),
+            "wikipedia",
+            WIKI
+          )
+        );
+        yield* Effect.yieldNow;
+        yield* TestClock.adjust("6 seconds");
+        return yield* Effect.exit(Fiber.join(fiber));
+      }).pipe(Effect.provide(TestClock.layer()))
+    );
+
+    expect(reasonOf(exit)).toBe("rate-limited");
+  });
+
   it("waits the Retry-After of a 429, five seconds at least, then reads again", async () => {
     const fetch = vi
       .fn()
